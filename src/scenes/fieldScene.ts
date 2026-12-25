@@ -210,7 +210,7 @@ export abstract class FieldScene extends WalkScene {
   }
 
   protected lookSlowdown(): boolean {
-    if (this.game.input.lastDevice !== 'pad') return false;
+    if (this.game.input.lastDevice === 'kbm') return false;
     const f = this.world.cam.forward();
     const o = this.world.cam.pos;
     const lim = Math.cos((FEEL.padSlowdownDeg * Math.PI) / 180);

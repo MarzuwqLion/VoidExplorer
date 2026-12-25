@@ -1,7 +1,8 @@
-import { ACTIONS, KEY_BINDINGS, PAD, PAD_BINDINGS, KEY_GLYPHS, PAD_GLYPHS, type Action } from '../data/bindings';
+import { ACTIONS, KEY_BINDINGS, PAD, PAD_BINDINGS, KEY_GLYPHS, PAD_GLYPHS, TOUCH_GLYPHS, type Action } from '../data/bindings';
 import { FEEL } from '../data/tuning';
+import { TOUCH } from '../data/touch';
 
-export type Device = 'kbm' | 'pad';
+export type Device = 'kbm' | 'pad' | 'touch';
 interface ActionState {
   down: boolean;
   pressed: boolean;
@@ -47,7 +48,10 @@ export class Input {
   padLook: Vec2 = { x: 0, y: 0 };
   /** Raw mouse delta in pixels consumed this tick. */
   mouse: Vec2 = { x: 0, y: 0 };
-  settings = { mouseSens: 1, padSens: 1, invertY: false };
+  settings = { mouseSens: 1, padSens: 1, touchSens: 1, invertY: false };
+  /** Written by the on-screen controls. look is the drag since the last step, in pixels. */
+  touch = { move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, held: new Set<Action>(), taps: new Set<Action>() };
+  private touchLook: Vec2 = { x: 0, y: 0 };
   /** Injected input for bots and tests. look is in degrees for this tick. */
   virtual = { move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, held: new Set<Action>(), taps: new Set<Action>() };
   getPads: () => ReadonlyArray<PadLike | null> = () =>
@@ -167,8 +171,8 @@ export class Input {
       for (const b of PAD_BINDINGS[a]) if (padDown.has(PAD[b])) down = true;
       if (a === 'menuUp' && this.taps.has('PadMenuUp')) tapped = true;
       if (a === 'menuDown' && this.taps.has('PadMenuDown')) tapped = true;
-      if (this.virtual.held.has(a)) down = true;
-      if (this.virtual.taps.has(a)) tapped = true;
+      if (this.virtual.held.has(a) || this.touch.held.has(a)) down = true;
+      if (this.virtual.taps.has(a) || this.touch.taps.has(a)) tapped = true;
       const now = down || tapped;
       s.pressed = (now && !s.down) || (tapped && s.down);
       s.released = !now && s.down;
@@ -177,6 +181,7 @@ export class Input {
     }
     this.taps.clear();
     this.virtual.taps.clear();
+    this.touch.taps.clear();
     // Movement
     let kx = 0, ky = 0;
     if (this.keys.has('KeyW')) ky += 1;
@@ -188,7 +193,7 @@ export class Input {
       kx /= km;
       ky /= km;
     }
-    let mx = kx + padMove.x + this.virtual.move.x, my = ky + padMove.y + this.virtual.move.y;
+    let mx = kx + padMove.x + this.virtual.move.x + this.touch.move.x, my = ky + padMove.y + this.virtual.move.y + this.touch.move.y;
     const mm = Math.hypot(mx, my);
     if (mm > 1) {
       mx /= mm;
@@ -196,6 +201,8 @@ export class Input {
     }
     this.move = { x: mx, y: my };
     this.mouse = { x: this.mouseDX, y: this.mouseDY };
+    this.touchLook = this.touch.look;
+    this.touch.look = { x: 0, y: 0 };
     // Injected look is one-shot: degrees for this step only.
     this.lookVirtual = this.virtual.look;
     this.virtual.look = { x: 0, y: 0 };
@@ -208,9 +215,10 @@ export class Input {
     const inv = this.settings.invertY ? -1 : 1;
     const mk = FEEL.mouseDegPerPx * this.settings.mouseSens * (aiming ? FEEL.mouseAimMul : 1);
     const pk = this.settings.padSens * (aiming ? FEEL.padAimMul : 1) * (slowdown ? FEEL.padSlowdown : 1);
+    const tk = TOUCH.degPerPx * this.settings.touchSens * (aiming ? TOUCH.aimMul : 1) * (slowdown ? FEEL.padSlowdown : 1);
     return {
-      x: this.mouse.x * mk + this.padLook.x * FEEL.padYawSpeed * pk * dt + this.lookVirtual.x,
-      y: (-this.mouse.y * mk + this.padLook.y * FEEL.padPitchSpeed * pk * dt) * inv + this.lookVirtual.y,
+      x: this.mouse.x * mk + this.touchLook.x * tk + this.padLook.x * FEEL.padYawSpeed * pk * dt + this.lookVirtual.x,
+      y: (-this.mouse.y * mk - this.touchLook.y * tk + this.padLook.y * FEEL.padPitchSpeed * pk * dt) * inv + this.lookVirtual.y,
     };
   }
 
@@ -239,8 +247,13 @@ export class Input {
     this.virtual.taps.clear();
     this.virtual.move = { x: 0, y: 0 };
     this.virtual.look = { x: 0, y: 0 };
+    this.releaseTouch();
+  }
+  releaseTouch(): void {
+    this.touch = { move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, held: new Set(), taps: new Set() };
+    this.touchLook = { x: 0, y: 0 };
   }
   glyph(a: Action): string {
-    return (this.lastDevice === 'pad' ? PAD_GLYPHS[a] : KEY_GLYPHS[a]) ?? a;
+    return { kbm: KEY_GLYPHS, pad: PAD_GLYPHS, touch: TOUCH_GLYPHS }[this.lastDevice][a] ?? KEY_GLYPHS[a] ?? a;
   }
 }

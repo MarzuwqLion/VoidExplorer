@@ -76,9 +76,12 @@ export class Hud {
     this.obj = h('div', 'hud-obj quiet', undefined, this.el);
     this.comms = h('div', 'hud-comms planet-only', undefined, this.el);
     this.prompt = h('div', 'hud-prompt', undefined, this.el);
+    this.prompt.dataset.act = 'interact';
+    this.obj.dataset.act = 'objectives';
     this.promptBar = h('div', 'bar');
     const bars = h('div', 'hud-bars planet-only quiet', undefined, this.el);
     this.meta = h('div', 'meta', undefined, bars);
+    this.meta.dataset.act = 'medkit';
     const row = (kind: 'shield' | 'health', cls: string): [HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement] => {
       const r = h('div', 'row', undefined, bars);
       icon(kind, r);
@@ -98,6 +101,7 @@ export class Hud {
     const sl = h('div', 'slots', undefined, w);
     WEAPON_ORDER.forEach((id, i) => {
       const s = h('div', 'slot', String(i + 1), sl);
+      s.dataset.act = 'weapon' + (i + 1);
       icon(id, s);
       this.slots.push(s);
     });
@@ -122,6 +126,7 @@ export class Hud {
     this.death = h('div', 'hud-death', undefined, this.el);
     this.banner = h('div', 'hud-banner', undefined, this.el);
     this.log = h('div', 'hud-log', undefined, this.el);
+    this.log.dataset.act = 'objectives';
     this.warn = h('div', 'hud-warn', undefined, this.el);
     icon('warning', this.warn);
     this.warnText = h('span', '', '', this.warn);

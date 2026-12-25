@@ -92,3 +92,8 @@ Format: what — why — how to reverse.
 - M27 Headings are drawn in our own single-stroke letters and all icons are drawn in code, so the interface has its own look without font or image files. Body text stays in the system font. — Reverse: `display()` in src/ui/lettering.ts.
 - Menus sit on the left with the picture visible on the right, and the HUD hides behind menus and during conversations. — Reverse: src/ui/style.css and `setTalking` in src/ui/hud.ts.
 - The mission title appears at the lower left instead of over the crosshair. — Reverse: `.hud-banner` in src/ui/hud.css.
+- M28 Touch: the left side of the screen is a floating stick, the right side looks, buttons sit under the right thumb, and pushing the stick past its ring sprints. Aim is a toggle so one thumb can aim, turn and fire. — Reverse: src/data/touch.ts.
+- A new game or Continue on a phone asks for full screen and landscape; upright phones are asked to turn. — Reverse: `fillScreen` in src/core/game.ts and `.rotate` in src/ui/touch.css.
+- A touch on the game's controls never also clicks. Without that, the tap that opened the pause menu landed on it and closed it. — Reverse: the touchstart listener in src/ui/touch.ts.
+- Low quality draws the ground in 25 squares, simpler trees and nobody beyond 45 m. — Reverse: src/data/quality.ts, `lowLeaves` in src/data/flora.ts, `TERRAIN_PATCHES` in src/data/ambience.ts.
+- Shaders are built in the background before a scene appears, and only the development build checks each one for errors, because checking stalls loading. — Reverse: `warm` in src/core/pipeline.ts and `checkShaderErrors` in src/core/game.ts.

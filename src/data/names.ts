@@ -78,6 +78,14 @@ export type ResourceId = keyof typeof NAMES.resources;
 export type UpgradeId = keyof typeof NAMES.upgrades;
 export type MissionPlanet = 'amara' | 'korr';
 
+/** The card shown while the next place loads. */
+export function headedFor(scene: string, planet?: string): { name: string; note: string } | undefined {
+  if (scene === 'bridge') return { name: NAMES.shipShort, note: 'Bridge' };
+  if (scene === 'systemMap') return { name: NAMES.system, note: 'Star map' };
+  if (scene === 'planet' && planet && planet in NAMES.missions) return { name: NAMES.planets[planet as MissionPlanet], note: NAMES.missions[planet as MissionPlanet] };
+  return undefined;
+}
+
 /** What a speaker does aboard, shown beside their name. */
 export function speakerRole(id: string): string {
   return id in NAMES.crew ? NAMES.crew[id as CrewId].role : '';

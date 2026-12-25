@@ -76,6 +76,7 @@ export class SurveyPanel {
       const l = h('div', 'land ' + d.landing.kind, undefined, this.el);
       h('span', '', d.landing.text, l);
       if (d.landing.kind === 'ok') {
+        l.dataset.act = 'land';
         const go = h('span', 'go', undefined, l);
         keycap(landKey, go);
         h('span', '', 'Land', go);

@@ -3,6 +3,7 @@ import { buildHumanoid, applyPose, type Humanoid, type HumanoidLook } from './mo
 import { animateFace } from './models/figureMaterial';
 import { idlePose } from '../player/anim';
 import { FACE } from '../data/tuning';
+import { active } from '../core/quality';
 
 const clamp = (v: number, a: number) => Math.max(-a, Math.min(a, v));
 
@@ -36,8 +37,11 @@ export class Npc {
   faceToward(p: THREE.Vector3 | null): void {
     this.face = p ? p.clone() : null;
   }
-  update(dt: number): void {
+  /** eye: where the camera is. People too far off to make out are neither posed nor drawn. */
+  update(dt: number, eye?: THREE.Vector3): void {
     this.t += dt;
+    this.root.visible = !eye || eye.distanceToSquared(this.pos) < active.q.people ** 2;
+    if (!this.root.visible) return;
     const want = this.face ? Math.atan2(-(this.face.x - this.pos.x), -(this.face.z - this.pos.z)) : this.baseYaw;
     let d = want - this.yaw;
     while (d > Math.PI) d -= Math.PI * 2;

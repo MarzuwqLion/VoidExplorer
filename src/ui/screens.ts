@@ -57,6 +57,7 @@ export class MenuList {
       if (it.group) h('div', 'group', it.group, this.el);
       const b = h('button', 'item', undefined, this.el);
       if (it.id) b.dataset.id = it.id;
+      if (it.label === 'Back') b.classList.add('back');
       b.disabled = !!it.disabled;
       if (it.slider) {
         const s = it.slider;

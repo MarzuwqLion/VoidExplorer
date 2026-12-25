@@ -6,12 +6,15 @@ import { AudioEngine } from './audio';
 import { Emitter } from './events';
 import { loadSettings, saveSettings, saveGame, type Settings } from './save';
 import { SIM, TRANSITIONS } from '../data/tuning';
+import { headedFor } from '../data/names';
 import { HITSTOP } from '../data/fx';
 import { Pipeline } from './pipeline';
 import { ResolutionScaler, active, readDevice, resolveQuality, type DeviceInfo } from './quality';
 import { UI } from '../ui/ui';
 import { openPause } from '../ui/menus';
 import { MenuList } from '../ui/screens';
+import { TouchControls } from '../ui/touch';
+import type { TouchMode } from '../data/touch';
 import type { Scene } from '../scenes/scene';
 import { initPhysics } from '../world/physics';
 import { installShaderFixes } from '../world/shaderFixes';
@@ -31,6 +34,7 @@ export class Game {
   private scaler = new ResolutionScaler();
   readonly ui: UI;
   readonly input = new Input();
+  private touch: TouchControls;
   readonly state = new GameState();
   readonly audio = new AudioEngine();
   readonly events = new Emitter<GameEvents>();
@@ -57,6 +61,8 @@ export class Game {
   drawGap = 0;
   private lastDraw = 0;
   private kept = new WeakSet<object>();
+  /** Shaders are being built for the scene about to appear; drawing it now would stall. */
+  private warming = false;
   /** Game state captured at the moment of landing, restored by "Abort mission". */
   landingSnapshot: import('./state').GameStateData | null = null;
 
@@ -81,10 +87,14 @@ export class Game {
     this.renderer = r;
     if (r) {
       r.info.autoReset = false;
+      // Checking waits for each shader in turn, which stalls loading. The browser tests run the dev build and do check.
+      r.debug.checkShaderErrors = import.meta.env.DEV;
       this.pipeline = new Pipeline(r);
     }
     this.device = readDevice(r?.getContext() ?? null);
     this.ui = new UI(uiRoot);
+    this.touch = new TouchControls(uiRoot, this.input);
+    if (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) this.input.lastDevice = 'touch';
     this.loop = new FixedLoop(SIM.hz, (dt) => this.tick(dt), SIM.maxStepsPerFrame);
     this.applySettings();
     MenuList.onTick = () => this.audio.play('ui_tick');
@@ -113,6 +123,7 @@ export class Game {
     this.input.attach(this.canvas);
     const unlock = () => this.audio.unlock();
     window.addEventListener('pointerdown', unlock);
+    window.addEventListener('pointerup', unlock);
     window.addEventListener('keydown', unlock);
     this.canvas.addEventListener('click', () => {
       if (this.scene && this.lockScene() && !this.ui.blocking()) this.requestLock();
@@ -132,6 +143,7 @@ export class Game {
     return this.sceneId === 'bridge' || this.sceneId === 'planet' || this.sceneId === 'systemMap' || this.sceneId === 'gym';
   }
   requestLock(): void {
+    if (this.input.lastDevice === 'touch') return;
     try {
       const p = this.canvas.requestPointerLock() as unknown as Promise<void> | undefined;
       this.wantsLock = true;
@@ -139,6 +151,17 @@ export class Game {
     } catch {
       this.wantsLock = false;
     }
+  }
+  /** Phones: fill the screen and hold it sideways, where the browser allows it. Must follow a tap. */
+  fillScreen(): void {
+    if (this.input.lastDevice !== 'touch' || document.fullscreenElement) return;
+    const turn = screen.orientation as unknown as { lock?: (o: string) => Promise<void> } | undefined;
+    void document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => turn?.lock?.('landscape')).catch(() => undefined);
+  }
+  /** Which thumb controls belong on screen: none under menus, cards and conversations. */
+  private touchMode(): TouchMode | null {
+    if (!this.lockScene() || this.transitioning || this.ui.blocking() || this.ui.overlay.childElementCount) return null;
+    return this.sceneId === 'bridge' ? 'walk' : this.sceneId === 'systemMap' ? 'map' : 'fight';
   }
   exitLock(): void {
     this.wantsLock = false;
@@ -165,6 +188,7 @@ export class Game {
     const s = this.settings;
     this.input.settings.mouseSens = s.mouseSens;
     this.input.settings.padSens = s.padSens;
+    this.input.settings.touchSens = s.touchSens;
     this.input.settings.invertY = s.invertY;
     const before = active.q;
     resolveQuality(s.quality, this.device, new URLSearchParams(location.search).get('quality'));
@@ -177,6 +201,7 @@ export class Game {
 
   /** One fixed simulation step. */
   private tick(dt: number): void {
+    this.touch.setMode(this.touchMode());
     this.preTick?.(dt);
     this.input.poll(dt);
     this.onTick?.(dt);
@@ -220,7 +245,7 @@ export class Game {
 
   /** Update the view and draw it. Without force, drawing (not updating) is limited to one frame per drawGap. */
   renderNow(alpha = 1, dt = 1 / 60, force = true): void {
-    if (!this.scene) return;
+    if (!this.scene || this.warming) return;
     this.scene.render(alpha, dt * this.loop.timeScale);
     if (this.renderer && (force || performance.now() - this.lastDraw >= this.drawGap)) {
       this.renderer.info.reset();
@@ -251,7 +276,7 @@ export class Game {
     this.transitioning = true;
     try {
       const fadeTime = opts.instant ? 0 : TRANSITIONS.fade;
-      if (this.scene) await this.ui.fade(true, fadeTime);
+      if (this.scene) await this.ui.fade(true, fadeTime, fadeTime ? headedFor(id, opts.planet as string) : undefined);
       this.exitLock();
       this.input.reset();
       this.keepPrograms();
@@ -270,6 +295,9 @@ export class Game {
         saveGame(this.state);
       }
       this.events.emit('scene', id);
+      s.render(1, 0);
+      this.warming = true;
+      await this.pipeline?.warm(s.three, s.camera).finally(() => (this.warming = false));
       this.renderNow();
       void this.ui.fade(false, fadeTime);
     } finally {

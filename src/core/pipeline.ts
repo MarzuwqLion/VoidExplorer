@@ -122,6 +122,14 @@ export class Pipeline {
     (m.uniforms.uTexel.value as THREE.Vector2).set(1 / t.width, 1 / t.height);
   }
 
+  /** Build every shader a scene needs without stalling, where the browser can compile in the background. */
+  async warm(scene: THREE.Scene, cam: THREE.Camera): Promise<void> {
+    this.r.setRenderTarget(this.scene);
+    const done = this.r.compileAsync(scene, cam);
+    this.r.setRenderTarget(null);
+    await done;
+  }
+
   render(scene: THREE.Scene, cam: THREE.PerspectiveCamera, g: Grade, s: PostState, bloomOn: boolean, dt: number): void {
     const r = this.r, q = this.q, f = this.final.uniforms;
     this.t += dt;

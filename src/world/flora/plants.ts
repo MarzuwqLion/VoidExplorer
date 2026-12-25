@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { active } from '../../core/quality';
 import { BULB_GLOW, COVER, TREE } from '../../data/flora';
 import { Rng } from '../../core/rng';
 import { MeshBuilder, type Finish } from '../meshBuilder';
@@ -68,10 +69,11 @@ export function treeGeometry(look: TreeLook, level: number): THREE.BufferGeometr
 
 /** Leaves over the upper side of each pad, thinner underneath, plus a few hanging strands. */
 function canopy(b: MeshBuilder, r: Rng, pads: { c: THREE.Vector3; r: number }[], color: number, level: number): void {
-  const T = TREE, { dark, mid, light } = ramp(color), area = pads.reduce((s, p) => s + p.r * p.r, 0);
+  const T = TREE, low = active.q.id === 'low', leaves = low ? T.lowLeaves : T.leaves, lengths = low ? T.lowLeafLength : T.leafLength;
+  const { dark, mid, light } = ramp(color), area = pads.reduce((s, p) => s + p.r * p.r, 0);
   const c0 = new THREE.Color(), c1 = new THREE.Color(), hub = V(0, T.height * 0.72, 0), side = V(0, 0, 0), dir = V(0, 0, 0);
   for (const p of pads) {
-    const count = Math.round((T.leaves[level] * p.r * p.r) / area), hue = r.range(-0.1, 0.1);
+    const count = Math.round((leaves[level] * p.r * p.r) / area), hue = r.range(-0.1, 0.1);
     for (let i = 0; i < count; i++) {
       // Even spiral over a flattened dome; one leaf in six fills the underside.
       const under = i % 6 === 5, t = (i + 0.5) / count, y = under ? -r.range(0.1, 0.55) : 1 - t * 1.02, q = Math.sqrt(Math.max(0, 1 - y * y)) * (under ? r.range(0.4, 0.95) : 1), a = i * 2.39996 + r.range(-0.2, 0.2);
@@ -85,7 +87,7 @@ function canopy(b: MeshBuilder, r: Rng, pads: { c: THREE.Vector3; r: number }[],
       const lit = Math.max(0, Math.min(1, 0.5 + y * 0.55 + (at.y - T.height * 0.8) * 0.09 + r.range(-0.16, 0.16) + hue));
       c0.lerpColors(dark, mid, Math.min(1, lit * 1.25)).multiplyScalar(0.72);
       c1.lerpColors(dark, mid, Math.min(1, lit * 1.7)).lerp(light, Math.max(0, lit * 1.5 - 0.6));
-      const len = T.leafLength[level] * r.range(0.75, 1.25);
+      const len = lengths[level] * r.range(0.75, 1.25);
       b.leaf(at, dir, side, len, len * 0.56, normal, c0, c1, LEAF, 0.7 + q * 0.3);
     }
   }

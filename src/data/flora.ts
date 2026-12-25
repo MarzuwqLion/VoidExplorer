@@ -14,6 +14,8 @@ export const LOD_STEP = { move: 1.2, turn: 0.997, pad: 5 };
 /** Coral-fan trees, modelled 10 m tall and scaled to fit. Leaves per mesh, leaf length per mesh, tube sides per mesh. */
 export const TREE = {
   height: 10, leaves: [2100, 640, 150], leafLength: [0.34, 0.6, 1.25], sides: [9, 6, 4],
+  /** Leaves for the low quality level: fewer and larger. */
+  lowLeaves: [1150, 330, 78], lowLeafLength: [0.46, 0.84, 1.72],
   trunk: { flare: 0.82, base: 0.5, top: 0.24, bend: 0.75, split: 0.6 },
   branches: [5, 7] as [number, number], pad: { r: [1.35, 2.15] as [number, number], flat: 0.42, crown: 2.3 },
   strands: 16, strandLength: [0.7, 2.1] as [number, number],

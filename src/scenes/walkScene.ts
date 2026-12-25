@@ -155,8 +155,8 @@ export abstract class WalkScene extends Scene {
   render(alpha: number, frameDt: number): void {
     const cam = this.world.cam;
     this.commander.update(frameDt, alpha, this.world.player, this.weaponPose, cam.headDist);
-    for (const n of this.npcs) n.update(frameDt);
     cam.apply(this.camera, alpha);
+    for (const n of this.npcs) n.update(frameDt, this.camera.position);
     this.post.run = cam.runAmount;
     this.updateTalkLight(frameDt);
   }

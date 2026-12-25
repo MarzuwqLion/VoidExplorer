@@ -19,7 +19,7 @@
   --t-l: 1.5rem;
   --t-xl: 2.1rem;
   --edge: 2.6rem;
-  font-size: max(11px, calc(100vh / 54));
+  font-size: max(11px, min(100vh / 54, 100vw / 90));
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
@@ -51,9 +51,16 @@ body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, sans-s
 
 .fade { position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity 0.4s linear; pointer-events: none; }
 .fade.on { opacity: 1; }
+/* Where the player is headed. Only opacity and transforms move, so it stays smooth while the next place is being built. */
+.bound { position: absolute; left: 8vw; bottom: 12vh; animation: screenIn 0.5s 0.45s ease-out both; }
+.bound .display { --cap: 2.6rem; }
+.bound .note { margin-top: 0.7rem; color: var(--dim); }
+.bound .sweep { position: relative; width: 14rem; height: 2px; margin-top: 1.3rem; overflow: hidden; background: rgba(255, 255, 255, 0.14); }
+.bound .sweep::after { content: ''; position: absolute; inset: 0 70% 0 0; background: var(--amber); animation: sweep 1.3s ease-in-out infinite alternate; }
+@keyframes sweep { to { transform: translateX(233%); } }
 
 /* Screens sit on the left and leave the picture on the right in view. */
-.screen { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1.6rem; padding: 2.5rem 8vw; pointer-events: auto; animation: screenIn 0.28s ease-out; background: linear-gradient(90deg, rgba(var(--night), 0.88) 0%, rgba(var(--night), 0.62) 34%, rgba(var(--night), 0.08) 70%, transparent); }
+.screen { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: safe center; gap: 1.6rem; padding: 2.5rem 8vw; overflow: hidden auto; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: var(--faint) transparent; pointer-events: auto; animation: screenIn 0.28s ease-out; background: linear-gradient(90deg, rgba(var(--night), 0.88) 0%, rgba(var(--night), 0.62) 34%, rgba(var(--night), 0.08) 70%, transparent); }
 .screen.dim { background: linear-gradient(90deg, rgba(var(--night), 0.97) 0%, rgba(var(--night), 0.92) 40%, rgba(var(--night), 0.42) 100%); }
 /* Screens that fill the width need the picture dark all the way across. */
 .screen.wide { background: rgba(var(--night), 0.93); }

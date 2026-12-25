@@ -79,6 +79,7 @@ export class TitleScene extends Scene {
     g.ui.popAll();
     this.menu = null;
     g.state.reset();
+    g.fillScreen();
     g.audio.play('ui_confirm');
     this.introT = 0;
     const c = h('div', 'card interactive', undefined, g.ui.overlay);
@@ -87,7 +88,7 @@ export class TitleScene extends Scene {
       const p = h('p', '', line, c);
       p.style.animationDelay = i * 2.2 + 's';
     });
-    keyText('[' + g.input.glyph('confirm') + '] or click to skip', h('div', 'skip', undefined, c));
+    keyText('[' + g.input.glyph('confirm') + ']' + (g.input.lastDevice === 'touch' ? ' to skip' : ' or click to skip'), h('div', 'skip', undefined, c));
     c.addEventListener('click', () => this.finishIntro());
     this.card = c;
   }
@@ -99,6 +100,7 @@ export class TitleScene extends Scene {
   private continueGame(): void {
     const g = this.game;
     if (!loadGame(g.state)) return;
+    g.fillScreen();
     void g.goto(g.state.data.scene === 'systemMap' ? 'systemMap' : 'bridge');
   }
 

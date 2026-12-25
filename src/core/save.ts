@@ -28,6 +28,7 @@ export function clearSave(): void {
 export interface Settings {
   mouseSens: number;
   padSens: number;
+  touchSens: number;
   invertY: boolean;
   master: number;
   effects: number;
@@ -40,6 +41,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   mouseSens: 1,
   padSens: 1,
+  touchSens: 1,
   invertY: false,
   master: 0.8,
   effects: 0.9,

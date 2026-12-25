@@ -90,6 +90,8 @@ export const KEY_GLYPHS: Partial<Record<Action, string>> = {
   melee: 'F', medkit: 'Q', objectives: 'Tab', pause: 'Esc', confirm: 'E', back: 'Esc', boost: 'Shift',
   land: 'E', returnBridge: 'Hold Tab', shoulder: 'X', nextWeapon: 'Wheel',
 };
+/** On a touch screen, prompts are pressed where they appear. */
+export const TOUCH_GLYPHS: Partial<Record<Action, string>> = { interact: 'Tap', confirm: 'Tap', land: 'Tap', back: 'Tap', returnBridge: 'Hold' };
 export const PAD_GLYPHS: Partial<Record<Action, string>> = {
   aim: 'LT', fire: 'RT', reload: 'X', interact: 'X', sprint: 'LS', roll: 'A', crouch: 'B', melee: 'RB',
   medkit: 'LB', objectives: 'View', pause: 'Menu', confirm: 'A', back: 'B', boost: 'RT', land: 'A',

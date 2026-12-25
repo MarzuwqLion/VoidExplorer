@@ -2,6 +2,7 @@ import './style.css';
 import type { Input } from '../core/input';
 import { h, type Screen } from './screens';
 import { icon, type IconName } from './icons';
+import { display } from './lettering';
 
 /** Root of the HTML overlay. Holds layers, the modal stack, fades, toasts and cards. */
 export class UI {
@@ -50,7 +51,17 @@ export class UI {
     this.top()?.update(input, dt);
   }
 
-  fade(on: boolean, seconds = 0.4): Promise<void> {
+  /** Fade to or from black. With a place, a card names where the player is headed if loading takes a moment. */
+  fade(on: boolean, seconds = 0.4, to?: { name: string; note: string }): Promise<void> {
+    if (on) {
+      this.fadeEl.replaceChildren();
+      if (to) {
+        const card = h('div', 'bound', undefined, this.fadeEl);
+        display('div', to.name, card);
+        h('div', 'note', to.note, card);
+        h('div', 'sweep', undefined, card);
+      }
+    }
     this.fadeEl.style.transitionDuration = seconds + 's';
     this.fadeEl.classList.toggle('on', on);
     return new Promise((r) => setTimeout(r, seconds * 1000));

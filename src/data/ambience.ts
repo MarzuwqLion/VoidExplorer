@@ -93,6 +93,8 @@ export const SCATTER = {
 /** Snow drifts against walls and ice patches on open ground (Korr). */
 export const SNOWDRESS = { driftHeight: 0.46, driftDepth: 1.4, minWall: 1.05, icePatches: 34, iceRadius: [1.2, 3.2] as [number, number], iceColor: 0xb8d4ea, driftColor: 0xe6eef8 };
 
+/** The ground is drawn in this many squares a side. */
+export const TERRAIN_PATCHES = 5;
 /** Spacing (m) of the coarse land beyond the playable square; must divide its size. */
 export const SKIRT_STEP = 10;
 /** Terrain shading: crease darkening from the height field's curvature and fine colour variation. */

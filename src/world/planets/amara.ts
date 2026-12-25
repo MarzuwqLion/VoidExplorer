@@ -25,20 +25,37 @@ function boxD(x: number, z: number, x0: number, x1: number, z0: number, z1: numb
   if (dx <= 0 && dz <= 0) return Math.max(dx, dz);
   return Math.hypot(Math.max(dx, 0), Math.max(dz, 0));
 }
-/** Distance to a polyline and the height interpolated along the nearest segment. */
-function along(x: number, z: number, pts: P3[]): { d: number; h: number } {
-  let bd = Infinity, bh = 0;
+/** A carved path made ready for quick lookups: per piece the start, the run, the rise and 1 / length². */
+interface Route {
+  s: number[];
+  x0: number;
+  x1: number;
+  z0: number;
+  z1: number;
+}
+function route(pts: P3[]): Route {
+  const s: number[] = [], xs = pts.map((p) => p[0]), zs = pts.map((p) => p[1]);
   for (let i = 0; i < pts.length - 1; i++) {
-    const [ax, az, ah] = pts[i], [bx, bz, bh2] = pts[i + 1];
-    const vx = bx - ax, vz = bz - az;
-    const t = clamp01(((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz));
-    const d = Math.hypot(x - ax - vx * t, z - az - vz * t);
-    if (d < bd) {
-      bd = d;
-      bh = ah + (bh2 - ah) * t;
+    const a = pts[i], b = pts[i + 1], vx = b[0] - a[0], vz = b[1] - a[1];
+    s.push(a[0], a[1], a[2], vx, vz, b[2] - a[2], 1 / (vx * vx + vz * vz));
+  }
+  return { s, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) };
+}
+const near = { d: 0, h: 0 };
+/** Distance to a path and the height at its nearest point. The result is reused by the next call. */
+function along(x: number, z: number, { s }: Route): { d: number; h: number } {
+  let best = Infinity, h = 0;
+  for (let i = 0; i < s.length; i += 7) {
+    const dx = x - s[i], dz = z - s[i + 1], vx = s[i + 3], vz = s[i + 4], t = clamp01((dx * vx + dz * vz) * s[i + 6]);
+    const ex = dx - vx * t, ez = dz - vz * t, d = ex * ex + ez * ez;
+    if (d < best) {
+      best = d;
+      h = s[i + 2] + s[i + 5] * t;
     }
   }
-  return { d: bd, h: bh };
+  near.d = Math.sqrt(best);
+  near.h = h;
+  return near;
 }
 
 // --- Authored shapes, all anchored on the layout table. ---
@@ -46,30 +63,30 @@ const padC = { x: (PL.lz.x + A.shuttle.x) / 2, z: (PL.lz.z + A.shuttle.z) / 2 };
 const plateau = { x0: 19, x1: 76, z0: PL.ridge.z - 8, z1: PL.ridge.z + 8 };
 const R0 = A.ridgeRamp.from, R1 = A.ridgeRamp.to;
 /** Ridge ramp: loops east around the ravine's north wall to stay under 25 degrees, then runs west into the plateau. */
-const ridgeRamp = ((): P3[] => {
+const ridgeRamp = route(((): P3[] => {
   const pts: XZ[] = [R0, { x: R0.x + 12, z: R0.z - 4 }, { x: R0.x + 18, z: R0.z - 14 }, { x: R1.x + 22, z: R1.z - 2 }, R1];
   const len: number[] = [0];
   for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + dist(pts[i].x, pts[i].z, pts[i - 1]));
   const L = len[len.length - 1];
   return pts.map((p, i) => p3(p, lerp(RV.floor, PL.ridge.h, len[i] / L)));
-})();
+})());
 const denIn = { x: PL.den.x + 15, z: (A.den.entry.z + PL.den.z) / 2 };
-const descent = ((): P3[] => {
+const descent = route(((): P3[] => {
   const a = A.ridgeDescent.from, b = A.ridgeDescent.to;
   const l1 = dist(a.x, a.z, b), l2 = dist(b.x, b.z, denIn), dh = PL.ridge.h - (PL.den.h + 0.35);
   return [p3(a, PL.ridge.h), p3(b, PL.ridge.h - (dh * l1) / (l1 + l2)), p3(denIn, PL.den.h + 0.35)];
-})();
+})());
 const rp = A.returnPath;
-const returnPath: P3[] = [[A.den.exit.x, PL.den.z + 14, PL.den.h + 0.3], [A.den.exit.x - 1, A.den.exit.z, -1.8], p3(rp[1], PL.returnPath.h), p3(rp[2], 1), p3(rp[3], PL.station.h)];
+const returnPath = route([[A.den.exit.x, PL.den.z + 14, PL.den.h + 0.3], [A.den.exit.x - 1, A.den.exit.z, -1.8], p3(rp[1], PL.returnPath.h), p3(rp[2], 1), p3(rp[3], PL.station.h)]);
 const landing = { x: A.den.exit.x + 1, z: A.den.exit.z + 4 };
 const nodeB9 = A.nodes.find((n) => n.id === 'a-b9')!;
 const nodeI2 = A.nodes.find((n) => n.id === 'a-i2')!;
 const nook = { x: nodeI2.x + 2.5, z: nodeI2.z + 2.5 };
 const t0 = A.tunnel[0], t1 = A.tunnel[1];
-const tunnel: P3[] = [[t0.x - (t1.x - t0.x) * 0.3, t0.z - (t1.z - t0.z) * 0.3, 0], ...A.tunnel.map((p) => p3(p, PL.tunnelGate.h))];
-const shelf: P3[] = [[RV.x0 - 4, -9, 0], [RV.x0 - 0.4, -21, RV.floor], [RV.x0 + 1, -23, RV.floor]];
-const entryRamp: P3[] = [[RV.entry.x, RV.entry.z - 2, RV.floor], [RV.entry.x, RV.z1 + 13, 0]];
-const trail: P3[] = [p3(PL.lz, 0), p3(PL.station, 0), p3(PL.grove, 0), [RV.entry.x - 12, RV.z1 + 12, 0], p3(RV.entry, 0)];
+const tunnel = route([[t0.x - (t1.x - t0.x) * 0.3, t0.z - (t1.z - t0.z) * 0.3, 0], ...A.tunnel.map((p) => p3(p, PL.tunnelGate.h))]);
+const shelf = route([[RV.x0 - 4, -9, 0], [RV.x0 - 0.4, -21, RV.floor], [RV.x0 + 1, -23, RV.floor]]);
+const entryRamp = route([[RV.entry.x, RV.entry.z - 2, RV.floor], [RV.entry.x, RV.z1 + 13, 0]]);
+const trail = route([p3(PL.lz, 0), p3(PL.station, 0), p3(PL.grove, 0), [RV.entry.x - 12, RV.z1 + 12, 0], p3(RV.entry, 0)]);
 
 /** Impassable highland the walkable areas are carved from; boundary cliffs rise toward the north, east and south. */
 function mass(x: number, z: number): number {
@@ -99,7 +116,9 @@ function height(x: number, z: number): number {
     if (d >= e) return;
     h = lerp(h, t(), 1 - ss(0, e, d));
   };
-  const path = (pts: P3[], r: number, e: number, noise = 0.25): void => {
+  const path = (pts: Route, r: number, e: number, noise = 0.25): void => {
+    const far = r + e;
+    if (x < pts.x0 - far || x > pts.x1 + far || z < pts.z0 - far || z > pts.z1 + far) return;
     const q = along(x, z, pts);
     zone(q.d - r, e, () => q.h + noise * nz(x, z, 0.25, 9));
   };
@@ -177,12 +196,12 @@ function mix(x: number, z: number, h: number, slope: number): [number, number, n
 
 /** Amara, mission "Landfall": meadow, Grove, Ravine, Ridge and Den carved from teal-gold highland. */
 export function amaraLevel(): PlanetLevel {
-  const inside = (x: number, z: number): boolean => x > riverX(z) + 2 && x < 104 && z > -104 && z < 104;
+  const inside = (x: number, z: number): boolean => x > riverX(z) + 2 && x < 104 && z > -104 && z < 104, back = returnPath.s;
   return {
     id: 'amara',
     terrain: { min: -110, max: 110, step: 1, height, color, layers: ['soil', 'gravel', 'rock'], mix, skirt: 300, outer, grass: true },
     navGround: (x, z) => (inside(x, z) ? height(x, z) : null),
-    prims: amaraProps({ ground: height, gateTunnel: gateSpot(A.tunnel[0], A.tunnel[1], 4), gateDen: gateSpot({ x: returnPath[0][0], z: returnPath[0][1] }, { x: returnPath[1][0], z: returnPath[1][1] }, 3.5) }),
+    prims: amaraProps({ ground: height, gateTunnel: gateSpot(A.tunnel[0], A.tunnel[1], 4), gateDen: gateSpot({ x: back[0], z: back[1] }, { x: back[7], z: back[8] }, 3.5) }),
     spawn: { ...A.spawn },
     shuttle: { ...A.shuttle },
     ambient: 'amara_wind',

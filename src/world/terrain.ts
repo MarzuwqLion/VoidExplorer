@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SKIRT_STEP, TERRAIN_SHADE } from '../data/ambience';
+import { SKIRT_STEP, TERRAIN_PATCHES, TERRAIN_SHADE } from '../data/ambience';
 import { COVER } from '../data/flora';
 import { active } from '../core/quality';
 import { valueNoise } from '../core/rng';
@@ -71,16 +71,42 @@ export function buildTerrainMesh(d: TerrainDef, arrays = terrainArrays(d)): THRE
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.setAttribute('aMix', new THREE.BufferAttribute(mix, 3));
   const m = terrainMaterial(d.layers, d.grass ? active.q.grassRange * (1 + COVER.ahead) : 0, d.snow);
-  const mesh = new THREE.Mesh(geo, m);
-  mesh.receiveShadow = true;
-  mesh.name = 'terrain';
-  g.add(mesh);
+  for (const p of patches(geo, n)) {
+    const mesh = new THREE.Mesh(p, m);
+    mesh.receiveShadow = true;
+    mesh.name = 'terrain';
+    g.add(mesh);
+  }
   if (d.skirt) {
     const skirt = new THREE.Mesh(skirtGeometry(d, d.skirt), m);
     skirt.receiveShadow = true;
     g.add(skirt);
   }
   return g;
+}
+
+/** The ground cut into squares over one shared set of points, so squares out of view cost nothing. */
+function patches(geo: THREE.BufferGeometry, n: number): THREE.BufferGeometry[] {
+  const out: THREE.BufferGeometry[] = [], cells = n - 1, P = TERRAIN_PATCHES, all = geo.index!.array, box = new THREE.Box3(), v = new THREE.Vector3(), pos = geo.attributes.position as THREE.BufferAttribute;
+  const cut = (k: number): number => Math.round((k * cells) / P);
+  for (let pj = 0; pj < P; pj++)
+    for (let pi = 0; pi < P; pi++) {
+      const w = cut(pi + 1) - cut(pi), part = new Uint32Array(w * (cut(pj + 1) - cut(pj)) * 6);
+      let k = 0;
+      box.makeEmpty();
+      for (let j = cut(pj); j < cut(pj + 1); j++, k += w * 6) {
+        const from = (j * cells + cut(pi)) * 6, row = all.slice(from, from + w * 6);
+        part.set(row, k);
+        for (const i of row) box.expandByPoint(v.fromBufferAttribute(pos, i));
+      }
+      const g = new THREE.BufferGeometry();
+      for (const [name, a] of Object.entries(geo.attributes)) g.setAttribute(name, a);
+      g.setIndex(new THREE.BufferAttribute(part, 1));
+      g.boundingBox = box.clone();
+      g.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+      out.push(g);
+    }
+  return out;
 }
 
 /** Coarse land from the edge of the playable square to the horizon, joined to it without a gap. */

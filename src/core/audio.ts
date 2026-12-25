@@ -26,6 +26,8 @@ export class AudioEngine {
 
   /** Create the context on the first user gesture. */
   unlock(): void {
+    // Phones start the sound engine paused until a finger lifts, so later calls wake it.
+    if (this.ctx?.state === 'suspended') void this.ctx.resume();
     if (this.ctx || typeof AudioContext === 'undefined') return;
     try {
       this.ctx = new AudioContext();

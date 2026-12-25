@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M28 Phones: touch controls, small-screen layout, low quality level inside its budget.
+Next up: M29 Framing and final pass.
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -127,7 +127,11 @@ Next up: M28 Phones: touch controls, small-screen layout, low quality level insi
   - [x] browser suite with the served code checked against disk: 31 of 32 in the full run; the last, a check that expected one "Keyboard and mouse" heading, was updated for the four control groups and passes on its own run
   - [x] draw calls: title 18, bridge 106, map 63, Amara 139, Korr 138, end 16
   - [x] every screen reviewed at 1280x720 and 1920x1080; none overflow or overlap
-- [ ] M28 Phones: touch controls, small-screen layout, low quality level inside its budget
+- [x] M28 Phones: touch controls, small-screen layout, low quality level inside its budget
+  - [x] browser tests by finger alone: walk, turn, sprint, fire, reload, aim, swap, pause, talk, fly and land; every screen fits 844x390
+  - [x] low quality on Amara: 557k triangles and 144 draw calls (was 724k and 123); Korr 454k and 119
+  - [x] scene loads on this machine at low quality: Amara 5.1 s to 2.6 s, Korr 5.5 s to 3.2 s; a card names the destination meanwhile
+  - [x] full browser suite 35 of 35, preview build 1 of 1, unit tests 193 of 193, served code checked against disk
 - [ ] M29 Framing and final pass
   - [ ] dialogue framing with background blur; title and landing shots
   - [ ] draw calls within 300 per scene; full suite green; docs current
