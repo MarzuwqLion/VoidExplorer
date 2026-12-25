@@ -77,7 +77,7 @@ export function buildScatter(planet: 'amara' | 'korr', terrain: TerrainDef, phys
     let n = 0;
     for (let tries = 0; tries < S.pebbles * 6 && n < S.pebbles; tries++) {
       const x = (rng.next() * 2 - 1) * E, z = (rng.next() * 2 - 1) * E;
-      if (slopeAt(x, z) > 0.45) continue;
+      if (slopeAt(x, z) > PEBBLE.slope) continue;
       const y = open(x, z);
       if (y === null) continue;
       const s = PEBBLE.size[0] + Math.pow(rng.next(), 3) * (PEBBLE.size[1] - PEBBLE.size[0]);

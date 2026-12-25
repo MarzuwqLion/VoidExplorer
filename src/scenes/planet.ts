@@ -14,7 +14,7 @@ import { buildGroundMap, disposeGroundMap, type GroundMap } from '../world/flora
 import { Meadow } from '../world/flora/meadow';
 import { buildWater } from '../world/water';
 import { COVER } from '../data/flora';
-import { terrainArrays, buildTerrainMesh } from '../world/terrain';
+import { terrainArrays, buildTerrainMesh, drawnGround } from '../world/terrain';
 import { PlanetLight } from '../world/planetLight';
 import { buildShuttle, rigShuttle } from '../world/models/shuttle';
 import { NAMES, speakerName, type MissionPlanet, type ResourceId } from '../data/names';
@@ -83,7 +83,7 @@ export class PlanetScene extends FieldScene {
     this.lastInside.copy(world.player.pos);
     const terrain = buildTerrainMesh(level.terrain, arrays);
     this.three.add(terrain);
-    const lv = (this.view = buildLevelView([...world.level.prims, ...screeRocks(this.planet, level.terrain, world.level.prims, active.q.density)], level.rockTop ?? null, level.terrain.height));
+    const lv = (this.view = buildLevelView([...world.level.prims, ...screeRocks(this.planet, level.terrain, world.level.prims, active.q.density)], level.rockTop ?? null, drawnGround(level.terrain)));
     this.byId = lv.byId;
     this.three.add(lv.group);
     this.light = new PlanetLight(g.renderer, this.planet, this.three, this.post);

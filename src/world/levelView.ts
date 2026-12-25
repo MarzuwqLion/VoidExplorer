@@ -63,8 +63,10 @@ export interface LevelView {
   update(cam: THREE.PerspectiveCamera): void;
 }
 
-/** Build every primitive. top is what settles on rocks: moss, snow or nothing. ground lets rocks on a slope reach down to the soil. */
-export function buildLevelView(prims: Prim[], top: RockTop | null = null, ground: ((x: number, z: number) => number) | null = null): LevelView {
+type Ground = (x: number, z: number) => number;
+
+/** Build every primitive. top is what settles on rocks: moss, snow or nothing. ground lets rocks and trees on a slope reach down to the soil. */
+export function buildLevelView(prims: Prim[], top: RockTop | null = null, ground: Ground | null = null): LevelView {
   const out = new THREE.Group(), byId = new Map<string, THREE.Object3D>(), fields: LodField[] = [];
   const of = <K extends Prim['kind']>(kind: K) => prims.filter((p) => p.kind === kind && p.draw !== false) as Extract<Prim, { kind: K }>[];
   const add = (o: THREE.Object3D, id?: string): void => {
@@ -131,7 +133,7 @@ export function buildLevelView(prims: Prim[], top: RockTop | null = null, ground
   if (of('rock').length) rocks(of('rock'), top, ground).forEach(field);
   if (of('tree').length || glowing.length) {
     const mat = floraMaterial(1);
-    trees(of('tree'), mat).forEach(field);
+    trees(of('tree'), mat, ground).forEach(field);
     lanterns(glowing, mat).forEach(field);
   }
   return { group: out, byId, update: (cam) => fields.forEach((f) => f.update(cam)) };
@@ -155,13 +157,15 @@ function cylinder(p: CylPrim, top: RockTop | null): THREE.Mesh {
 
 const level = () => LOD[active.q.id];
 const rockDetail = (): readonly number[] => (active.q.id === 'low' ? ROCK.lowDetail : ROCK.detail);
-function rocks(list: RockPrim[], top: RockTop | null, ground: ((x: number, z: number) => number) | null): LodField[] {
-  /** How far the soil drops away on the low side of a rock (m). */
-  const drop = (p: RockPrim): number => {
-    if (!ground) return 0;
-    const w = p.w * 0.45, d = p.d * 0.45, y = p.y ?? 0;
-    return Math.min(ROCK.reach, Math.max(0, ...[[w, 0], [-w, 0], [0, d], [0, -d]].map(([a, b]) => y - ground(p.x + a, p.z + b))));
-  };
+/** How far the soil drops away from height y within a and b metres of a spot, looking in n directions (m). */
+function dropAround(ground: Ground | null, x: number, y: number, z: number, a: number, b: number, n: number): number {
+  let drop = 0;
+  if (ground) for (let i = 0; i < n; i++) drop = Math.max(drop, y - ground(x + Math.cos((i / n) * Math.PI * 2) * a, z + Math.sin((i / n) * Math.PI * 2) * b));
+  return drop;
+}
+
+function rocks(list: RockPrim[], top: RockTop | null, ground: Ground | null): LodField[] {
+  const drop = (p: RockPrim): number => Math.min(ROCK.reach, dropAround(ground, p.x, p.y ?? 0, p.z, p.w * 0.45, p.d * 0.45, 4));
   return group(list, (p) => p.color + ':' + (p.seed % (ROCK.variants / 2))).map((l) => {
     const p0 = l[0], seed = (p0.seed % (ROCK.variants / 2)) + (p0.color % 7) * 10 + 1;
     const items = l.map((p): LodItem => ({ m: place(p.x, (p.y ?? 0) - 0.05 - drop(p), p.z, p.rotY ?? 0, p.w * 1.04, p.h * 1.1 + drop(p), p.d * 1.04), r: Math.hypot(p.w, p.h, p.d) / 2, y: p.h / 2, tint: new THREE.Color().setScalar(0.88 + 0.26 * hash2(Math.round(p.x * 7), Math.round(p.z * 7), 3)) }));
@@ -169,13 +173,19 @@ function rocks(list: RockPrim[], top: RockTop | null, ground: ((x: number, z: nu
   });
 }
 
-function trees(list: TreePrim[], mat: THREE.Material): LodField[] {
+/** How deep a tree is set so that its roots meet the soil on the low side too (m). */
+export function treeSink(p: TreePrim, ground: Ground | null): number {
+  const s = p.h / TREE.height, foot = TREE.foot * s;
+  return Math.min(TREE.reach, Math.max(0, dropAround(ground, p.x, p.y ?? 0, p.z, foot, foot, 16) + (TREE.sure - TREE.buried) * s));
+}
+
+function trees(list: TreePrim[], mat: THREE.Material, ground: Ground | null): LodField[] {
   const variant = (p: TreePrim): number => Math.floor(hash2(Math.round(p.x * 3), Math.round(p.z * 3), 21) * 2);
   return group(list, (p) => [p.style, p.color, p.canopy, variant(p)].join()).map((l) => {
     const p0 = l[0], look = { seed: p0.seed + variant(p0) * 13 + (p0.canopy % 11), bark: p0.color, canopy: p0.style === 'dead' ? null : p0.canopy };
     const items = l.map((p): LodItem => {
       const s = p.h / TREE.height, r = hash2(Math.round(p.x * 5), Math.round(p.z * 5), 8);
-      return { m: place(p.x, p.y ?? 0, p.z, r * Math.PI * 2, s, s * (0.94 + r * 0.12), s), r: p.h * 0.62, y: p.h * 0.55, tint: new THREE.Color().setHSL(0.08 * r, 0.16 * r, 0.9 + 0.1 * r) };
+      return { m: place(p.x, (p.y ?? 0) - treeSink(p, ground), p.z, r * Math.PI * 2, s, s * (0.94 + r * 0.12), s), r: p.h * 0.62, y: p.h * 0.55, tint: new THREE.Color().setHSL(0.08 * r, 0.16 * r, 0.9 + 0.1 * r) };
     });
     return new LodField([0, 1, 2].map((d) => treeGeometry(look, d)), mat, items, level().tree, level().view);
   });

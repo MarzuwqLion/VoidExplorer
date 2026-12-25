@@ -106,3 +106,4 @@ Format: what — why — how to reverse.
 - Low quality uses simpler pillars, pebbles, flowers and ferns, because those repeat the most. — Reverse: `lowDetail` in src/data/flora.ts and the `low` choices in src/world/flora/meadow.ts.
 - M32 The title ship and planet are lit from chosen directions rather than strictly from the visible star, because true backlight left the hull dark and purple. — Reverse: `light` and `day` in `TITLE_SHOT`, src/data/planets.ts.
 - Fallen rock at cliff feet has no collider: it leans into the cliff and stays off ramps, spawn and shuttle, so paths and AI are unchanged. — Reverse: `screeRocks` in src/scenes/planet.ts.
+- M34 Trees on slopes are drawn lower than their colliders (up to 4.5 m) so roots meet the soil; nearly all stand on ground the player cannot reach. — Reverse: `treeSink` in src/world/levelView.ts.

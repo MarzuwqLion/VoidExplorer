@@ -18,6 +18,8 @@ export interface TerrainDef {
   mix: (x: number, z: number, h: number, slope: number) => [number, number, number];
   /** Grass grows on the first layer. */
   grass?: boolean;
+  /** Typical colours of the rock and the first layer, so the border between them is as crisp in colour as in texture. */
+  border?: { rock: THREE.Color; soil: THREE.Color };
   /** Colour of the snow that settles on ledges and gentle faces. */
   snow?: number;
   /** Extra visual ring beyond the playable area (m). */
@@ -46,6 +48,16 @@ export function terrainArrays(d: TerrainDef): { verts: Float32Array; idx: Uint32
   return { verts, idx, n };
 }
 
+/** Height of the ground as it is drawn: flat triangles between grid points, which cut below the true height on ridges. */
+export function drawnGround(d: TerrainDef): (x: number, z: number) => number {
+  const at = (i: number, j: number): number => d.height(d.min + i * d.step, d.min + j * d.step);
+  return (x, z) => {
+    const u = (x - d.min) / d.step, v = (z - d.min) / d.step, i = Math.floor(u), j = Math.floor(v), s = u - i, t = v - j, b = at(i + 1, j), c = at(i, j + 1);
+    if (s + t < 1) return at(i, j) * (1 - s - t) + b * s + c * t;
+    return at(i + 1, j + 1) * (s + t - 1) + c * (1 - s) + b * (1 - t);
+  };
+}
+
 /** Visual terrain mesh with vertex colors, plus a coarser skirt out to the horizon. */
 export function buildTerrainMesh(d: TerrainDef, arrays = terrainArrays(d)): THREE.Group {
   const g = new THREE.Group();
@@ -70,7 +82,7 @@ export function buildTerrainMesh(d: TerrainDef, arrays = terrainArrays(d)): THRE
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.setAttribute('aMix', new THREE.BufferAttribute(mix, 3));
-  const m = terrainMaterial(d.layers, d.grass ? active.q.grassRange * (1 + COVER.ahead) : 0, d.snow);
+  const m = terrainMaterial(d.layers, d.grass ? active.q.grassRange * (1 + COVER.ahead) : 0, d.snow, d.border);
   for (const p of patches(geo, n)) {
     const mesh = new THREE.Mesh(p, m);
     mesh.receiveShadow = true;

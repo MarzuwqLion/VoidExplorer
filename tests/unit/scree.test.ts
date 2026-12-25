@@ -26,6 +26,13 @@ describe('fallen rock at the foot of cliffs', () => {
       expect(ledge || rise > 0.5, `${r.x.toFixed(1)},${r.z.toFixed(1)}`).toBe(true);
     }
   });
+  it.each(planets)('$id: no pebble is stuck to a steep face', ({ id, level }) => {
+    const H = level.terrain.height;
+    for (const r of screeRocks(id, level.terrain, level.prims)) {
+      if (r.w >= SCREE.pebble || level.prims.some((p) => p.kind !== 'rock' && p.kind !== 'tree' && p.model === 'ledge' && touches(p, r.x, r.z, 1.5))) continue;
+      expect(Math.hypot(H(r.x + 0.5, r.z) - H(r.x - 0.5, r.z), H(r.x, r.z + 0.5) - H(r.x, r.z - 0.5)), `${r.x.toFixed(1)},${r.z.toFixed(1)}`).toBeLessThanOrEqual(SCREE.steep);
+    }
+  });
   it.each(planets)('$id: ramps, spawn and shuttle stay clear', ({ id, level }) => {
     const rocks: RockPrim[] = screeRocks(id, level.terrain, level.prims), ramps = level.prims.filter((p) => p.kind === 'ramp');
     for (const r of rocks) {

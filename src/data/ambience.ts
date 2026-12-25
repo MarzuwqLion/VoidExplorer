@@ -98,6 +98,8 @@ export const SNOWDRESS = { driftHeight: 0.46, driftDepth: 1.4, minWall: 1.05, ic
  * cliff (share of width), room kept around level pieces (m). Colours match the levels' own rocks, so they share meshes. */
 export const SCREE = {
   extent: 100, step: 1.7, chance: 0.6, look: 1.6, rise: 1.5, level: 0.7, size: [0.45, 1.9] as [number, number], lean: 0.42, clear: 0.5,
+  /** Pieces narrower than this (m) need ground that rises less than `steep` over a metre. */
+  pebble: 0.9, steep: 1.1,
   /** Spacing (m) of the rocks packed around the steep mounds under ledges, and how far out they sit, and the lowest bank that gets them (m). */
   ring: 1.05, ringOut: 0.75, bank: 0.7,
   color: { amara: [0x8c7466, 0x6f6a62], korr: [0x7d4a38, 0x64392c] },

@@ -62,8 +62,11 @@ export function screeRocks(planet: 'amara' | 'korr', terrain: TerrainDef, prims:
       }
       if (rise < S.rise || Math.abs(y - H(x - ux * S.look, z - uz * S.look)) > S.level) continue;
       if (prims.some((p) => touches(p, x, z, S.clear))) continue;
-      const lean = S.lean * (S.size[0] + hash2(i, j, 44) ** 2 * (S.size[1] - S.size[0]));
-      add(x + ux * lean, z + uz * lean, y, i, j, S.size[1]);
+      const w = S.size[0] + hash2(i, j, 44) ** 2 * (S.size[1] - S.size[0]), lean = S.lean * w;
+      // A pebble cannot rest on a steep face; it would look stuck on.
+      const px = x + ux * lean, pz = z + uz * lean;
+      if (w < S.pebble && Math.hypot(H(px + 0.5, pz) - H(px - 0.5, pz), H(px, pz + 0.5) - H(px, pz - 0.5)) > S.steep) continue;
+      add(px, pz, y, i, j, S.size[1]);
     }
   return out;
 }

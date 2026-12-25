@@ -166,6 +166,15 @@ vec3 surf(vec2 uv) {
     vec2 w = uv + (vec2(fbm(uv, vec2(5.0), 3), fbm(uv + 0.3, vec2(5.0), 3)) - 0.5) * 0.08; float v = cells(w, 16.0).y, g = fbm(uv, vec2(6.0), 5);
     return vec3(smoothstep(0.0, 0.14, v) * 0.6 + g * 0.4, 0.2 + smoothstep(0.0, 0.1, v) * 0.14 + g * 0.42, 0.45 + g * 0.2);
   }
+  if (uLayer == 18) {
+    // Cliff face from close by: chipped faces at two sizes, thin wandering cracks that come and go, and grit.
+    vec2 w = uv + (vec2(fbm(uv, vec2(4.0), 5), fbm(uv + 0.4, vec2(4.0), 5)) - 0.5) * 0.16;
+    float a = facet(w, vec2(4.0, 7.0)), b = facet(w + 0.31, vec2(11.0, 17.0)), grit = fbm(uv, vec2(30.0), 5), g = fbm(uv + 0.7, vec2(3.0), 5);
+    float l1 = 1.0 - abs(fbm(w, vec2(2.0, 5.0), 4) * 2.0 - 1.0), l2 = 1.0 - abs(fbm(w + 0.5, vec2(5.0, 3.0), 4) * 2.0 - 1.0);
+    // Cracks are drawn by their dark line: a deep groove this thin would only catch light like wire.
+    float crack = max(smoothstep(0.93, 0.995, l1) * smoothstep(0.42, 0.6, g), smoothstep(0.94, 0.995, l2) * smoothstep(0.56, 0.4, g));
+    return vec3(a * 0.6 + b * 0.26 + grit * 0.1 - crack * 0.03, 0.06 + a * 0.32 + b * 0.24 + grit * 0.3 + (g - 0.5) * 0.2 - crack * 0.24, 0.5 + grit * 0.2);
+  }
   float g = fbm(uv, vec2(4.0), 7), s = scratches(uv), chip = smoothstep(0.66, 0.7, fbm(uv + 0.6, vec2(9.0), 6));
   return vec3(0.6 + g * 0.1 - s * 0.35 - chip * 0.4, 0.34 + g * 0.24 + s * 0.2 + chip * 0.14, 0.25 + g * 0.5 + chip * 0.2);
 }

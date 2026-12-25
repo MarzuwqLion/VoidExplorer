@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M34 Slopes and cliffs up close
+Next up: M35 The counter and the Den
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -167,7 +167,14 @@ Next up: M34 Slopes and cliffs up close
   - [x] ending: the ship keeps its own colours and its engines glow from behind
   - [x] unit tests 218 of 218; full browser suite 35 of 35, preview build 1 of 1, served code checked against disk
   - [x] screenshots reviewed: crew, commander, raiders, creatures, ending, title, landing
-- [ ] M34 Slopes and cliffs up close
-  - [ ] trees on slopes stand in the soil (126 of Amara's 292 hung above it)
-  - [ ] cliffs near the camera show stone, not blurred smears
+- [x] M34 Slopes and cliffs up close
+  - [x] trees on slopes stand in the soil: 126 of Amara's 292 hung above it by up to 3.6 m, now none (measured against the ground as drawn)
+  - [x] cliffs within 20 m of the camera show cracked, chipped stone, not blurred smears; no bright specks in low sun
+  - [x] grass meets rock in a crisp edge instead of a green smudge; loose stones lie only on ground up to 34 degrees
+  - [x] unit tests 225 of 225; full browser suite 35 of 35, preview build 1 of 1, served code checked against disk; Amara on low 505k triangles
+  - [x] screenshots reviewed: cliffs, slope trees and borders on both planets
+- [ ] M35 The counter and the Den
+  - [ ] upgrades: Brandt stands beside the offers instead of a black backdrop; phones and 4:3 keep readable text
+  - [ ] bones in the Den are shaped like bones and lie in the ground
+  - [ ] light shafts have soft edges
   - [ ] full suite green; screenshots reviewed

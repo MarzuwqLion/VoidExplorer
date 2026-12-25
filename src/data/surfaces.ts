@@ -1,5 +1,5 @@
 /** Generated surface textures. One layer each in a shared texture array: bump, tone and roughness detail. */
-export const SURF = { rock: 0, soil: 1, gravel: 2, snow: 3, panel: 4, metal: 5, concrete: 6, bark: 7, fabric: 8, ice: 9, hide: 10, deck: 11, skin: 12, paint: 13, hair: 14, cloth: 15, leather: 16, leaf: 17 } as const;
+export const SURF = { rock: 0, soil: 1, gravel: 2, snow: 3, panel: 4, metal: 5, concrete: 6, bark: 7, fabric: 8, ice: 9, hide: 10, deck: 11, skin: 12, paint: 13, hair: 14, cloth: 15, leather: 16, leaf: 17, stone: 18 } as const;
 export type SurfId = keyof typeof SURF;
 export const SURF_COUNT = Object.keys(SURF).length;
 
@@ -32,6 +32,7 @@ export const SURFACES: Record<SurfId, SurfaceDef> = {
   cloth: { size: 0.52, bump: 0.0075, tone: 0.4, gloss: 0.12, rough: 0.86, metal: 0 },
   leather: { size: 0.3, bump: 0.0011, tone: 0.4, gloss: 0.55, rough: 0.6, metal: 0 },
   leaf: { size: 0.9, bump: 0.004, tone: 0.42, gloss: 0.4, rough: 0.62, metal: 0 },
+  stone: { size: 2.1, bump: 0.19, tone: 0.8, gloss: 0.3, rough: 0.9, metal: 0 },
 };
 
 /** Wear on boxes: width of the worn edge (m), its strength, and how high grime climbs from the base (m) and how dark. */
@@ -49,6 +50,9 @@ export const TERRAIN_BLEND = { contrast: 0.7, depth: 0.25, macro: 0.031, macroSt
 /** Rock layers on cliffs: bed thickness (m), how far beds wander (m) and over what distance (m), colour contrast, ledge depth,
  * how much the rock texture breaks their edges (m), and the steepness where they appear. */
 export const STRATA = { bed: 1.9, warp: 1.6, warpSize: 26, rough: 0.55, tone: 0.3, ledge: 0.7, from: 0.28, to: 0.6 };
+
+/** Chipped stone, the close-up look of a cliff: the distances (m) over which it fades out, and how strongly its steepest creases are levelled. */
+export const GRAIN = { fade: [7, 20], soften: 3.5 };
 
 /** Snow that settles on cliffs: upward part of the normal where it starts and is complete, how ragged its edge is (fine, broad),
  * the share of beds that stay bare, how thickly it lies along the others how long its unbroken runs are (m),

@@ -19,6 +19,8 @@ export const TREE = {
   trunk: { flare: 0.82, base: 0.5, top: 0.24, bend: 0.75, split: 0.6 },
   branches: [5, 7] as [number, number], pad: { r: [1.35, 2.15] as [number, number], flat: 0.42, crown: 2.3 },
   strands: 16, strandLength: [0.7, 2.1] as [number, number],
+  /** On a slope a tree sinks until its low side meets the soil: how far out its roots spread, how much of the trunk is below ground anyway, how much further it goes to be sure, and the most it may sink (m; the first three for a tree of full height). */
+  foot: 1.17, buried: 0.5, sure: 0.3, reach: 4.5,
 };
 
 /** Boulders: cutting planes, how sharp their edges are, surface noise, layers and their depth, share hidden below ground (boulders, pillars), how far (m) one may stretch down a slope, subdivision per mesh, moss colour, and how level a face must be to hold moss or snow. */
@@ -66,4 +68,4 @@ export const WATER = { deep: 0x0d4a58, shallow: 0x4f9c92, foam: 0xe8f2ea, rough:
 /** Undergrowth placed around trees and boulders: bushes per tree, ring they stand in (m), height range (m), colours. */
 export const UNDERGROWTH = { perTree: 1.6, ring: [1.0, 2.8] as [number, number], height: [0.5, 0.95] as [number, number], colors: [0x2c8f74, 0x4f9a5a, 0xb06a5c], keep: 2.6 };
 /** Loose stones: height share, moss chance is part of the rock itself. */
-export const PEBBLE = { detail: 1, lowDetail: 0, size: [0.05, 0.34] as [number, number] };
+export const PEBBLE = { /* steepest ground a loose stone lies on, 1 minus the upward part of the normal (34 degrees) */ slope: 0.17, detail: 1, lowDetail: 0, size: [0.05, 0.34] as [number, number] };

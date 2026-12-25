@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SETTLED, STRATA, SURF, SURFACES, TERRAIN_BLEND, type SurfId } from '../data/surfaces';
+import { GRAIN, SETTLED, STRATA, SURF, SURFACES, TERRAIN_BLEND, type SurfId } from '../data/surfaces';
 import { COVER } from '../data/flora';
 import { SURF_SAMPLE, extendMaterial, surfaceTexture } from './surfaces';
 
@@ -7,12 +7,12 @@ import { SURF_SAMPLE, extendMaterial, surfaceTexture } from './surfaces';
  * Ground material: three surfaces blended by the vertex attribute aMix, with the third (rock) also projected onto
  * steep faces. Where two meet, the taller texture wins, so gravel pokes through snow instead of fading into it.
  */
-export function terrainMaterial(layers: [SurfId, SurfId, SurfId], grassRange = 0, snow?: number): THREE.MeshStandardMaterial {
+export function terrainMaterial(layers: [SurfId, SurfId, SurfId], grassRange = 0, snow?: number, border?: { rock: THREE.Color; soil: THREE.Color }): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
   const pack = layers.map((id) => new THREE.Vector4(SURFACES[id].size, SURFACES[id].bump, SURFACES[id].tone, SURF[id]));
   const rough = new THREE.Vector3(...layers.map((id) => SURFACES[id].rough));
   return extendMaterial(m, 'terrain' + (snow === undefined ? '' : ':snow'), (s) => {
-    Object.assign(s.uniforms, { uSurfTex: surfaceTexture, uLay: { value: pack }, uLayRough: { value: rough }, uGrassTo: { value: grassRange }, uSnow: { value: new THREE.Color(snow ?? 0) } });
+    Object.assign(s.uniforms, { uSurfTex: surfaceTexture, uLay: { value: pack }, uLayRough: { value: rough }, uGrassTo: { value: grassRange }, uSnow: { value: new THREE.Color(snow ?? 0) }, uBorder: { value: border ? new THREE.Vector3(border.rock.r - border.soil.r, border.rock.g - border.soil.g, border.rock.b - border.soil.b) : new THREE.Vector3() } });
     if (snow !== undefined) s.fragmentShader = '#define SETTLED_SNOW\n' + s.fragmentShader;
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec3 aMix; varying vec3 vMix; varying vec3 vGp; varying vec3 vGn;')
@@ -20,7 +20,7 @@ export function terrainMaterial(layers: [SurfId, SurfId, SurfId], grassRange = 0
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
 varying vec3 vMix; varying vec3 vGp; varying vec3 vGn;
-uniform vec4 uLay[3]; uniform vec3 uLayRough; uniform float uGrassTo; uniform vec3 uSnow;
+uniform vec4 uLay[3]; uniform vec3 uLayRough; uniform float uGrassTo; uniform vec3 uSnow; uniform vec3 uBorder;
 ${SURF_SAMPLE}
 vec3 gGrad; float gRough;
 // Snow caught on the worn edge above some beds.
@@ -52,10 +52,22 @@ vec2 strata(float y) {
 #endif
   vec3 k = mx + vec3(a.z, b.z, rt.x) * ${TERRAIN_BLEND.contrast.toFixed(2)} * step(0.02, mx);
   k = max(k - (max(k.x, max(k.y, k.z)) - ${TERRAIN_BLEND.depth.toFixed(2)}), 0.0); k /= k.x + k.y + k.z;
+  // Colour runs evenly between corners; shift it by as much as the texture shows more rock, or less, than that.
+  diffuseColor.rgb = max(diffuseColor.rgb + uBorder * (k.z - mx.z) * mx.x / max(mx.x + mx.y, 0.001), 0.02);
   float far = surfRead(vGp.xz * ${TERRAIN_BLEND.macro.toFixed(4)}, ${SURF.soil.toFixed(1)}).z;
   float fade = 1.0 / (1.0 + dot(vViewPosition, vViewPosition) * ${TERRAIN_BLEND.bumpFade.toFixed(5)});
   gGrad = (vec3(a.x, 0.0, a.y) * uLay[0].y / uLay[0].x * k.x + vec3(b.y, 0.0, b.x) * uLay[1].y / uLay[1].x * k.y + rg * uLay[2].y / uLay[2].x * k.z) * fade;
   float tone = a.z * uLay[0].z * k.x + b.z * uLay[1].z * k.y + rt.x * uLay[2].z * k.z;
+  // Up close the big rock texture turns to smears, so a finer one takes over.
+  float grain = k.z * (1.0 - smoothstep(${GRAIN.fade[0].toFixed(1)}, ${GRAIN.fade[1].toFixed(1)}, length(vViewPosition)));
+  if (grain > 0.01) {
+    vec3 q = vGp / ${SURFACES.stone.size.toFixed(2)};
+    vec4 fx = surfRead(q.zy, ${SURF.stone.toFixed(1)}), fy = surfRead(q.xz, ${SURF.stone.toFixed(1)}), fz = surfRead(q.xy, ${SURF.stone.toFixed(1)});
+    vec3 chip = (vec3(0.0, fx.y, fx.x) * w.x + vec3(fy.x, 0.0, fy.y) * w.y + vec3(fz.xy, 0.0) * w.z) * ${(SURFACES.stone.bump / SURFACES.stone.size).toFixed(4)};
+    // Creases steeper than this would catch a low sun as bright specks.
+    gGrad += chip / (1.0 + length(chip) * ${GRAIN.soften.toFixed(1)}) * grain;
+    tone += (fx.z * w.x + fy.z * w.y + fz.z * w.z) * ${SURFACES.stone.tone.toFixed(2)} * grain;
+  }
   float steep = smoothstep(${STRATA.from.toFixed(2)}, ${STRATA.to.toFixed(2)}, 1.0 - n.y) * k.z;
   if (steep > 0.0) {
     vec4 bend = surfRead(vec2(vGp.x + vGp.z, vGp.z - vGp.x) / ${STRATA.warpSize.toFixed(1)}, ${SURF.snow.toFixed(1)});

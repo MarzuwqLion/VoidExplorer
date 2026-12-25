@@ -198,7 +198,7 @@ export function amaraLevel(): PlanetLevel {
   const inside = (x: number, z: number): boolean => x > riverX(z) + 2 && x < 104 && z > -104 && z < 104, back = returnPath.s;
   return {
     id: 'amara',
-    terrain: { min: -110, max: 110, step: 1, height, color, layers: ['soil', 'gravel', 'rock'], mix, skirt: 300, outer, grass: true },
+    terrain: { min: -110, max: 110, step: 1, height, color, layers: ['soil', 'gravel', 'rock'], mix, skirt: 300, outer, grass: true, border: { rock: COL.rockA.clone().lerp(COL.rockB, 0.4), soil: COL.moss } },
     navGround: (x, z) => (inside(x, z) ? height(x, z) : null),
     prims: amaraProps({ ground: height, gateTunnel: gateSpot(A.tunnel[0], A.tunnel[1], 4), gateDen: gateSpot({ x: back[0], z: back[1] }, { x: back[7], z: back[8] }, 3.5) }),
     spawn: { ...A.spawn },
