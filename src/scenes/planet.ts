@@ -24,7 +24,7 @@ import { Npc } from '../world/npc';
 import { LOOKS } from '../data/characters';
 import type { DGraph, Effect } from '../data/dialogue/types';
 import type { Enemy } from '../ai/enemy';
-import type { CompassMarker } from '../ui/hud';
+import type { CompassMarker } from '../ui/compass';
 import { glow } from '../world/materials';
 
 /** A landable planet: terrain, mission, shuttle, combat, NPCs and resources. */
@@ -180,7 +180,7 @@ export class PlanetScene extends FieldScene {
       onUse: () => {
         this.combat.refillAmmo();
         this.game.audio.play('pickup');
-        this.game.ui.toast('Ammo and medkits refilled');
+        this.game.ui.toast('Ammo and medkits refilled', 'medkit');
       },
     });
   }
@@ -195,11 +195,11 @@ export class PlanetScene extends FieldScene {
     this.setCheckpoint(at.x, this.world.nav.heightAt(at.x, at.z), at.z, at.yaw);
     if (crate) this.unlockCrate(crate);
     this.game.audio.play('checkpoint');
-    this.game.ui.toast('Checkpoint');
+    this.game.ui.toast('Checkpoint', 'flag');
   }
   giveResource(r: ResourceId, n: number): void {
     this.game.state.give(r, n, true);
-    this.game.ui.toast('+' + n + ' ' + NAMES.resources[r]);
+    this.game.ui.toast('+' + n + ' ' + NAMES.resources[r], r);
     this.game.audio.play('pickup');
   }
   addNodes(list: NodeDef[]): void {

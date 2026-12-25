@@ -1,0 +1,15 @@
+/* Words sit straight on the picture, over a shade that rises from the bottom edge. */
+.dlg { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; padding: 6.5rem 6vw 2.4rem; pointer-events: auto; background: linear-gradient(0deg, rgba(var(--night), 0.95) 0%, rgba(var(--night), 0.86) 45%, rgba(var(--night), 0.4) 76%, transparent); animation: screenIn 0.3s ease-out; }
+.dlg .body { position: relative; width: min(58rem, 100%); }
+.dlg .who { display: flex; align-items: baseline; gap: 0.8rem; margin-bottom: 0.4rem; color: var(--amber); font-size: 1.35rem; font-weight: 600; }
+.dlg .who small { color: var(--dim); font-size: var(--t-s); font-weight: 400; }
+.dlg .line { min-height: 2.85em; font-size: 1.55rem; line-height: 1.42; text-wrap: pretty; text-shadow: 0 1px 2px #000; }
+.dlg .choices { display: flex; flex-direction: column; margin: 0.5rem 0 0 -1.1rem; }
+#ui .dlg .choice { position: relative; padding: 0.42rem 1.1rem; font-size: 1.25rem; font-weight: 500; color: var(--dim); transition: color 0.12s, padding 0.12s; }
+#ui .dlg .choice::before { content: ''; position: absolute; left: 0; top: 0.45rem; bottom: 0.45rem; width: 0.22rem; background: var(--amber); transform: scaleY(0); transition: transform 0.14s; }
+#ui .dlg .choice.sel { color: #fff; padding-left: 1.5rem; background: linear-gradient(90deg, rgba(255, 180, 84, 0.2), transparent 80%); }
+#ui .dlg .choice.sel::before { transform: none; }
+#ui .dlg .choice.visited:not(.sel) { color: rgba(169, 184, 198, 0.55); }
+.dlg .cont { position: absolute; right: 0; bottom: 0; display: flex; align-items: center; gap: 0.5rem; color: var(--dim); font-size: var(--t-s); }
+.dlg .cont .icon { color: var(--amber); width: 1rem; animation: nudge 0.8s ease-in-out infinite alternate; }
+@keyframes nudge { to { transform: translateX(0.3rem); } }

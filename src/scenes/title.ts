@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { keyText } from '../ui/keys';
 import { SPACE_LOOKS } from '../data/skies';
 import { buildSpaceRig } from '../world/sky';
 import { GRADES } from '../data/atmosphere';
@@ -86,7 +87,7 @@ export class TitleScene extends Scene {
       const p = h('p', '', line, c);
       p.style.animationDelay = i * 2.2 + 's';
     });
-    h('div', 'skip', 'Press ' + g.input.glyph('confirm') + ' or click to skip', c);
+    keyText('[' + g.input.glyph('confirm') + '] or click to skip', h('div', 'skip', undefined, c));
     c.addEventListener('click', () => this.finishIntro());
     this.card = c;
   }

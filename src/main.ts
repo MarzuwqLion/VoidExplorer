@@ -4,11 +4,12 @@ import { installDebugApi } from './debug/api';
 import { DebugPanel } from './debug/panel';
 import { registerScenes } from './scenes/registry';
 import { NAMES } from './data/names';
+import { display } from './ui/lettering';
 
 document.title = NAMES.game;
 const boot = document.getElementById('boot');
 const bootName = boot?.querySelector('.name');
-if (bootName) bootName.textContent = NAMES.game;
+if (bootName) display('div', NAMES.game, bootName as HTMLElement, { planet: true });
 
 const canvas = document.getElementById('view') as HTMLCanvasElement;
 const ui = document.getElementById('ui') as HTMLElement;

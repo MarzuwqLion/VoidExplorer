@@ -1,21 +1,11 @@
+import './dialogue.css';
 import { h } from './screens';
+import { icon } from './icons';
+import { keycap } from './keys';
 import type { Input } from '../core/input';
 import type { DialogueRunner } from '../core/dialogueRunner';
-import { speakerName } from '../data/names';
+import { speakerName, speakerRole } from '../data/names';
 import { DIALOGUE } from '../data/tuning';
-
-const CSS = `
-.dlg { position: absolute; left: 50%; bottom: 3.5vh; transform: translateX(-50%); width: min(62rem, 86vw); background: var(--panel); border: 1px solid var(--panel-edge); border-left: 4px solid var(--amber); padding: 1rem 1.4rem 1.1rem; pointer-events: auto; }
-.dlg .who { color: var(--amber); font-size: 0.95rem; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.35rem; }
-.dlg .line { font-size: 1.3rem; line-height: 1.45; min-height: 2.9em; }
-.dlg .choices { display: flex; flex-direction: column; gap: 0.2rem; margin-top: 0.6rem; }
-.dlg .choice { font: inherit; font-size: 1.1rem; text-align: left; background: transparent; color: var(--ink); border: 1px solid transparent; padding: 0.3rem 0.7rem; cursor: pointer; }
-.dlg .choice.sel { border-color: var(--panel-edge); background: rgba(242,165,65,0.12); }
-.dlg .choice.sel::before { content: '\\25B8  '; color: var(--amber); }
-.dlg .choice.visited { color: var(--ink-dim); }
-.dlg .cont { position: absolute; right: 1rem; bottom: 0.5rem; color: var(--ink-dim); font-size: 0.85rem; }
-`;
-let styled = false;
 
 /** Bottom dialogue panel: speaker name, typed line, vertical choice list. */
 export class DialogueView {
@@ -24,6 +14,7 @@ export class DialogueView {
   private line: HTMLElement;
   private list: HTMLElement;
   private cont: HTMLElement;
+  private contKey = '';
   private shown = 0;
   private nodeId = '';
   private sel = 0;
@@ -34,18 +25,13 @@ export class DialogueView {
     readonly runner: DialogueRunner,
     private glyph: (a: 'confirm') => string,
   ) {
-    if (!styled) {
-      const s = document.createElement('style');
-      s.textContent = CSS;
-      document.head.appendChild(s);
-      styled = true;
-    }
     this.el = h('div', 'dlg', undefined, parent);
     this.el.dataset.ui = 'dialogue';
-    this.who = h('div', 'who', '', this.el);
-    this.line = h('div', 'line', '', this.el);
-    this.list = h('div', 'choices', undefined, this.el);
-    this.cont = h('div', 'cont', '', this.el);
+    const body = h('div', 'body', undefined, this.el);
+    this.who = h('div', 'who', '', body);
+    this.line = h('div', 'line', '', body);
+    this.list = h('div', 'choices', undefined, body);
+    this.cont = h('div', 'cont', '', body);
     this.el.addEventListener('click', (e) => {
       if ((e.target as HTMLElement).classList.contains('choice')) return;
       this.confirm();
@@ -62,6 +48,8 @@ export class DialogueView {
       this.nodeId = n.id;
       this.shown = 0;
       this.who.textContent = speakerName(n.speaker);
+      const role = speakerRole(n.speaker);
+      if (role) h('small', '', role, this.who);
       this.sel = 0;
       this.list.innerHTML = '';
       this.buttons = [];
@@ -77,7 +65,14 @@ export class DialogueView {
       });
       this.highlight(0);
     }
-    this.cont.textContent = this.typing || choices.length ? '' : this.glyph('confirm') + ' to continue';
+    const key = this.typing || choices.length ? '' : this.glyph('confirm');
+    if (key === this.contKey) return;
+    this.contKey = key;
+    this.cont.innerHTML = '';
+    if (key) {
+      keycap(key, this.cont);
+      icon('next', this.cont);
+    }
   }
   private highlight(i: number): void {
     this.sel = i;

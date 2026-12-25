@@ -78,6 +78,10 @@ export type ResourceId = keyof typeof NAMES.resources;
 export type UpgradeId = keyof typeof NAMES.upgrades;
 export type MissionPlanet = 'amara' | 'korr';
 
+/** What a speaker does aboard, shown beside their name. */
+export function speakerRole(id: string): string {
+  return id in NAMES.crew ? NAMES.crew[id as CrewId].role : '';
+}
 /** Display name for any speaker id used in dialogue. */
 export function speakerName(id: string): string {
   if (id === 'player') return NAMES.commanderShort;

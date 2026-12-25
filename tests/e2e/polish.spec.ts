@@ -115,7 +115,8 @@ for (const [w, h] of [[1280, 720], [1920, 1080]]) {
     await gotoScene(page, 'systemMap', { fromBridge: true });
     await page.evaluate(() => (window as any).__game.teleportShipTo('vesper'));
     await step(page, 0.5);
-    await page.waitForTimeout(1200);
+    // Judge the survey card once it has finished sliding in, however slowly this machine draws.
+    await page.waitForFunction(() => document.querySelector('.survey.on') && !document.querySelector('.survey')!.getAnimations().length, null, { timeout: 15000 });
     await checkLayout(page, 'map');
     await shot(page, 'M10/' + tag + '-map.png');
     await gotoScene(page, 'planet', { planet: 'korr' });

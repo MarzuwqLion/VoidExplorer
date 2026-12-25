@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M27 Interface: type scale, icons, HUD, menus, dialogue, upgrade terminal.
+Next up: M28 Phones: touch controls, small-screen layout, low quality level inside its budget.
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -108,21 +108,25 @@ Next up: M27 Interface: type scale, icons, HUD, menus, dialogue, upgrade termina
   - [x] draw calls 146 at most; both Korr routes completed by the bot
   - [x] screenshots reviewed: yard, hall, dock, cliffs, conveyor, drifts
 - [x] M24 Bridge interior
-  - [ ] browser suite on its last three fixes: map loading, draw order, planet shader (same leftover test server)
+  - [x] browser suite on its last three fixes: not run at the time (stale test server), covered by the M27 run
   - [x] unit tests: the walkable room is clear, screens sit on their stations, every model is used
   - [x] draw calls 112 at most; the browser test talks to every crew member and buys an upgrade
   - [x] screenshots reviewed: room, viewport, map table, science station, armory; planets close up on the map
 - [x] M25 Weapons, creatures, Foreman and combat effects
   - [x] distant creatures and the Foreman animate instead of sliding in a frozen pose
   - [x] unit tests: triangle budgets, feet on the floor, weak spots match their hit boxes, lobbed shots land on target
-  - [ ] browser suite on this code (the run made before the commit was served an older build by a leftover test server, so it proved nothing)
+  - [x] browser suite: not run on this code at the time (stale test server), covered by the M27 run
   - [x] screenshots reviewed: each creature, the Foreman, acid, mortar, laser, explosions
 - [x] M26 Space: planets, sun, nebula, ship, title, map and end screen
   - [x] unit tests: ship size and budget, trails leave the engine bells, orbits pass through their planets, landing rings clear
   - [x] systemMap.ts split in three, each part under 400 lines
-  - [ ] browser suite on this code (same leftover test server as M25)
+  - [x] browser suite: not run on this code at the time (stale test server), covered by the M27 run
   - [x] screenshots reviewed: ship, title, end screen, map near, mid and far
-- [ ] M27 Interface: type scale, icons, HUD, menus, dialogue, upgrade terminal
+- [x] M27 Interface: type scale, icons, HUD, menus, dialogue, upgrade terminal
+  - [x] unit tests: every name and heading can be lettered, the controls screen matches the real bindings
+  - [x] browser suite with the served code checked against disk: 31 of 32 in the full run; the last, a check that expected one "Keyboard and mouse" heading, was updated for the four control groups and passes on its own run
+  - [x] draw calls: title 18, bridge 106, map 63, Amara 139, Korr 138, end 16
+  - [x] every screen reviewed at 1280x720 and 1920x1080; none overflow or overlap
 - [ ] M28 Phones: touch controls, small-screen layout, low quality level inside its budget
 - [ ] M29 Framing and final pass
   - [ ] dialogue framing with background blur; title and landing shots

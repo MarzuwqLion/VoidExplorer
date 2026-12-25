@@ -1,6 +1,7 @@
 import './style.css';
 import type { Input } from '../core/input';
 import { h, type Screen } from './screens';
+import { icon, type IconName } from './icons';
 
 /** Root of the HTML overlay. Holds layers, the modal stack, fades, toasts and cards. */
 export class UI {
@@ -25,10 +26,14 @@ export class UI {
   }
 
   push(s: Screen): void {
+    this.top()?.el.classList.add('under');
     this.stack.push(s);
+    this.root.classList.add('modal');
   }
   pop(): void {
     this.stack.pop()?.destroy();
+    this.top()?.el.classList.remove('under');
+    this.root.classList.toggle('modal', this.stack.length > 0);
   }
   popAll(): void {
     while (this.stack.length) this.pop();
@@ -54,8 +59,10 @@ export class UI {
     return this.fadeEl.classList.contains('on');
   }
 
-  toast(text: string, seconds = 2.5): void {
-    const t = h('div', 'toast', text, this.toastEl);
+  toast(text: string, mark?: IconName, seconds = 2.5): void {
+    const t = h('div', 'toast', undefined, this.toastEl);
+    if (mark) icon(mark, t, mark);
+    h('span', '', text, t);
     setTimeout(() => t.remove(), seconds * 1000);
     while (this.toastEl.children.length > 5) this.toastEl.firstElementChild?.remove();
   }

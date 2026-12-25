@@ -11,6 +11,8 @@ export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
   mags: { id: 'mags', effect: 'Magazine size +25% on all weapons', cost: { alloy: 4, biomass: 4 } },
   medic: { id: 'medic', effect: 'Carry 3 medkits instead of 2', cost: { biomass: 6, isotopes: 2 } },
 };
+/** The quartermaster's line above the upgrades. */
+export const UPGRADE_PITCH = "Bring me materials and I'll bolt on improvements. No materials, no miracles.";
 export const UPGRADE_ORDER: UpgradeId[] = ['shield', 'mags', 'medic'];
 
 /** Upgrade effect values. */

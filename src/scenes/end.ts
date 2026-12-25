@@ -52,14 +52,14 @@ export class EndScene extends Scene {
     const gathered = d.gathered.alloy + d.gathered.biomass + d.gathered.isotopes;
     const surveyed = d.surveyed.filter((s) => PLANET_BY_ID[s]).length;
     const choice = d.choices.lookout === 'reassure' ? 'Reassured the lookout' : d.choices.lookout === 'threaten' ? 'Threatened the lookout' : 'No choice recorded';
-    const rows: [string, string][] = [
+    const rows: [name: string, value: string, wide?: boolean][] = [
       ['Play time', fmtTime(d.stats.playTime)],
       ['Enemies defeated', String(d.stats.kills)],
       ['Accuracy', acc],
-      ['Resources gathered', gathered + ' (' + d.gathered.alloy + ' ' + NAMES.resources.alloy + ', ' + d.gathered.biomass + ' ' + NAMES.resources.biomass + ', ' + d.gathered.isotopes + ' ' + NAMES.resources.isotopes + ')'],
+      ['Resources gathered', gathered + ' (' + d.gathered.alloy + ' ' + NAMES.resources.alloy + ', ' + d.gathered.biomass + ' ' + NAMES.resources.biomass + ', ' + d.gathered.isotopes + ' ' + NAMES.resources.isotopes + ')', true],
       ['Planets surveyed', surveyed + ' / 15'],
-      ['Upgrades bought', d.upgrades.length ? UPGRADE_ORDER.filter((u) => d.upgrades.includes(u)).map((u) => NAMES.upgrades[u]).join(', ') : 'None'],
-      ['Choices', choice],
+      ['Upgrades bought', d.upgrades.length ? UPGRADE_ORDER.filter((u) => d.upgrades.includes(u)).map((u) => NAMES.upgrades[u]).join(', ') : 'None', true],
+      ['Choices', choice, true],
     ];
     const menu = new MenuScreen(
       g.ui.modal,
@@ -72,15 +72,13 @@ export class EndScene extends Scene {
       { sub: NAMES.ship + '  ·  ' + NAMES.system + ' system', dim: false },
     );
     menu.el.dataset.screen = 'end';
-    const table = h('div', 'controls-grid end-stats', undefined, menu.el);
-    table.style.gridTemplateColumns = 'auto auto';
-    table.style.marginBottom = '1.5rem';
-    rows.forEach(([k, v], i) => {
-      // Rows read in one after another.
-      for (const el of [h('div', 'a', k, table), h('div', 'k', v, table)]) {
-        el.classList.add('end-row');
-        el.style.animationDelay = 0.3 + i * 0.18 + 's';
-      }
+    const table = h('div', 'stats', undefined, menu.el);
+    rows.forEach(([k, v, wide], i) => {
+      // They read in one after another; lists of words take a full line.
+      const cell = h('div', wide ? 'wide' : '', undefined, table);
+      h('div', 'k', k, cell);
+      h('div', 'v', v, cell);
+      cell.style.animationDelay = 0.3 + i * 0.18 + 's';
     });
     menu.el.insertBefore(table, menu.list.el);
     g.ui.push(menu);

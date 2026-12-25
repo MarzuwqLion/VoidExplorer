@@ -102,7 +102,7 @@ export abstract class FieldScene extends WalkScene {
       if (g.settings.shake && k > 0) world.cam.addShake(q.amount * k);
     });
     d.events.on('pickup', (k) => {
-      g.ui.toast('+' + k.amount + ' ' + WDEFS[k.kind].name + ' rounds');
+      g.ui.toast('+' + k.amount + ' ' + WDEFS[k.kind].name + ' rounds', 'ammo');
       g.audio.play('pickup');
     });
     d.events.on('kill', (e) => {
@@ -192,7 +192,7 @@ export abstract class FieldScene extends WalkScene {
     const hud = this.hud;
     hud.setBars(c.shield, c.shieldMax, c.health, 100, c.medkits, c.medkitMax);
     const s = ws.slot;
-    hud.setWeapon(WEAPONS[ws.current].name, s.mag, ws.unlimited(ws.current) ? null : s.reserve, WEAPON_ORDER.indexOf(ws.current), WEAPON_ORDER.map((w) => WEAPONS[w].name), s.magSize);
+    hud.setWeapon(WEAPONS[ws.current].name, s.mag, ws.unlimited(ws.current) ? null : s.reserve, WEAPON_ORDER.indexOf(ws.current), s.magSize);
     const fov = this.world.cam.fov;
     const gap = (Math.tan(((c.crosshairSpread() / 2) * Math.PI) / 180) / Math.tan(((fov / 2) * Math.PI) / 180)) * (window.innerHeight / 2) + 4;
     const p = this.world.player;

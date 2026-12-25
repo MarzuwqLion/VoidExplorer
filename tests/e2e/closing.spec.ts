@@ -62,7 +62,12 @@ test('intro card, pause, settings and controls menus work', async ({ page }) => 
   await page.reload();
   await page.waitForFunction(() => (window as any).__game?.ready?.());
   await page.getByText('Controls').click();
-  await expect(page.getByText('Keyboard and mouse')).toBeVisible();
+  // Both layouts side by side, in every group of controls.
+  for (const layout of ['Keyboard and mouse', 'Gamepad']) {
+    const heads = page.getByRole('columnheader', { name: layout, exact: true });
+    await expect(heads).toHaveCount(4);
+    for (const head of await heads.all()) await expect(head).toBeVisible();
+  }
   await shot(page, 'M9/controls.png');
   await page.getByText('Back', { exact: true }).click();
   await page.getByText('Settings').click();

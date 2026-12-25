@@ -3,13 +3,17 @@ import { SPACE_LOOKS } from '../data/skies';
 import { buildSpaceRig } from '../world/sky';
 import { GRADES } from '../data/atmosphere';
 import { Scene } from './scene';
+import { fillComms } from '../ui/hud';
+import { icon } from '../ui/icons';
+import { keyText } from '../ui/keys';
+import { display } from '../ui/lettering';
 import { MapSim } from './mapSim';
 import { MapCloseup } from './mapCloseup';
 import { MapMarkers, OrbitLine, landingRing } from './mapMarkers';
 import { PLANETS, PLANET_BY_ID, STAR, BELT, type PlanetDef } from '../data/planets';
 import { MAP, MAP_LOOK } from '../data/systemMap';
 import { TRANSITIONS } from '../data/tuning';
-import { NAMES, speakerName, type MissionPlanet } from '../data/names';
+import { speakerName, type MissionPlanet } from '../data/names';
 import { MAP_RADIO } from '../data/dialogue/radio';
 import { buildPlanetMesh } from '../world/planetMesh';
 import { buildShip, setEngines } from '../world/models/ship';
@@ -19,7 +23,7 @@ import { makeStar, spaceTime } from '../world/star';
 import { ShipTrail } from '../world/shipTrail';
 import { asteroid } from '../world/flora/rocks';
 import { surface } from '../world/surfaces';
-import { SurveyPanel, planetPanelData, ensureMapCss, type PanelData } from '../ui/surveyPanel';
+import { SurveyPanel, planetPanelData, type PanelData } from '../ui/surveyPanel';
 import { h } from '../ui/screens';
 import { Rng } from '../core/rng';
 
@@ -55,7 +59,6 @@ export class SystemMapScene extends Scene {
 
   enter(opts: Record<string, unknown>): void {
     const g = this.game;
-    ensureMapCss();
     const st = g.state.data;
     this.sim.clock = st.stats.playTime;
     st.surveyed.forEach((s) => this.sim.surveyed.add(s));
@@ -110,15 +113,29 @@ export class SystemMapScene extends Scene {
     const ui = g.ui.hud;
     this.panel = new SurveyPanel(ui);
     this.hudEl = h('div', 'map-hud', undefined, ui);
-    this.warn = h('div', 'map-warn', 'Heat warning', ui);
+    this.warn = h('div', 'map-warn', undefined, ui);
+    icon('warning', this.warn);
+    h('span', '', 'Too close to the star', this.warn);
     this.hold = h('div', 'map-hold', undefined, ui);
     h('i', '', undefined, this.hold);
-    this.comms = h('div', 'hud-comms', undefined, ui);
+    this.comms = h('div', 'hud-comms map-comms', undefined, ui);
     const help = h('div', 'map-help', '', ui);
+    let shown = '';
     const glyphs = () => {
-      const i = g.input;
-      help.innerHTML =
-        'Steer: ' + (i.lastDevice === 'pad' ? 'Left stick' : 'W A S D') + '<br>Boost: ' + i.glyph('boost') + '<br>Zoom: ' + (i.lastDevice === 'pad' ? 'Right stick' : 'Mouse wheel') + '<br>Return to bridge: ' + i.glyph('returnBridge');
+      const i = g.input, pad = i.lastDevice === 'pad';
+      if (shown === i.lastDevice) return;
+      shown = i.lastDevice;
+      help.innerHTML = '';
+      const rows: [string, string][] = [
+        [pad ? '[Left stick]' : '[W][A][S][D]', 'Steer'],
+        ['[' + i.glyph('boost') + ']', 'Boost'],
+        [pad ? '[Right stick]' : '[Wheel]', 'Zoom'],
+        [i.glyph('returnBridge').replace(/^Hold (.+)$/, 'Hold [$1]'), 'Return to bridge'],
+      ];
+      for (const [k, what] of rows) {
+        keyText(k, help);
+        h('span', '', what, help);
+      }
     };
     glyphs();
     const glyphTimer = setInterval(glyphs, 1000);
@@ -170,9 +187,7 @@ export class SystemMapScene extends Scene {
     for (const s of this.sim.surveyed) this.game.state.survey(s);
   }
   private radio(speaker: string, text: string): void {
-    this.comms.innerHTML = '';
-    h('div', 'who', speakerName(speaker), this.comms);
-    h('div', '', text, this.comms);
+    fillComms(this.comms, speakerName(speaker), text);
     this.comms.classList.add('on');
     this.commsT = 5;
   }
@@ -232,7 +247,7 @@ export class SystemMapScene extends Scene {
       else if (res.newlySurveyed === 'goliath') this.radio(...MAP_RADIO.goliath);
       g.audio.play('scan_sweep');
       g.audio.play('scan_chime');
-      g.ui.toast('Surveyed: ' + PLANET_BY_ID[res.newlySurveyed].name);
+      g.ui.toast('Surveyed: ' + PLANET_BY_ID[res.newlySurveyed].name, 'planet');
     }
     if (res.boundary) this.radio(...MAP_RADIO.boundary);
     if (res.sunWarn && !this.wasSunWarn) {
@@ -240,7 +255,7 @@ export class SystemMapScene extends Scene {
       g.audio.play('warning');
     }
     this.wasSunWarn = res.sunWarn;
-    this.warn.style.display = res.sunWarn ? 'block' : 'none';
+    this.warn.style.display = res.sunWarn ? 'flex' : 'none';
     if (input.pressed('boost')) {
       g.audio.play('ship_boost');
       if (!g.state.flag('heardBoost')) {
@@ -267,7 +282,7 @@ export class SystemMapScene extends Scene {
       this.saveShip();
       void g.goto('bridge');
     }
-    this.hudEl.innerHTML = '<div class="lbl">Survey</div><div class="count">Surveyed ' + this.surveyedCount() + ' / 15</div>';
+    this.showSurveyed(this.surveyedCount());
     this.saveShip();
   }
 
@@ -329,6 +344,16 @@ export class SystemMapScene extends Scene {
     this.closeup.render(this.panel.current?.id, dt);
   }
 
+  private shownCount = -1;
+  private showSurveyed(n: number): void {
+    if (n === this.shownCount) return;
+    this.shownCount = n;
+    this.hudEl.innerHTML = '';
+    h('div', '', 'Surveyed ' + n + ' / ' + PLANETS.length, this.hudEl);
+    const pips = h('div', 'pips', undefined, this.hudEl);
+    PLANETS.forEach((_, i) => h('i', i < n ? 'on' : '', undefined, pips));
+  }
+
   /** Heading change since the last frame, wrapped to half a turn. */
   private turn(heading: number): number {
     const d = Math.atan2(Math.sin(heading - this.lastHeading), Math.cos(heading - this.lastHeading));
@@ -340,9 +365,7 @@ export class SystemMapScene extends Scene {
     const p = this.target!;
     this.card = h('div', 'card', undefined, this.game.ui.overlay);
     this.card.dataset.screen = 'missionCard';
-    const t = h('p', 'title', p.landing.missionName ?? '', this.card);
-    t.style.animationDelay = '0s';
-    const sub = h('p', '', p.name + '  ·  ' + NAMES.corps, this.card);
-    sub.style.animationDelay = '0.5s';
+    display('div', p.landing.missionName ?? '', this.card);
+    h('p', 'where', p.name, this.card).style.animationDelay = '0.5s';
   }
 }

@@ -76,7 +76,7 @@ export function amaraMission(host: PlanetScene): BeatMission {
   host.addNpc('park', 'park', AMARA.npcs.park, () => PARK);
   host.onEffect((e) => {
     if (e.event === 'tunnelOpen') host.openGate('gate-tunnel');
-    if (e.event === 'vargaBiomass') host.game.ui.toast('Biomass beds marked on your compass');
+    if (e.event === 'vargaBiomass') host.game.ui.toast('Biomass beds marked on your compass', 'biomass');
   });
   if (host.game.state.flag('amara_tunnel')) host.openGate('gate-tunnel');
   // Encounter clears: checkpoint and crate.
@@ -99,7 +99,7 @@ export function amaraMission(host: PlanetScene): BeatMission {
       enabled: () => !cores[i] && cleared(m, enc),
       onUse: () => {
         cores[i] = true;
-        host.game.ui.toast('Relay core ' + (i + 1) + ' recovered');
+        host.game.ui.toast('Relay core ' + (i + 1) + ' recovered', 'check');
         host.game.audio.play('pickup');
       },
     });

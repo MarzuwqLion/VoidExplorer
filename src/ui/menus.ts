@@ -1,5 +1,7 @@
 import type { Game } from '../core/game';
 import { MenuScreen, h, type Screen } from './screens';
+import { display } from './lettering';
+import { keyText } from './keys';
 import type { Input } from '../core/input';
 import { INPUT } from '../data/tuning';
 import { CONTROLS_TABLE } from '../data/controls';
@@ -12,20 +14,21 @@ export class ControlsScreen implements Screen {
     parent: HTMLElement,
     private onBack: () => void,
   ) {
-    this.el = h('div', 'screen dim', undefined, parent);
-    h('h2', '', 'Controls', this.el);
-    const g = h('div', 'controls-grid interactive', undefined, this.el);
-    h('div', 'h', 'Action', g);
-    h('div', 'h', 'Keyboard and mouse', g);
-    h('div', 'h', 'Gamepad', g);
-    for (const [a, k, p] of CONTROLS_TABLE) {
-      h('div', 'a', a, g);
-      h('div', 'k', k, g);
-      h('div', 'k', p, g);
+    this.el = h('div', 'screen wide', undefined, parent);
+    display('h2', 'Controls', this.el);
+    const g = h('div', 'controls interactive', undefined, this.el);
+    for (const { title, rows } of CONTROLS_TABLE) {
+      const t = h('table', '', undefined, g), head = h('tr', '', undefined, t);
+      for (const s of [title, 'Keyboard and mouse', 'Gamepad']) h('th', '', s, head);
+      for (const r of rows) {
+        const tr = h('tr', '', undefined, t);
+        h('td', '', r.action, tr);
+        keyText(r.keys, h('td', '', undefined, tr));
+        keyText(r.pad, h('td', '', undefined, tr));
+      }
     }
     const b = h('div', 'menu interactive', undefined, this.el);
     const back = h('button', 'item sel', 'Back', b);
-    back.style.marginTop = '1rem';
     back.addEventListener('click', () => this.onBack());
   }
   update(input: Input): void {
@@ -53,14 +56,14 @@ export function openSettings(game: Game): void {
       game.ui.modal,
       'Settings',
       [
-        { label: 'Mouse sensitivity', slider: { get: () => s.mouseSens, set: (v) => ((s.mouseSens = v), apply()), min: INPUT.sensMin, max: INPUT.sensMax, step: 0.05 } },
+        { label: 'Mouse sensitivity', group: 'Steering', slider: { get: () => s.mouseSens, set: (v) => ((s.mouseSens = v), apply()), min: INPUT.sensMin, max: INPUT.sensMax, step: 0.05 } },
         { label: 'Gamepad sensitivity', slider: { get: () => s.padSens, set: (v) => ((s.padSens = v), apply()), min: INPUT.sensMin, max: INPUT.sensMax, step: 0.05 } },
         { label: 'Invert Y', toggle: { get: () => s.invertY, set: (v) => ((s.invertY = v), apply()) } },
-        { label: 'Master volume', slider: { get: () => s.master, set: (v) => ((s.master = v), apply()), min: 0, max: 1, step: 0.05, fmt: pct } },
+        { label: 'Master volume', group: 'Sound', slider: { get: () => s.master, set: (v) => ((s.master = v), apply()), min: 0, max: 1, step: 0.05, fmt: pct } },
         { label: 'Effects volume', slider: { get: () => s.effects, set: (v) => ((s.effects = v), apply()), min: 0, max: 1, step: 0.05, fmt: pct } },
         { label: 'Ambient volume', slider: { get: () => s.ambient, set: (v) => ((s.ambient = v), apply()), min: 0, max: 1, step: 0.05, fmt: pct } },
         { label: 'Music volume', slider: { get: () => s.music, set: (v) => ((s.music = v), apply()), min: 0, max: 1, step: 0.05, fmt: pct } },
-        { label: 'Screen shake', toggle: { get: () => s.shake, set: (v) => ((s.shake = v), apply()) } },
+        { label: 'Screen shake', group: 'Picture', toggle: { get: () => s.shake, set: (v) => ((s.shake = v), apply()) } },
         { label: 'Graphics quality', choice: { get: () => s.quality, set: (v) => ((s.quality = v as QualitySetting), apply()), options: [['auto', 'Automatic'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']] } },
         { label: 'Bloom', toggle: { get: () => s.bloom, set: (v) => ((s.bloom = v), apply()) } },
         { label: 'Back', action: () => game.ui.pop() },

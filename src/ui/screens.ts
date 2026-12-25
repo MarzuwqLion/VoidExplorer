@@ -1,4 +1,6 @@
 import type { Input } from '../core/input';
+import { icon } from './icons';
+import { display } from './lettering';
 
 /** A modal UI screen that receives input each tick while on top of the stack. */
 export interface Screen {
@@ -33,6 +35,8 @@ export interface MenuItem {
   /** Row that steps through named options. */
   choice?: { get: () => string; set: (v: string) => void; options: [value: string, label: string][] };
   id?: string;
+  /** Heading above this row. */
+  group?: string;
 }
 
 /** A vertical list driven by keyboard, mouse and gamepad. */
@@ -50,6 +54,7 @@ export class MenuList {
   ) {
     this.el = h('div', 'menu interactive', undefined, parent);
     items.forEach((it, i) => {
+      if (it.group) h('div', 'group', it.group, this.el);
       const b = h('button', 'item', undefined, this.el);
       if (it.id) b.dataset.id = it.id;
       b.disabled = !!it.disabled;
@@ -65,6 +70,7 @@ export class MenuList {
         const val = h('span', 'val', '', b);
         const refresh = () => {
           r.value = String(s.get());
+          r.style.setProperty('--fill', ((s.get() - s.min) / (s.max - s.min)) * 100 + '%');
           val.textContent = s.fmt ? s.fmt(s.get()) : s.get().toFixed(2);
         };
         r.addEventListener('input', () => {
@@ -77,8 +83,11 @@ export class MenuList {
         const t = it.toggle;
         b.classList.add('row');
         h('span', '', it.label, b);
-        const val = h('span', 'val', '', b);
-        const refresh = () => (val.textContent = t.get() ? 'On' : 'Off');
+        const sw = h('span', 'switch', undefined, b), val = h('span', 'val', '', b);
+        const refresh = () => {
+          val.textContent = t.get() ? 'On' : 'Off';
+          sw.classList.toggle('on', t.get());
+        };
         b.addEventListener('click', () => {
           t.set(!t.get());
           refresh();
@@ -89,7 +98,10 @@ export class MenuList {
         const c = it.choice;
         b.classList.add('row');
         h('span', '', it.label, b);
-        const val = h('span', 'val', '', b);
+        const pick = h('span', 'pick', undefined, b);
+        icon('prev', pick);
+        const val = h('span', 'val', '', pick);
+        icon('next', pick);
         const refresh = () => (val.textContent = c.options.find((o) => o[0] === c.get())?.[1] ?? '');
         b.addEventListener('click', () => this.stepChoice(it, 1));
         refresh();
@@ -164,8 +176,7 @@ export class MenuScreen implements Screen {
   list: MenuList;
   constructor(parent: HTMLElement, title: string, items: MenuItem[], onBack?: () => void, opts: { sub?: string; dim?: boolean; big?: boolean } = {}) {
     this.el = h('div', 'screen' + (opts.dim === false ? '' : ' dim'), undefined, parent);
-    if (opts.big) h('h1', '', title, this.el);
-    else h('h2', '', title, this.el);
+    display(opts.big ? 'h1' : 'h2', title, this.el, { planet: opts.big });
     if (opts.sub) h('div', 'sub', opts.sub, this.el);
     this.list = new MenuList(items, this.el, onBack);
   }

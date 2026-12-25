@@ -89,3 +89,6 @@ Format: what — why — how to reverse.
 - Planet names sit under their planets, and a name that would cover another is left out until there is room. — Reverse: src/scenes/mapMarkers.ts.
 - The night side of planets gets a little blue light so they do not vanish when seen from behind. — Reverse: the ambient term in src/world/planetShader.ts.
 - Browser tests start their own server and fail if the port is taken. Reusing one let a leftover server hand out M24-era code to the M25 and M26 runs, so those passes were void. — Reverse: `reuseExistingServer` in playwright.config.ts.
+- M27 Headings are drawn in our own single-stroke letters and all icons are drawn in code, so the interface has its own look without font or image files. Body text stays in the system font. — Reverse: `display()` in src/ui/lettering.ts.
+- Menus sit on the left with the picture visible on the right, and the HUD hides behind menus and during conversations. — Reverse: src/ui/style.css and `setTalking` in src/ui/hud.ts.
+- The mission title appears at the lower left instead of over the crosshair. — Reverse: `.hud-banner` in src/ui/hud.css.

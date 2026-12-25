@@ -1,0 +1,22 @@
+.term { width: min(82rem, 84vw); display: grid; gap: 1.5rem; }
+.term .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 2rem; }
+.term .say { margin-top: 0.8rem; color: var(--dim); max-width: 34rem; }
+.term .say b { color: var(--amber); font-weight: 600; }
+.term .stock { display: flex; gap: 1.8rem; }
+.term .stock > span { display: grid; grid-template-columns: auto auto; column-gap: 0.55rem; align-items: center; }
+.term .stock b { color: var(--ink); font-size: var(--t-xl); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.term .stock small { grid-column: 1 / -1; color: var(--dim); font-size: var(--t-s); }
+.term .offers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; }
+.term .offer { display: flex; flex-direction: column; gap: 0.35rem; padding: 1.4rem 1.4rem 1.2rem; border-radius: 0.5rem; background: rgba(32, 46, 62, 0.62); border-top: 0.2rem solid transparent; transition: background 0.15s, transform 0.15s; }
+.term .offer.sel { background: rgba(52, 72, 94, 0.85); border-color: var(--amber); transform: translateY(-0.3rem); }
+.term .offer > .icon { width: 3.6rem; height: 3.6rem; margin-bottom: 0.6rem; color: var(--dim); }
+.term .offer.sel > .icon, .term .offer.has > .icon { color: var(--amber); }
+.term .offer .nm { font-size: var(--t-l); font-weight: 600; line-height: 1.25; }
+.term .offer .eff { color: var(--dim); min-height: 2.8em; }
+.term .cost { display: flex; gap: 1.3rem; margin: 0.4rem 0 0.9rem; }
+.term .cost span { display: flex; align-items: center; gap: 0.4rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.term .cost .short { opacity: 0.55; }
+#ui .term .offer button, .term .owned { margin-top: auto; padding: 0.6rem 1rem; border-radius: 0.35rem; text-align: center; font-weight: 600; }
+#ui .term .offer button { background: var(--amber); color: #14100a; }
+#ui .term .offer button:disabled { background: var(--faint); color: var(--dim); cursor: default; }
+.term .owned { display: flex; justify-content: center; gap: 0.5rem; color: var(--good); }

@@ -64,6 +64,7 @@ export abstract class WalkScene extends Scene {
     this.dialogue?.destroy();
     this.dialogue = new DialogueView(g.ui.overlay, runner, (a) => g.input.glyph(a));
     this.dialogue.onTick = () => g.audio.play('type_tick');
+    this.hud.setTalking(true);
     this.world.locked = true;
     this.talkingTo = npc;
     g.audio.play('ui_open');
@@ -84,6 +85,7 @@ export abstract class WalkScene extends Scene {
   private endDialogue(): void {
     this.dialogue?.destroy();
     this.dialogue = null;
+    this.hud.setTalking(false);
     this.world.locked = false;
     this.world.cam.setDialogue(null);
     this.talkingTo?.faceToward(null);
