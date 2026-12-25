@@ -13,7 +13,7 @@ export const FIGURE = {
   backMount: [0, 0.13, 0.245],
   thighMount: [0.118, -0.12, 0],
   /** Lid travel when a blink closes (rad), brow travel (m) and jaw drop (rad) at full strength. */
-  blinkAngle: 0.62,
+  blinkAngle: 0.74,
   browTravel: 1,
   jawAngle: 0.2,
 } as const;
@@ -85,3 +85,7 @@ export const STANCES: Record<StanceId, { R?: HandRest; L?: HandRest; look?: numb
 };
 /** The free hand while speaking: its rest, how far it moves (m) and how fast (rad/s) on each axis. */
 export const TALK_HAND = { rest: { at: [0.17, -0.01, -0.29], fingers: [-0.3, 0.25, -1], palm: [-0.55, 0.8, 0.1], elbow: [0.7, -1, 0.35] } as HandRest, sway: [0.035, 0.05, 0.03] as V3, rate: [1.7, 2.6, 1.3] as V3 };
+
+/** Dirt worked into clothes and skin: colour, sizes of its blotches (per m), how much heavier it gets toward the feet, how
+ * abruptly blotches end, and its strength on clothes, on bare skin and on hard plates. */
+export const GRIME = { color: 0x63523f, size: [7, 24], low: 0.3, edge: 3, cloth: 0.7, skin: 0.4, hard: 0.55 };

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { AMBIENCE, type AmbienceDef } from '../data/ambience';
+import { AMBIENCE, SHAFT_TALK, type AmbienceDef } from '../data/ambience';
 import { SoftParticles } from './fxParticles';
 import type { PhysicsWorld } from './physics';
 import { buildMist } from './mist';
@@ -73,6 +73,7 @@ export class Ambience {
   private drift: SoftParticles | null = null;
   private mats: THREE.ShaderMaterial[] = [];
   private lamps: Lamp[] = [];
+  private shafts: THREE.ShaderMaterial | null = null;
   private machinery: Machinery;
   private vents: { x: number; y: number; z: number; rate: number; acc: number }[] = [];
   private flock: THREE.InstancedMesh | null = null;
@@ -130,6 +131,7 @@ export class Ambience {
       }
     if (cones.length) {
       const m = shaftMaterial(d.shaftColor, d.shaftAlpha, d.lampShafts);
+      this.shafts = m;
       this.mats.push(m);
       const mesh = new THREE.Mesh(mergeGeometries(cones), m);
       mesh.renderOrder = 2;
@@ -156,7 +158,9 @@ export class Ambience {
     this.group.add(this.flock);
   }
 
-  update(dt: number, player: THREE.Vector3): void {
+  /** talk: how far a conversation has taken over the picture, 0 to 1. Light beams dim for it. */
+  update(dt: number, player: THREE.Vector3, talk = 0): void {
+    if (this.shafts) this.shafts.uniforms.uAlpha.value = this.def.shaftAlpha * (1 - (1 - SHAFT_TALK) * talk);
     this.t += dt;
     const d = this.def, t = this.t;
     for (const m of this.mats) m.uniforms.uTime.value = t;

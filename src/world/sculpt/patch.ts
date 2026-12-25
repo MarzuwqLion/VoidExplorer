@@ -27,7 +27,7 @@ export interface PatchShape {
 
 const out = new Float64Array(3);
 /** First point along a ray where the field drops to `level`; the closest approach if it never does. */
-function shoot(f: Field, o: THREE.Vector3, d: THREE.Vector3, level: number, max: number): THREE.Vector3 {
+export function shoot(f: Field, o: THREE.Vector3, d: THREE.Vector3, level: number, max: number): THREE.Vector3 {
   let t = 0, prev = 0, best = Infinity, bestT = 0;
   for (let i = 0; i < 48; i++) {
     const v = evaluate(f, o.x + d.x * t, o.y + d.y * t, o.z + d.z * t) - level;

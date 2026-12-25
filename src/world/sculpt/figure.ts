@@ -1,24 +1,40 @@
 import { addShadowIndex } from './shadowMesh';
 import * as THREE from 'three';
 import type { Finish } from '../meshBuilder';
-import { CREASE } from '../../data/figures';
+import { valueNoise } from '../../core/rng';
+import { CREASE, GRIME } from '../../data/figures';
 import { SURF, SURFACES } from '../../data/surfaces';
-import { boneWeights, evaluate, nearby, type Field, type Vec3 } from './sdf';
-import { sculptMesh, type SculptMesh } from './mesher';
-import { patch, sheet, type PatchShape, type Piece } from './patch';
+import { boneWeights, evaluate, gradient, nearby, type Field, type Vec3 } from './sdf';
+import { sculptMesh, type Box, type MeshOptions, type SculptMesh } from './mesher';
+import { patch, sheet, shoot, type PatchShape, type Piece } from './patch';
 export type { Finish };
 
 /** Face controls per vertex: how much a point follows the eyelids, the brows and the jaw. */
 export type FaceWeights = [lid: number, brow: number, jaw: number];
 
+export interface SculptOptions extends MeshOptions {
+  rigid?: string;
+  soft?: number;
+  /** Bone in whose frame the other options work. Boxes need one that is not turned while sculpting, such as the head. */
+  frame?: string;
+  under?: Field;
+  /** Where in the figure the layer cannot be seen, for reasons other than `under`. */
+  hidden?: (x: number, y: number, z: number) => boolean;
+  paint?: (p: THREE.Vector3, n: THREE.Vector3, c: THREE.Color, at: THREE.Vector3, fin: Finish) => number | void;
+  face?: (p: THREE.Vector3) => FaceWeights;
+  settle?: (p: THREE.Vector3, n: THREE.Vector3, w: FaceWeights) => void;
+}
+/** One hair: root and tip as seen from the front (x, y), width at the root (m) and how light it is. */
+export interface Hair { root: readonly [number, number]; tip: readonly [number, number]; wide: number; tone: number }
+
 const white = new THREE.Color(1, 1, 1);
 
 /** How deep a triangle must lie inside something else to be dropped (m). */
 const BURIED = 0.0015;
-/** A mesh without the triangles that lie wholly inside a field, nor the vertices only they used. */
-function exposed(m: SculptMesh, under: Field): SculptMesh {
+/** A mesh without the triangles that lie wholly where nothing can be seen, nor the vertices only they used. */
+function exposed(m: SculptMesh, hidden: (x: number, y: number, z: number) => boolean): SculptMesh {
   const n = m.pos.length / 3, deep = new Uint8Array(n), to = new Int32Array(n).fill(-1), pos: number[] = [], nor: number[] = [], shut: number[] = [], idx: number[] = [];
-  for (let i = 0; i < n; i++) deep[i] = evaluate(under, m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2]) < -BURIED ? 1 : 0;
+  for (let i = 0; i < n; i++) deep[i] = hidden(m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2]) ? 1 : 0;
   for (let t = 0; t < m.idx.length; t += 3) {
     if (deep[m.idx[t]] && deep[m.idx[t + 1]] && deep[m.idx[t + 2]]) continue;
     for (let e = 0; e < 3; e++) {
@@ -63,15 +79,18 @@ export class FigureBuilder {
 
   /**
    * Add a sculpted layer. rigid pins every vertex to one bone (armour); otherwise weights come from the solids nearby.
-   * paint can tint a vertex and return its glow (below 0: hair thinning out, see figureMaterial), and face can hand it to the
-   * face controls; both get the point in the frame of `frame`, and paint also where it is in the figure. Triangles buried
-   * inside `under` are left out.
+   * paint can tint a vertex, change its finish and return its glow (below 0: hair thinning out, see figureMaterial), and face can hand it to the
+   * face controls; both get the point in the frame of `frame`, and paint also where it is in the figure. settle moves a point
+   * from where it was sculpted to where it rests, before it is painted. Triangles buried inside `under`, or `hidden`, are left out.
    */
-  sculpt(f: Field, cell: number, fin: Finish, o: { rigid?: string; soft?: number; frame?: string; under?: Field; paint?: (p: THREE.Vector3, n: THREE.Vector3, c: THREE.Color, at: THREE.Vector3) => number | void; face?: (p: THREE.Vector3) => FaceWeights } = {}): this {
-    const m = o.under ? exposed(sculptMesh(f, cell), o.under) : sculptMesh(f, cell);
+  sculpt(f: Field, cell: number, fin: Finish, o: SculptOptions = {}): this {
+    const home = o.frame ? this.bones[this.names.get(o.frame)!] : null, [hx, hy, hz] = home ? home.elements.slice(12, 15) : [0, 0, 0];
+    const move = (b: Box): Box => [b[0] + hx, b[1] + hy, b[2] + hz, b[3] + hx, b[4] + hy, b[5] + hz];
+    const full = sculptMesh(f, cell, { box: o.box && move(o.box), holes: o.holes?.map(move), fine: o.fine && ((x, y, z) => o.fine!(x - hx, y - hy, z - hz)) });
+    const { under, hidden } = o, m = under || hidden ? exposed(full, (x, y, z) => (!!under && evaluate(under, x, y, z) < -BURIED) || !!hidden?.(x, y, z)) : full;
     const base = this.pos.length / 3;
     const p = new THREE.Vector3(), n = new THREE.Vector3(), q = new THREE.Vector3(), c = new THREE.Color();
-    const inv = o.frame ? this.bones[this.names.get(o.frame)!].clone().invert() : null;
+    const inv = home ? home.clone().invert() : null, rest = new THREE.Vector3();
     const rigid = o.rigid === undefined ? -1 : this.names.get(o.rigid)!;
     const deep = fin.surf === 'skin' ? CREASE.skin : CREASE.other;
     for (let i = 0; i < m.pos.length; i += 3) {
@@ -79,11 +98,17 @@ export class FigureBuilder {
       n.fromArray(m.nor, i);
       c.set(fin.color);
       if (inv) q.copy(p).applyMatrix4(inv);
-      const glow = o.paint?.(inv ? q : p, n, c, p);
+      const w = o.face?.(inv ? q : p);
+      rest.copy(p);
+      if (o.settle && home && w) {
+        o.settle(q, n, w);
+        rest.copy(q).applyMatrix4(home);
+      }
+      const own = { ...fin }, glow = o.paint?.(inv ? q : p, n, c, p, own);
       const shut = m.shut[i / 3];
       c.setRGB(c.r * (1 + (deep[0] - 1) * shut), c.g * (1 + (deep[1] - 1) * shut), c.b * (1 + (deep[2] - 1) * shut));
       const [bi, bw] = rigid >= 0 ? [[rigid, 0, 0, 0], [1, 0, 0, 0]] : boneWeights(f, p.x, p.y, p.z, o.soft ?? 0.022);
-      this.push(p, n, c, typeof glow === 'number' ? { ...fin, glow } : fin, bi, bw, o.face?.(inv ? q : p));
+      this.push(rest, n, c, typeof glow === 'number' ? { ...own, glow } : own, bi, bw, w);
     }
     for (const i of m.idx) this.idx.push(base + i);
     return this;
@@ -113,6 +138,22 @@ export class FigureBuilder {
       return { o: new THREE.Vector3(...r.o).applyMatrix4(m), d: new THREE.Vector3(...r.d).applyMatrix3(rot) };
     }, shape, o.max);
     return this.piece(p, fin, o.soft ? (v) => boneWeights(near, v.x, v.y, v.z, o.soft!) : this.pinned(bone), o.face);
+  }
+
+  /** Lay hairs on a field, seen from the front of a bone that is not turned while sculpting: thin blades that lie flat at the root and lift at the tip. */
+  hairs(field: Field, bone: string, list: Hair[], lift: readonly [root: number, tip: number], fin: Finish, face?: FaceWeights): this {
+    const m = this.bones[this.names.get(bone)!], pin = this.pinned(bone)(), d = new THREE.Vector3(0, 0, 1), n = new THREE.Vector3(), g = new Float64Array(3), base = new THREE.Color(fin.color);
+    for (const h of list) {
+      const dx = h.tip[0] - h.root[0], dy = h.tip[1] - h.root[1], l = Math.hypot(dx, dy) || 1, wx = ((-dy / l) * h.wide) / 2, wy = ((dx / l) * h.wide) / 2, first = this.pos.length / 3;
+      for (const [x, y, up] of [[h.root[0] + wx, h.root[1] + wy, lift[0]], [h.root[0] - wx, h.root[1] - wy, lift[0]], [h.tip[0], h.tip[1], lift[1]]]) {
+        const p = shoot(field, new THREE.Vector3(x, y, -0.2).applyMatrix4(m), d, up, 0.3);
+        gradient(field, p.x, p.y, p.z, 0.002, g);
+        this.push(p, n.set(g[0], g[1], g[2]), base.clone().multiplyScalar(h.tone), fin, ...pin, face);
+      }
+      // Seen from the front, whichever way the hair leans.
+      if (h.wide > 0) this.idx.push(first, first + 2, first + 1);
+    }
+    return this;
   }
 
   /** Add a thick sheet of cloth given in a bone's frame. weigh can hand points to other bones. */
@@ -160,6 +201,20 @@ export class FigureBuilder {
     }
     for (let i = 0; i < geo.index!.count; i++) this.idx.push(base + geo.index!.getX(i));
     geo.dispose();
+    return this;
+  }
+
+  /** Work dirt into everything added so far, in blotches that grow heavier toward the feet. amount 0 to 1. Lamps, hair and eyes stay clean. */
+  soil(amount: number): this {
+    const dirt = new THREE.Color(GRIME.color), c = new THREE.Color();
+    for (let i = 0; i < this.pos.length; i += 3) {
+      const s = (i / 3) * 4, layer = this.surf[s];
+      if (this.surf[s + 3] || layer === SURF.hair || layer === SURF.coil || this.face[i] < 0) continue;
+      const [x, y, z] = this.pos.slice(i, i + 3), at = (k: number): number => valueNoise((x + z * 0.7) * GRIME.size[k], (y + z * 0.45) * GRIME.size[k], 61 + k);
+      const spot = 0.62 * at(0) + 0.38 * at(1) - 0.5 + (amount - 0.5) * 0.4 + GRIME.low * Math.max(0, 1 - y / 0.95);
+      const k = amount * Math.min(1, Math.max(0, spot * GRIME.edge)) * (layer === SURF.skin ? GRIME.skin : layer === SURF.cloth || layer === SURF.leather || layer === SURF.fabric ? GRIME.cloth : GRIME.hard);
+      c.fromArray(this.col, i).lerp(dirt, k).toArray(this.col, i);
+    }
     return this;
   }
 

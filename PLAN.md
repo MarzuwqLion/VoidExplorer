@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M54 Faces that hold up close
+Next up: M55 Korr's lamps, snow and machine hall
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -286,9 +286,16 @@ Next up: M54 Faces that hold up close
   - [x] every plate, wing and fin faces outward (unit)
   - [x] title, map and end screen reviewed, title and ending reframed; triangles on phones 24,854 (was 25,414), desktop 45,414 (was 32,260)
   - [x] full suite green: 308 unit, 36 browser (1 skipped), preview; screenshots reviewed
-- [ ] M54 Faces that hold up close
-  - [ ] lids, lips, nostrils and ears are part of the skin, not pieces stuck on it; the dark notch over the lips is gone
-  - [ ] eyes look calm: set deeper under the brow, whites shaded by the lid, lashes; blinking and speech still close and open cleanly (unit)
-  - [ ] eyebrows are drawn hair by hair; hairlines end in points, not a comb
-  - [ ] the nine people differ in eyes, lips and age
-  - [ ] triangles per person measured on phones and desktop; full suite green; screenshots reviewed
+- [x] M54 Faces that hold up close
+  - [x] lids, lips, nostrils and ears are part of the skin, not pieces stuck on it; the dark notch over the lips is gone
+  - [x] eyes look calm: set deeper under the brow, whites shaded by the lid, lashes; blinking and speech still close and open cleanly (unit)
+  - [x] eyebrows are drawn hair by hair; hairlines end in points, not a comb
+  - [x] the nine people differ in eyes, lips and age; field workers carry dust and dirt, and the freed surveyor the most
+  - [x] triangles per person measured: 29.9k to 34.6k on phones (M53: 30.5k to 35.6k), 42.4k to 47.9k on desktop (limit 48k), 4.6k to 8.0k far away (M53: 7.6k to 10.6k)
+  - [x] 330 unit and 36 browser tests pass, plus the built-version check; faces and the rescue talk reviewed (tests/screenshots/M54/faces.png)
+- [ ] M55 Korr's lamps, snow and machine hall
+  - [ ] floodlights, wall lamps and door lamps light the ground, walls and people near them, held back by walls and roofs (unit)
+  - [ ] the five real-time lights in the hall and corridor are gone; cost of drawing Korr measured against M54
+  - [ ] snow lies on containers, barriers, walls, gate posts and roofs in the open, and nowhere under cover (unit)
+  - [ ] the machine hall has cladding, canopies, ladders, ducts, numbered bays and lit doors
+  - [ ] draw calls within 300; full suite green; screenshots reviewed

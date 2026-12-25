@@ -134,3 +134,9 @@ Format: what — why — how to reverse.
 - M52 Snow drifts read the same two textures at the same places as the ground, so their thin edges show the same stones; phones use fewer, longer steps. — Reverse: use the plain snow surface in driftMaterial (src/world/drifts.ts).
 - M53 The ship's armour is lofted through cross-sections (src/world/models/shipHull.ts) and is the only thing textured by its own coordinates, in metres, so seams keep one size on curved and swept parts. — Reverse: use `space: 'local'` in src/world/models/ship.ts.
 - M53 The title shows the ship banked from above and behind, and the ending has it bank and pull away slowly, so its deck, name and engines are seen. — Reverse: TITLE_SHOT.ship and END_SHOT in src/data/planets.ts.
+- M54 Mouths are sculpted slightly open and closed at rest by the jaw, so lips part cleanly in speech. — Reverse: the mouth cut in src/world/models/faceField.ts and the resting jaw in src/world/models/faceSkin.ts.
+- M54 The skin mesh is finer only round lids, lips, nostrils and ears, and skin hidden under clothes is left out, so faces gained detail at about the same triangle count. — Reverse: the `fine` regions in src/world/sculpt/mesher.ts and `hidden` in src/world/sculpt/figure.ts.
+- M54 Hair ends taper into strands by alpha-to-coverage, which only shows where the picture is multisampled (all quality levels). — Reverse: STRAND in src/world/models/figureMaterial.ts.
+- M54 Dust and dirt are set per person (`grime` in src/data/characters.ts); bridge crew have none. — Reverse: remove `grime` from a look.
+- M54 The sculptor skips shapes it can prove would not change a point, which leaves the result the same and builds a person about 40% faster. — Reverse: `short` in src/world/sculpt/sdf.ts.
+- M54 Lamp beams dim during conversations, because one stood in front of the freed surveyor's face. — Reverse: SHAFT_TALK in src/data/ambience.ts to 1.

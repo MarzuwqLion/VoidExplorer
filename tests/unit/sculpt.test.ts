@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
+import { Rng } from '../../src/core/rng';
 import { Sculptor, boneWeights, evaluate, type Field } from '../../src/world/sculpt/sdf';
 import { enclosed, sculptMesh, type SculptMesh } from '../../src/world/sculpt/mesher';
 
@@ -58,6 +59,25 @@ describe('sculpting', () => {
     const holed: Field = { solids: rig().ell('a', [0, 0, 0], [0.2, 0.2, 0.2]).ell('a', [0, 0, -0.2], [0.05, 0.05, 0.05], { cut: true, k: 0.01 }).solids };
     expect(evaluate(holed, 0, 0, -0.18)).toBeGreaterThan(0);
     expect(closed(sculptMesh(plate, 0.01))).toBe(true);
+  });
+  it('never skips a solid that would have changed the answer', () => {
+    // The skip trusts that a distance is at least (l - reach) / short at l metres from a solid's centre, whatever its shape.
+    const rnd = new Rng(5), near = (r: number): number => rnd.range(-r, r);
+    const solids = rig().ell('a', [0.1, 0.2, 0], [0.12, 0.01, 0.06], { rot: [0.4, 0.2, 1] }).ell('b', [0, 0, 0], [0.02, 0.03, 0.025]).cone('a', [0, 0, 0], [0.1, 0.3, 0.05], 0.05, 0.02, { flat: 0.55 }).cone('a', [0, 0, 0], [0.01, 0.01, 0], 0.09, 0.02)
+      .box('b', [0.1, 0, 0], [0.1, 0.02, 0.06], 0.01, { rot: [0, 0.5, 0.2] }).tube('a', [[[0, 0, 0], 0.01], [[0.05, 0.02, 0], 0.02], [[0.09, 0.08, 0.03], 0.004]]).solids;
+    for (const s of solids) {
+      const one: Field = { solids: [{ ...s, k: 0 }] };
+      for (let i = 0; i < 4000; i++) {
+        const [x, y, z] = [s.cx + near(0.5), s.cy + near(0.5), s.cz + near(0.5)], l = Math.hypot(x - s.cx, y - s.cy, z - s.cz);
+        if (l > s.reach) expect(evaluate(one, x, y, z)).toBeGreaterThanOrEqual((l - s.reach) / s.short - 1e-9);
+      }
+    }
+    // So the order in which solids are melted together matters, but a far one in front never does.
+    const [a, b] = [rig().ell('a', [0, 0, 0], [0.1, 0.1, 0.1]), rig().ell('a', [0, 0, 0], [0.1, 0.1, 0.1]).ell('a', [0.6, 0, 0], [0.05, 0.05, 0.05]).ell('a', [0, 0.7, 0], [0.05, 0.05, 0.05], { cut: true })];
+    for (let i = 0; i < 500; i++) {
+      const p = [near(0.15), near(0.15), near(0.15)] as const;
+      expect(evaluate(b, ...p)).toBe(evaluate(a, ...p));
+    }
   });
   it('splits bone weights near a joint and keeps them pure away from it', () => {
     const f: Field = { solids: rig().cone('a', [0, 0, 0], [0, 0.5, 0], 0.08, 0.07).cone('b', [0, 0, 0], [0, 0.5, 0], 0.07, 0.05).solids };

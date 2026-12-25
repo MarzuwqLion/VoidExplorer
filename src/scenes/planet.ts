@@ -396,7 +396,7 @@ export class PlanetScene extends FieldScene {
     this.meadow?.update(this.camera, p);
     if (this.lamp) this.lamp.position.set(p.x, p.y + SUIT_LAMP.up, p.z).addScaledVector(this.world.cam.forward(), SUIT_LAMP.ahead);
     if (this.beacon) (this.beacon.material as THREE.MeshBasicMaterial).opacity = 0.35 + Math.sin(this.t * 3) * 0.1;
-    this.ambience.update(frameDt, p);
+    this.ambience.update(frameDt, p, this.talkLight);
     if (this.snow) this.snow.wind = this.ambience.wind;
     this.snow?.update(frameDt, p);
     this.tracks?.prints.walk(p, this.world.player.grounded && this.world.player.state === 'move');

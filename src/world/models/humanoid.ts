@@ -8,7 +8,8 @@ import { dressUniform } from './uniform';
 import { LR, bodyField, type Kit } from './bodyShape';
 import { dressArmor, helmet } from './armorShape';
 import { addGear } from './gearShape';
-import { EYE, JAW_HINGE, MOUTH, sculptHead } from './headShape';
+import { EYE, JAW_HINGE, MOUTH } from './faceField';
+import { sculptHead } from './headShape';
 import { figureMaterial, type Face } from './figureMaterial';
 
 export type Gear = 'rank' | 'coat' | 'datapad' | 'headset' | 'goggles' | 'gloves' | 'toolbelt' | 'sleeves' | 'vest' | 'satchel' | 'scarf';
@@ -18,6 +19,27 @@ export type JointName =
   | 'shoulderR' | 'upperArmR' | 'lowerArmR' | 'handR'
   | 'upperLegL' | 'lowerLegL' | 'footL'
   | 'upperLegR' | 'lowerLegR' | 'footR';
+
+/** Face proportions, 1 = average unless noted. */
+export interface FaceShape {
+  jaw?: number;
+  chin?: number;
+  nose?: number;
+  cheek?: number;
+  /** Thickness of the eyebrows. */
+  brow?: number;
+  /** 0 to 1: flatter brow, slimmer neck. */
+  soft?: number;
+  /** Fullness of the lips and width of the mouth. */
+  lips?: number;
+  mouth?: number;
+  /** How far the eyes stand open, how much their outer corners rise (rad), and how deep the fold over the lid is (0 none). */
+  eyes?: number;
+  tilt?: number;
+  fold?: number;
+  /** Lines of age, 0 to 1. */
+  age?: number;
+}
 
 export interface HumanoidLook {
   skin: number;
@@ -49,8 +71,7 @@ export interface HumanoidLook {
   beard?: 'full' | 'stubble';
   /** Resting expression: -1 stern to 1 smiling. */
   mood?: number;
-  /** Face proportions, 1 = average. */
-  face?: { jaw?: number; chin?: number; nose?: number; cheek?: number; brow?: number; soft?: number };
+  face?: FaceShape;
   /** Body proportions; hips and waist 1 = average, bust and belly from 0. */
   figure?: { hips?: number; waist?: number; bust?: number; belly?: number };
   /** Signature items. */
@@ -60,6 +81,8 @@ export interface HumanoidLook {
   cloth?: number;
   antenna?: boolean;
   roundVisor?: number;
+  /** How dirty they are, 0 to 1. */
+  grime?: number;
   /** How they stand when idle. */
   stance?: StanceId;
 }
@@ -112,7 +135,8 @@ function figureGeometry(look: HumanoidLook, bones: THREE.Matrix4[], names: Map<s
   else dressArmor(kit);
   addGear(kit);
   if (look.helmet) helmet(kit);
-  else sculptHead(b, make, look, cell);
+  else sculptHead(b, make, look, cell, kit.trunk);
+  if (look.grime) b.soil(look.grime);
   g = b.build();
   g.userData.shared = true;
   cache.set(key, g);

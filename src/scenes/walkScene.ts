@@ -32,7 +32,7 @@ export abstract class WalkScene extends Scene {
   /** Conversation key and rim lights; always present (at zero) so starting a conversation never recompiles shaders. */
   private keyLight = new THREE.PointLight(DIALOGUE_LIGHT.keyColor, 0, DIALOGUE_LIGHT.range, 2);
   private rimLight = new THREE.PointLight(DIALOGUE_LIGHT.rimColor, 0, DIALOGUE_LIGHT.range, 2);
-  private talkLight = 0;
+  protected talkLight = 0;
   private keyShare = 1;
   protected abstract armed: boolean;
   protected abstract helmet: boolean;

@@ -47,6 +47,8 @@ float facet(vec2 uv, vec2 per) {
   }
   return clamp(best, 0.0, 1.0);
 }
+/** A rounded ridge along the middle value of a noise. */
+float fold(float n) { float x = n * 2.0 - 1.0; return clamp((1.044 - sqrt(x * x + 0.09)) / 0.744, 0.0, 1.0); }
 float seam(float x, float w) { return smoothstep(0.0, w, min(fract(x), 1.0 - fract(x))); }
 /** Distance (0 to 1) from the border of a brick-like plate, and an id for the plate. */
 vec2 plate(vec2 uv, vec2 n, float shift) {
@@ -181,8 +183,9 @@ vec3 surf(vec2 uv) {
     return vec3(groove * 0.6 + tread * 0.3, 0.16 + groove * 0.2 + g * 0.3 + tread * 0.1 + s * 0.14, 0.4 + g * 0.45 - tread * 0.28 - s * 0.1);
   }
   if (uLayer == 12) {
-    vec3 c = cells(uv, 30.0); float g = fbm(uv, vec2(5.0), 6);
-    return vec3(smoothstep(0.0, 0.3, c.y) * 0.6 + g * 0.4, 0.3 + g * 0.4, 0.45 + g * 0.15);
+    vec3 c = cells(uv, 58.0); float g = fbm(uv, vec2(5.0), 6);
+    // Pores: small pits, some deeper than others, on softly uneven skin.
+    return vec3(0.75 - (1.0 - smoothstep(0.08, 0.34, c.x)) * (0.15 + 0.45 * c.z) + (g - 0.5) * 0.5, 0.3 + g * 0.4, 0.45 + g * 0.15);
   }
   if (uLayer == 14) {
     vec2 w = uv + vec2(fbm(uv, vec2(3.0, 2.0), 3) * 0.1, 0.0); float a = n2(w * vec2(90.0, 3.0), vec2(90.0, 3.0)), b = n2(w * vec2(38.0, 2.0), vec2(38.0, 2.0)), g = fbm(uv, vec2(4.0), 3);
@@ -191,7 +194,7 @@ vec3 surf(vec2 uv) {
   if (uLayer == 15) {
     // Garment cloth: soft folds that pinch and fade, with a fine weave in the tone only.
     vec2 w = uv + (vec2(fbm(uv, vec2(3.0), 3), fbm(uv + 0.4, vec2(3.0), 3)) - 0.5) * 0.35;
-    float a = 1.0 - abs(n2(w * vec2(3.0, 7.0), vec2(3.0, 7.0)) * 2.0 - 1.0), b = 1.0 - abs(n2(w.yx * vec2(4.0, 9.0) + 0.5, vec2(4.0, 9.0)) * 2.0 - 1.0);
+    float a = fold(n2(w * vec2(3.0, 7.0), vec2(3.0, 7.0))), b = fold(n2(w.yx * vec2(4.0, 9.0) + 0.5, vec2(4.0, 9.0)));
     float m = fbm(uv + 0.2, vec2(2.0), 2), f = pow(a, 3.0) * smoothstep(0.35, 0.65, m) + pow(b, 3.0) * smoothstep(0.65, 0.35, m);
     vec2 t = uv * 128.0; float weave = n2(t * vec2(1.0, 0.25), vec2(128.0, 32.0)) * 0.5 + n2(t * vec2(0.25, 1.0), vec2(32.0, 128.0)) * 0.5, g = fbm(uv, vec2(5.0), 5);
     return vec3(f, 0.22 + f * 0.16 + weave * 0.24 + g * 0.2, 0.5 + weave * 0.1);
@@ -210,6 +213,12 @@ vec3 surf(vec2 uv) {
     return vec3(t.x * 0.8 + g * 0.2, t.y + (g - 0.5) * 0.24, 0.5);
   }
   if (uLayer == 21) return hull(uv);
+  if (uLayer == 22) {
+    // Coily hair: small springs crowding each other, each wound round its own middle.
+    vec2 w = uv + (vec2(fbm(uv, vec2(5.0), 3), fbm(uv + 0.4, vec2(5.0), 3)) - 0.5) * 0.12; vec3 a = cells(w, 15.0), b = cells(w + 0.37, 25.0);
+    float h = smoothstep(0.0, 0.42, a.y) * (0.45 + 0.35 * sin(a.x * 16.0 + a.z * 6.28)) + 0.22 * sin(b.x * 14.0 + b.z * 6.28) + 0.2, g = fbm(uv, vec2(4.0), 4);
+    return vec3(h, 0.04 + h * 0.55 + g * 0.2, 0.5);
+  }
   if (uLayer == 20) {
     // Moss: cushions of three sizes crowding each other, dark where they meet, with a stipple of tips.
     vec2 w = uv + (vec2(fbm(uv, vec2(6.0), 3), fbm(uv + 0.4, vec2(6.0), 3)) - 0.5) * 0.1; float h = 0.0, k = 0.0;

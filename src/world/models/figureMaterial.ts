@@ -9,8 +9,8 @@ import { extendMaterial, surface } from '../surfaces';
 /** Parts glowing harder than this are warning lamps. */
 const LAMP_GLOW = 4.5;
 
-/** Hair thinning out at its edge (glow below 0): width of a strand (m), how far it waves, and how steeply it falls as it runs back over the temples. */
-const STRAND = { width: 0.0009, wave: 0.0016, fall: 0.75 };
+/** Hair thinning out at its edge (glow below 0): width of a strand (m), how far it waves, how steeply it falls as it runs back over the temples, how quickly it narrows to its point, and the radius of the head it runs down behind the ears (m). */
+const STRAND = { width: 0.0009, wave: 0.0016, fall: 0.75, taper: 3.2, round: 0.085 };
 
 /** Live face controls. aFace marks what a vertex belongs to: x above 0 is an eyelid, GUMS is inside the mouth, EYEBALL turns with the gaze. */
 export interface Face {
@@ -26,6 +26,8 @@ export const GUMS = -0.3, EYEBALL = -1;
 /** One material for a whole character. Each figure owns its copy, so fades and hit flashes stay its own. */
 export function figureMaterial(pivots: { eye: THREE.Vector3; jaw: THREE.Vector3; mouth: THREE.Vector3 } | null): { material: THREE.MeshStandardMaterial; face: Face | null; pulse: { value: number } } {
   const material = figureShade(surface('fabric', { space: 'local', perVertex: true, vertexColors: true }));
+  // Strands of hair are finer than a pixel; let them cover part of one.
+  material.alphaToCoverage = true;
   // Warning lamps (glow above LAMP_GLOW) follow the pulse; everything else glows steadily.
   const pulse = { value: 1 };
   extendMaterial(material, 'pulse', (s) => {
@@ -37,11 +39,19 @@ export function figureMaterial(pivots: { eye: THREE.Vector3; jaw: THREE.Vector3;
         '#include <color_fragment>',
         `// Strands run back from the hairline, each ending somewhere else. Too far off to tell apart, they become a plain edge.
 if (vSurfA.w < 0.0) {
-  float side = smoothstep(0.45, 0.8, abs(normalize(vSurfN).x)), run = mix(vSurfP.y, vSurfP.z, side);
-  float at = mix(vSurfP.x, vSurfP.y + vSurfP.z * ${STRAND.fall.toFixed(2)}, side) + (sin(run * 190.0) + sin(run * 83.0 + vSurfP.y * 140.0)) * ${STRAND.wave.toFixed(5)} * 0.5;
-  at /= ${STRAND.width.toFixed(5)};
-  float end = fract(sin(floor(at) * 12.9898) * 43758.5453);
-  if (mix(end, 0.5, smoothstep(0.5, 1.4, fwidth(at))) < -vSurfA.w) discard;
+  bool back = vSurfP.z > 0.0, side = !back && abs(normalize(vSurfN).x) > 0.62;
+  float run = side ? vSurfP.z : vSurfP.y, at = side ? vSurfP.y + vSurfP.z * ${STRAND.fall.toFixed(2)} : back ? atan(vSurfP.x, vSurfP.z) * ${STRAND.round.toFixed(3)} : vSurfP.x;
+  at = (at + (sin(run * 190.0) + sin(run * 83.0 + vSurfP.y * 140.0)) * ${STRAND.wave.toFixed(5)} * (back ? 0.2 : 0.5)) / ${STRAND.width.toFixed(5)};
+  // Measured on the surface itself, as the strands change direction from one part of the head to the next.
+  float px = length(fwidth(vSurfP)) * ${(0.8 / STRAND.width).toFixed(1)}, left = fract(sin(floor(at) * 12.9898) * 43758.5453) + vSurfA.w, thin = 1.0 + vSurfA.w;
+  float cover = left < 0.0 ? 0.0 : saturate((left * ${STRAND.taper.toFixed(1)} - abs(fract(at) - 0.5) * 2.0) / max(px * 2.0, 0.02) + 0.5);
+  // What all strands together cover, for when they are too fine to tell apart.
+  cover = mix(cover, thin < ${(1 / STRAND.taper).toFixed(4)} ? thin * thin * ${(STRAND.taper / 2).toFixed(2)} : thin - ${(0.5 / STRAND.taper).toFixed(4)}, smoothstep(0.5, 1.4, px));
+  cover = mix(1.0, cover, smoothstep(0.0, 0.15, -vSurfA.w));
+  // Coverage comes in a few steps; noise hides them.
+  cover += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.24 * step(cover, 0.97);
+  if (cover < 0.03) discard;
+  diffuseColor.a *= cover;
 }
 #include <color_fragment>`,
       );

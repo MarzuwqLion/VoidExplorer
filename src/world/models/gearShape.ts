@@ -8,7 +8,7 @@ export function addGear(k: Kit): void {
   const { b, look, make, trunk } = k, w = look.build, d = 0.5 + 0.5 * w;
   const has = (g: Gear) => !!look.gear?.includes(g);
   const leather: Finish = { color: 0x5a3e28, surf: 'leather' }, metal: Finish = { color: 0x9aa0a6, surf: 'metal' }, gold: Finish = { color: 0xe0b850, surf: 'metal', rough: 0.25 };
-  if (has('rank') && !k.far) for (const m of SIDES) for (let i = 0; i < 3; i++) fit(k, k.body, 'chest', (u, v) => ({ o: [m * (0.096 + i * 0.016) * w + u * 0.0032, 0.42, 0.004 + v * 0.013], d: [0, -1, 0] }), { n: [1, 1], height: 0.0265, bevel: 0.001 }, gold, { soft: 0.02 });
+  if (has('rank') && !k.far) for (const m of SIDES) for (let i = 0; i < 3; i++) fit(k, k.body, 'chest', (u, v) => ({ o: [m * (0.108 + i * 0.016) * w + u * 0.0032, 0.42, 0.004 + v * 0.013], d: [0, -1, 0] }), { n: [1, 1], height: 0.0265, bevel: 0.001 }, gold, { soft: 0.02 });
   if (has('coat')) {
     // Long coat skirts, open at the front.
     b.cloth('pelvis', (u, v) => {
@@ -42,7 +42,7 @@ export function addGear(k: Kit): void {
     b.part(tube(0.011, 0.009, 0.09, 12), 'pelvis', [0.205 * w, 0.05, 0.03], { color: 0xc8742a, surf: 'paint' });
   }
   if (has('satchel')) {
-    const h = has('vest') ? 0.036 : 0.0245;
+    const h = has('vest') ? 0.036 : 0.0285;
     // One strap all the way round: over one shoulder, across the body and down to the bag on the other hip.
     const ux = -0.52, uy = 0.854, c = [0.03 * w, 0.04];
     fit(k, k.body, 'chest', (u, v) => {

@@ -157,5 +157,8 @@ export const HOLO = { radius: 1.12, star: 0xffb060, orbit: 0x3a9ae0, planet: 0x8
 /** Moving machine parts: how near (m) they must be to run, fan speed (radians a second), and the press: seconds per stroke,
  * the shares of it at which the ram drops, strikes, lifts and is open again, and how far off (m) it can be heard. */
 export const MACHINERY = { reach: 48, fan: 9, press: { period: 5.6, beats: [0.5, 0.545, 0.62, 0.86] as const, heard: 26 } };
+/** Share of their light that beams keep during a conversation. At full strength they lie like fog over the speaker. */
+export const SHAFT_TALK = 0.25;
+
 /** Sparks thrown by each blow. */
 export const PRESS_SPARKS = { n: 14, speed: 4.5, color: 0xffa050 };
