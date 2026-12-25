@@ -37,7 +37,8 @@ export class EndScene extends Scene {
     this.three.environment = space.env;
     lightShip(this.three, star.position, END_SHOT.light);
     this.ship.scale.setScalar(0.08);
-    this.ship.rotation.y = Math.atan2(END_SHOT.from[0] - END_SHOT.to[0], END_SHOT.from[2] - END_SHOT.to[2]);
+    const [dx, dy, dz] = END_SHOT.to.map((v, i) => v - END_SHOT.from[i]);
+    this.ship.rotation.set(Math.atan2(dy, Math.hypot(dx, dz)), Math.atan2(-dx, -dz), END_SHOT.roll, 'YXZ');
     this.three.add(this.ship);
     this.camera.position.set(0, 0, 0);
     this.camera.lookAt(0, 0, -1);
@@ -87,8 +88,8 @@ export class EndScene extends Scene {
     this.t += dt;
     this.camera.rotation.y = Math.sin(this.t * 0.05) * 0.05;
     // Drift toward the star, shrinking into the distance.
-    const k = Math.min(1, this.t / 60), e = END_SHOT;
+    const e = END_SHOT, k = Math.min(1, this.t / e.time) ** e.ease;
     this.ship.position.set(...e.from).lerp(this.goal.set(...e.to), k);
-    this.ship.rotation.z = Math.sin(this.t * 0.4) * 0.03;
+    this.ship.rotation.z = e.roll + Math.sin(this.t * 0.4) * 0.03;
   }
 }

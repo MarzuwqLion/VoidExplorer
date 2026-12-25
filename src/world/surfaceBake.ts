@@ -83,6 +83,22 @@ vec2 turf(vec2 uv) {
   }
   return best;
 }
+/** Ship's plating, x running aft: rows of panels cut at uneven places, some cut again or fitted with a hatch or a grille, and grime drawn out behind the seams. */
+float cut(float i, float n, float row) { return i + 0.56 * (h21(vec2(mod(i, n), row + 9.0)) - 0.5); }
+vec3 hull(vec2 uv) {
+  const float rows = 7.0; float y = uv.y * rows, row = floor(y), fy = fract(y), n = 3.0 + floor(h21(vec2(row, 3.1)) * 2.99), x = uv.x * n, i = floor(x);
+  if (x < cut(i, n, row)) i -= 1.0; else if (x > cut(i + 1.0, n, row)) i += 1.0;
+  float a = cut(i, n, row), b = cut(i + 1.0, n, row), fx = (x - a) / (b - a), w = (b - a) / n, id = h21(vec2(mod(i, n), row + 21.0)), k = h21(vec2(id * 91.0, 4.0)), c = 0.3 + 0.4 * fract(id * 17.3);
+  float d = min(min(fx, 1.0 - fx) * w, min(fy, 1.0 - fy) / rows), aft = fx * w;
+  if (k < 0.34) { d = min(d, abs(fx - c) * w); aft = fx > c ? (fx - c) * w : aft; id = fract(id + step(c, fx) * 0.37); }
+  else if (k < 0.56) { d = min(d, abs(fy - c) / rows); id = fract(id + step(c, fy) * 0.41); }
+  vec2 q = vec2((fx - 0.5) * w, (fy - 0.5) / rows), r = abs(q) - vec2(0.034, 0.02);
+  float box = length(max(r, 0.0)) + min(max(r.x, r.y), 0.0) - 0.008, seam = 1.0 - smoothstep(0.0009, 0.0042, d), rim = k > 0.72 ? 1.0 - smoothstep(0.0, 0.003, abs(box)) : 0.0;
+  float slat = k > 0.9 && box < 0.0 ? 0.5 + 0.5 * cos(q.y * 880.0) : 0.0, tint = fract(id * 7.7);
+  float streak = fbm(uv, vec2(3.0, 56.0), 4), soil = fbm(uv + 0.4, vec2(5.0), 5), grime = exp(-aft * 30.0) * smoothstep(0.35, 0.75, streak) + 0.5 * smoothstep(0.55, 0.8, soil) * streak, worn = (smoothstep(0.0095, 0.005, d) - seam) * smoothstep(0.5, 0.72, fbm(uv + 0.8, vec2(26.0), 3));
+  float odd = step(0.88, tint) * 0.13 - step(tint, 0.1) * 0.1;
+  return vec3(0.7 - seam * 0.3 - rim * 0.14 - slat * 0.3 + id * 0.08, 0.5 + (tint - 0.5) * 0.1 + odd - seam * 0.19 - rim * 0.08 - slat * 0.2 - grime * 0.17 + worn * 0.06 + (soil - 0.5) * 0.1, 0.5 + (id - 0.5) * 0.3 + grime * 0.3 - worn * 0.2 + seam * 0.2);
+}
 /** x height, y tone, z roughness, each 0 to 1. */
 vec3 surf(vec2 uv) {
   if (uLayer == 0) {
@@ -193,6 +209,7 @@ vec3 surf(vec2 uv) {
     vec2 t = turf(uv); float g = fbm(uv + 0.3, vec2(4.0), 5);
     return vec3(t.x * 0.8 + g * 0.2, t.y + (g - 0.5) * 0.24, 0.5);
   }
+  if (uLayer == 21) return hull(uv);
   if (uLayer == 20) {
     // Moss: cushions of three sizes crowding each other, dark where they meet, with a stipple of tips.
     vec2 w = uv + (vec2(fbm(uv, vec2(6.0), 3), fbm(uv + 0.4, vec2(6.0), 3)) - 0.5) * 0.1; float h = 0.0, k = 0.0;

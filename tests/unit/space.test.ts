@@ -1,7 +1,9 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { buildShip } from '../../src/world/models/ship';
-import { onHull, type Rib } from '../../src/world/models/shipHull';
+import { Loft } from '../../src/world/models/shipHull';
+import { active } from '../../src/core/quality';
+import { QUALITY } from '../../src/data/quality';
 import { buildPlanetMesh } from '../../src/world/planetMesh';
 import { OrbitLine, landingRing } from '../../src/scenes/mapMarkers';
 import { MapSim } from '../../src/scenes/mapSim';
@@ -10,30 +12,59 @@ import { MAP_DUST, MAP_LOOK, TRAIL } from '../../src/data/systemMap';
 import { DustDisc, dustProfile } from '../../src/world/dustDisc';
 
 describe('the Sojourner', () => {
-  const ship = buildShip(), hull = ship.getObjectByName('hull') as THREE.Mesh, g = hull.geometry;
-  it('is about 120 m long, nose toward -z, finite, one hull mesh within budget', () => {
-    g.computeBoundingBox();
-    const b = g.boundingBox!;
-    expect(b.max.z - b.min.z).toBeGreaterThan(115);
-    expect(b.max.z - b.min.z).toBeLessThan(140);
-    expect(Math.abs(b.max.x + b.min.x)).toBeLessThan(1);
-    expect(Array.from(g.attributes.position.array).every(Number.isFinite)).toBe(true);
-    expect(Array.from(g.attributes.normal.array).every(Number.isFinite)).toBe(true);
-    expect(g.index!.count / 3).toBeLessThan(40000);
+  afterEach(() => void (active.q = QUALITY.medium));
+  const parts = (ship: THREE.Object3D): THREE.BufferGeometry[] => ['hull', 'fittings'].map((n) => (ship.getObjectByName(n) as THREE.Mesh).geometry);
+  it('is about 120 m long, nose toward -z, even on both sides, and finite', () => {
+    const box = new THREE.Box3();
+    for (const g of parts(buildShip())) {
+      g.computeBoundingBox();
+      box.union(g.boundingBox!);
+      for (const a of [g.attributes.position, g.attributes.normal]) expect(Array.from(a.array).every(Number.isFinite)).toBe(true);
+    }
+    expect(box.max.z - box.min.z).toBeGreaterThan(115);
+    expect(box.max.z - box.min.z).toBeLessThan(140);
+    expect(Math.abs(box.max.x + box.min.x)).toBeLessThan(1);
+    expect(-box.min.z).toBeGreaterThan(box.max.z);
+  });
+  it('is one hull and one mesh of fittings, light on phones', () => {
+    const cost = (q: 'low' | 'high'): number => {
+      active.q = QUALITY[q];
+      return parts(buildShip()).reduce((t, g) => t + g.index!.count / 3, 0);
+    };
+    expect(cost('low')).toBeLessThan(22000);
+    expect(cost('high')).toBeLessThan(48000);
+  });
+  it('shows the outside of every plate, wing and fin', () => {
+    const [g] = parts(buildShip()), p = g.attributes.position as THREE.BufferAttribute, n = g.attributes.normal as THREE.BufferAttribute, t = new THREE.Triangle(), face = new THREE.Vector3(), v = new THREE.Vector3();
+    let wrong = 0;
+    for (let i = 0; i < g.index!.count; i += 3) {
+      const [a, b, c] = [0, 1, 2].map((k) => g.index!.getX(i + k));
+      t.setFromAttributeAndIndices(p, a, b, c);
+      if (t.getArea() > 1e-5 && t.getNormal(face).dot(v.fromBufferAttribute(n, a)) < 0) wrong++;
+    }
+    expect(wrong).toBe(0);
+    // The starboard wing has a top that looks up and an underside that looks down.
+    const wing = Array.from({ length: p.count }, (_, i) => i).filter((i) => p.getX(i) > 17.4 && p.getX(i) < 19 && p.getZ(i) > 26 && p.getZ(i) < 40);
+    for (const i of wing) expect(Math.sign(n.getY(i)) * (p.getY(i) + 0.05)).toBeGreaterThan(-0.35);
+    for (const side of [1, -1]) expect(wing.some((i) => n.getY(i) * side > 0.8 && p.getY(i) * side > 0.5)).toBe(true);
+  });
+  it('curves pass through their cross-sections, and point outward', () => {
+    const l = new Loft([{ z: 0, w: 2, top: 1, bot: 1 }, { z: 5, w: 3, top: 2, bot: 1 }, { z: 9, w: 3, top: 2, bot: 1.5 }]);
+    expect(l.at(5, Math.PI / 2).y).toBeCloseTo(2, 1);
+    expect(l.at(5, 0).x).toBeCloseTo(3, 0);
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2, q = l.at(4, a), n = l.normal(4, a);
+      expect(n.x * q.x + n.y * q.y).toBeGreaterThan(0);
+      expect(l.at(4, a, 0.5).distanceTo(q)).toBeCloseTo(0.5, 5);
+      expect(l.at(8, a).length()).toBeLessThan(9.2);
+    }
   });
   it('leaves its map trail from the two main engine bells', () => {
-    const p = (ship.getObjectByName('engines') as THREE.Mesh).geometry.attributes.position, v = new THREE.Vector3();
+    const ship = buildShip(), p = (ship.getObjectByName('engines') as THREE.Mesh).geometry.attributes.position, v = new THREE.Vector3();
     for (const n of TRAIL.nozzles) {
       let near = Infinity;
       for (let i = 0; i < p.count; i++) near = Math.min(near, v.fromBufferAttribute(p, i).distanceTo(new THREE.Vector3(...n)));
       expect(near).toBeLessThan(6);
-    }
-  });
-  it('hull faces point outward', () => {
-    const ribs: Rib[] = [{ z: 0, w: 2, top: 1, bot: 1 }, { z: 5, w: 3, top: 2, bot: 1 }];
-    for (let s = 0; s < 8; s++) {
-      const { p, n } = onHull(ribs, 0, s, 0.5, 0.5);
-      expect(n.dot(new THREE.Vector3(p.x, p.y, 0))).toBeGreaterThan(0);
     }
   });
 });

@@ -32,8 +32,9 @@ export function extendMaterial<T extends THREE.Material>(m: T, key: string, fn: 
  * box: instanced or scaled unit boxes, measured in metres along each side, with worn edges and grime at the base.
  * world: anything fixed in the level that is not a box (rocks, terrain-like shapes).
  * local: anything that moves; texture sticks to the model.
+ * uv: the mesh says for itself where the texture goes, in metres.
  */
-export type SurfSpace = 'box' | 'world' | 'local';
+export type SurfSpace = 'box' | 'world' | 'local' | 'uv';
 
 export interface SurfOpts {
   color?: number;
@@ -88,6 +89,9 @@ vSurfA = aSurf;
   #endif
   vSurfP = (modelMatrix * surfW).xyz;
   vSurfN = inverseTransformDirection(transformedNormal, viewMatrix);
+#elif defined( SURF_UV )
+  vSurfP = vec3(uv, 0.0);
+  vSurfN = vec3(0.0, 0.0, 1.0);
 #else
   vSurfP = position;
   vSurfN = normal;
@@ -132,6 +136,10 @@ void surfEval() {
   vec3 m = step(w.yzx, w) * step(w.zxy, w);
   vec4 t = m.x > 0.5 ? surfRead(p.zy, layer) : m.y > 0.5 ? surfRead(p.xz, layer) : surfRead(p.xy, layer);
   surfGrad = m.x > 0.5 ? vec3(0.0, t.y, t.x) : m.y > 0.5 ? vec3(t.x, 0.0, t.y) : vec3(t.xy, 0.0);
+  surfT = vec4(t.zw, 0.0, 0.0);
+  #elif defined( SURF_UV )
+  vec4 t = surfRead(p.xy, layer);
+  surfGrad = vec3(t.xy, 0.0);
   surfT = vec4(t.zw, 0.0, 0.0);
   #else
   w = pow(w, vec3(6.0)); w /= w.x + w.y + w.z;

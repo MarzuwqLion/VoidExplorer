@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M53 The Sojourner
+Next up: M54 Faces that hold up close
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -279,9 +279,16 @@ Next up: M53 The Sojourner
   - [x] drifts follow the ground (unit) and melt into it stone by stone, like the rest of the snow
   - [x] drift triangles: phones 16,120 (was 48,258), desktop 43,836
   - [x] full suite green: 306 unit, 36 browser (1 skipped), preview; screenshots reviewed
-- [ ] M53 The Sojourner
-  - [ ] the ship has curved hulls: armour shells with bevelled edges over a dark frame, instead of flat tiles with black gaps
-  - [ ] fine panel seams, hatches and wear that hold up on the title screen
-  - [ ] engines, wings, bridge and dish are modelled; the name is readable
-  - [ ] title, map and end screen reviewed; no more triangles on phones than before
-  - [ ] full suite green; screenshots reviewed
+- [x] M53 The Sojourner
+  - [x] the ship has curved hulls: armour shells with bevelled edges over a dark frame, instead of flat tiles with black gaps
+  - [x] fine panel seams, hatches and wear that hold up on the title screen (a generated hull texture laid out in true metres)
+  - [x] engines with intakes, coils and ribbed bells, wings, bridge and dish are modelled; the name is painted in the game's own letters
+  - [x] every plate, wing and fin faces outward (unit)
+  - [x] title, map and end screen reviewed, title and ending reframed; triangles on phones 24,854 (was 25,414), desktop 45,414 (was 32,260)
+  - [x] full suite green: 308 unit, 36 browser (1 skipped), preview; screenshots reviewed
+- [ ] M54 Faces that hold up close
+  - [ ] lids, lips, nostrils and ears are part of the skin, not pieces stuck on it; the dark notch over the lips is gone
+  - [ ] eyes look calm: set deeper under the brow, whites shaded by the lid, lashes; blinking and speech still close and open cleanly (unit)
+  - [ ] eyebrows are drawn hair by hair; hairlines end in points, not a comb
+  - [ ] the nine people differ in eyes, lips and age
+  - [ ] triangles per person measured on phones and desktop; full suite green; screenshots reviewed
