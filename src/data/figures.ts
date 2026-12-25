@@ -53,3 +53,9 @@ export const STOW: Record<'pistol' | 'smg' | 'rifle', { at: V3; rot: V3 }> = {
 /** Creature and machine rigs: far-mesh cell multiplier, the glow level that marks weak spots, leg folding per unit of lift
  * (rad), and the Alpha's size and the size of her scales relative to a stalker. */
 export const BEAST = { farCell: 2.4, weakGlow: 10, liftSplay: 0.45, liftKnee: 0.35, alphaScale: 2.85, alphaHide: 2.2 } as const;
+
+/**
+ * Soft shade baked into creases of sculpted figures: how far out to look for something in the way (m), how much each
+ * distance counts, how much nearness to ignore (so plain curves stay clean), and the colour a full crease goes to on skin and on the rest.
+ */
+export const CREASE = { reach: [0.007, 0.018, 0.042], weight: [0.3, 0.4, 0.5], ignore: 0.12, skin: [0.5, 0.27, 0.22], other: [0.32, 0.32, 0.36] };

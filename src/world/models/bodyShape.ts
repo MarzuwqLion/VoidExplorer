@@ -60,9 +60,11 @@ export function bodyField(make: Make, look: HumanoidLook, only?: 'trunk' | 'ArmL
   return { solids: s.solids };
 }
 
-/** A garment: the part of the body inside `region`, pushed out by `offset`. */
-export function wear(k: Kit, region: Sculptor, offset: number, cell: number, fin: Finish, o: { edge?: number; soft?: number } = {}): void {
-  k.b.sculpt({ solids: region.solids, over: { field: k.body, offset, edge: o.edge ?? 0.008 } }, k.cell * cell, fin, { soft: o.soft });
+/** A garment: the part of the body inside `region`, pushed out by `offset`. What lies inside `under` is left out. Returns its shape. */
+export function wear(k: Kit, region: Sculptor, offset: number, cell: number, fin: Finish, o: { edge?: number; soft?: number; under?: Field } = {}): Field {
+  const f: Field = { solids: region.solids, over: { field: k.body, offset, edge: o.edge ?? 0.008 } };
+  k.b.sculpt(f, k.cell * cell, fin, { soft: o.soft, under: o.under });
+  return f;
 }
 
 type Rays = (u: number, v: number) => { o: Vec3; d: Vec3 };

@@ -166,8 +166,9 @@ diffuseColor.rgb *= 1.0 - uWear.w * (1.0 - smoothstep(0.0, uWear.z * (0.6 + surf
 const SKIN_FRAG = `
 if (abs(vSurfA.x - ${SURF.skin}.0) < 0.5 && vSurfA.y > 0.3) {
   float sssE = 1.0 - saturate(dot(normal, normalize(vViewPosition)));
-  reflectedLight.indirectDiffuse *= mix(vec3(${SKIN.shade.join(', ')}), vec3(${SKIN.edge.join(', ')}), sssE * sssE);
-  reflectedLight.directDiffuse *= vec3(${SKIN.lit.join(', ')});
+  float sssK = mix(${SKIN.least.toFixed(2)}, 1.0, smoothstep(${SKIN.pale[0].toFixed(2)}, ${SKIN.pale[1].toFixed(2)}, diffuseColor.r));
+  reflectedLight.indirectDiffuse *= mix(vec3(1.0), mix(vec3(${SKIN.shade.join(', ')}), vec3(${SKIN.edge.join(', ')}), sssE * sssE), sssK);
+  reflectedLight.directDiffuse *= mix(vec3(1.0), vec3(${SKIN.lit.join(', ')}), sssK);
 }`;
 const wear = { value: new THREE.Vector4(WEAR.edge, WEAR.strength, WEAR.grimeHeight, WEAR.grime) };
 const table = (Object.keys(SURF) as SurfId[]).map((id) => {

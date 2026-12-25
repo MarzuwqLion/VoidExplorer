@@ -127,3 +127,5 @@ Format: what — why — how to reverse.
 - M48 Enemies have a warm outline (FOE_LIGHT in src/data/skies.ts) so they read against dark or busy ground. It is an aid as much as a look, and is weakest up close. — Reverse: set strength to 0.
 - M49 Cliff cracks and water stains are drawn by the ground shader only; the shape of the ground, collision and paths are unchanged. — Reverse: remove `joints` and the stain reads from src/world/terrainMaterial.ts.
 - M49 The sky is one screen-sized triangle at a fixed depth instead of a box round the camera, whose cut faces could land in front of the ground. — Reverse: cubeDome in src/world/sky.ts.
+- M50 Crease shade is measured from the sculpt while the mesh is made and multiplied into the vertex colours, so it costs nothing to draw and works on phones, which have no ambient occlusion pass. — Reverse: set the CREASE weights in src/data/figures.ts to 0.
+- M50 Park and Varga have slightly deeper skin colours than before, because the old ones lost all form in Amara's sun. — Reverse: skin in src/data/characters.ts.

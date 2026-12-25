@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { Sculptor, boneWeights, evaluate, type Field } from '../../src/world/sculpt/sdf';
-import { sculptMesh, type SculptMesh } from '../../src/world/sculpt/mesher';
+import { enclosed, sculptMesh, type SculptMesh } from '../../src/world/sculpt/mesher';
 
 const rig = (): Sculptor => new Sculptor([new THREE.Matrix4(), new THREE.Matrix4().makeTranslation(0, 0.5, 0)], new Map([['a', 0], ['b', 1]]), 0.05);
 
@@ -70,5 +70,19 @@ describe('sculpting', () => {
     expect(at(0.9).get(1)).toBeCloseTo(1, 2);
     const mid = at(0.5);
     expect(Math.min(mid.get(0)!, mid.get(1)!)).toBeGreaterThan(0.3);
+  });
+});
+
+describe('crease shading', () => {
+  it('leaves open curves clean, darkens where two solids meet, and reaches the mesh', () => {
+    const s = new Sculptor([new THREE.Matrix4()], new Map([['b', 0]]), 0.006);
+    s.ell('b', [-0.06, 0, 0], [0.08, 0.08, 0.08]).ell('b', [0.06, 0, 0], [0.08, 0.08, 0.08]);
+    const f = { solids: s.solids };
+    expect(enclosed(f, 0.14, 0, 0, [1, 0, 0])).toBeLessThan(0.02);
+    expect(enclosed(f, 0, 0.055, 0, [0, 1, 0])).toBeGreaterThan(0.12);
+    const m = sculptMesh(f, 0.01);
+    expect(m.shut.length).toBe(m.pos.length / 3);
+    expect(Math.max(...m.shut)).toBeGreaterThan(0.12);
+    expect(Math.min(...m.shut)).toBe(0);
   });
 });

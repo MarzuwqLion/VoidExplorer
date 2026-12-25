@@ -98,7 +98,7 @@ export function sculptHead(b: FigureBuilder, make: Make, look: HumanoidLook, cel
 }
 
 function mouth(b: FigureBuilder, make: Make, look: HumanoidLook, cell: number): void {
-  const soft = look.face?.soft ?? 0, full = 1 + soft * 0.3, lip: Finish = { color: mix(shade(look.skin, 0.84), 0x8e4a40, 0.2 + soft * 0.1), surf: 'skin', rough: 0.5 };
+  const soft = look.face?.soft ?? 0, full = 1 + soft * 0.3, lip: Finish = { color: mix(shade(look.skin, 0.8), 0x8e3f38, 0.14 + 0.24 * new THREE.Color(look.skin).r ** 0.5 + soft * 0.08), surf: 'skin', rough: 0.5 };
   const up = make(0.004), low = make(0.004);
   up.ell('head', [0, 0.0535, -0.095], [0.0075, 0.0036, 0.0048]);
   for (const m of SIDES) {

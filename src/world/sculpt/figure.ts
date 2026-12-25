@@ -1,9 +1,10 @@
 import { addShadowIndex } from './shadowMesh';
 import * as THREE from 'three';
 import type { Finish } from '../meshBuilder';
+import { CREASE } from '../../data/figures';
 import { SURF, SURFACES } from '../../data/surfaces';
-import { boneWeights, nearby, type Field, type Vec3 } from './sdf';
-import { sculptMesh } from './mesher';
+import { boneWeights, evaluate, nearby, type Field, type Vec3 } from './sdf';
+import { sculptMesh, type SculptMesh } from './mesher';
 import { patch, sheet, type PatchShape, type Piece } from './patch';
 export type { Finish };
 
@@ -11,6 +12,28 @@ export type { Finish };
 export type FaceWeights = [lid: number, brow: number, jaw: number];
 
 const white = new THREE.Color(1, 1, 1);
+
+/** How deep a triangle must lie inside something else to be dropped (m). */
+const BURIED = 0.0015;
+/** A mesh without the triangles that lie wholly inside a field, nor the vertices only they used. */
+function exposed(m: SculptMesh, under: Field): SculptMesh {
+  const n = m.pos.length / 3, deep = new Uint8Array(n), to = new Int32Array(n).fill(-1), pos: number[] = [], nor: number[] = [], shut: number[] = [], idx: number[] = [];
+  for (let i = 0; i < n; i++) deep[i] = evaluate(under, m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2]) < -BURIED ? 1 : 0;
+  for (let t = 0; t < m.idx.length; t += 3) {
+    if (deep[m.idx[t]] && deep[m.idx[t + 1]] && deep[m.idx[t + 2]]) continue;
+    for (let e = 0; e < 3; e++) {
+      const i = m.idx[t + e];
+      if (to[i] < 0) {
+        to[i] = shut.length;
+        pos.push(m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2]);
+        nor.push(m.nor[i * 3], m.nor[i * 3 + 1], m.nor[i * 3 + 2]);
+        shut.push(m.shut[i]);
+      }
+      idx.push(to[i]);
+    }
+  }
+  return { pos: Float32Array.from(pos), nor: Float32Array.from(nor), shut: Float32Array.from(shut), idx: Uint32Array.from(idx) };
+}
 
 /** Collects sculpted layers and hard parts into one skinned mesh with one material. */
 export class FigureBuilder {
@@ -41,20 +64,24 @@ export class FigureBuilder {
   /**
    * Add a sculpted layer. rigid pins every vertex to one bone (armour); otherwise weights come from the solids nearby.
    * paint can tint a vertex and return its glow (below 0: hair thinning out, see figureMaterial), and face can hand it to the
-   * face controls; both get the point in the frame of `frame`, and paint also where it is in the figure.
+   * face controls; both get the point in the frame of `frame`, and paint also where it is in the figure. Triangles buried
+   * inside `under` are left out.
    */
-  sculpt(f: Field, cell: number, fin: Finish, o: { rigid?: string; soft?: number; frame?: string; paint?: (p: THREE.Vector3, n: THREE.Vector3, c: THREE.Color, at: THREE.Vector3) => number | void; face?: (p: THREE.Vector3) => FaceWeights } = {}): this {
-    const m = sculptMesh(f, cell);
+  sculpt(f: Field, cell: number, fin: Finish, o: { rigid?: string; soft?: number; frame?: string; under?: Field; paint?: (p: THREE.Vector3, n: THREE.Vector3, c: THREE.Color, at: THREE.Vector3) => number | void; face?: (p: THREE.Vector3) => FaceWeights } = {}): this {
+    const m = o.under ? exposed(sculptMesh(f, cell), o.under) : sculptMesh(f, cell);
     const base = this.pos.length / 3;
     const p = new THREE.Vector3(), n = new THREE.Vector3(), q = new THREE.Vector3(), c = new THREE.Color();
     const inv = o.frame ? this.bones[this.names.get(o.frame)!].clone().invert() : null;
     const rigid = o.rigid === undefined ? -1 : this.names.get(o.rigid)!;
+    const deep = fin.surf === 'skin' ? CREASE.skin : CREASE.other;
     for (let i = 0; i < m.pos.length; i += 3) {
       p.fromArray(m.pos, i);
       n.fromArray(m.nor, i);
       c.set(fin.color);
       if (inv) q.copy(p).applyMatrix4(inv);
       const glow = o.paint?.(inv ? q : p, n, c, p);
+      const shut = m.shut[i / 3];
+      c.setRGB(c.r * (1 + (deep[0] - 1) * shut), c.g * (1 + (deep[1] - 1) * shut), c.b * (1 + (deep[2] - 1) * shut));
       const [bi, bw] = rigid >= 0 ? [[rigid, 0, 0, 0], [1, 0, 0, 0]] : boneWeights(f, p.x, p.y, p.z, o.soft ?? 0.022);
       this.push(p, n, c, typeof glow === 'number' ? { ...fin, glow } : fin, bi, bw, o.face?.(inv ? q : p));
     }

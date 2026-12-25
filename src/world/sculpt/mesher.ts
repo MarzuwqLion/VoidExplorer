@@ -1,3 +1,4 @@
+import { CREASE } from '../../data/figures';
 import { evaluate, gradient, nearby, type Field } from './sdf';
 
 /** Triangles of a sculpted surface in bind space. */
@@ -5,6 +6,8 @@ export interface SculptMesh {
   pos: Float32Array;
   nor: Float32Array;
   idx: Uint32Array;
+  /** How enclosed each vertex is, 0 (open) to 1 (deep in a crease). */
+  shut: Float32Array;
 }
 
 const BLOCK = 6;
@@ -22,6 +25,13 @@ function bounds(f: Field): [number, number, number, number, number, number] {
     b[5] = Math.max(b[5], s.cz + s.reach);
   }
   return b;
+}
+
+/** How much of the surface itself stands close in front of a point, 0 to 1. n is the outward direction. */
+export function enclosed(f: Field, x: number, y: number, z: number, n: ArrayLike<number>): number {
+  let sum = 0;
+  CREASE.reach.forEach((h, i) => (sum += CREASE.weight[i] * Math.max(0, 1 - CREASE.ignore - evaluate(f, x + n[0] * h, y + n[1] * h, z + n[2] * h) / h)));
+  return Math.min(1, sum);
 }
 
 /**
@@ -55,9 +65,10 @@ export function sculptMesh(f: Field, cell: number): SculptMesh {
           for (let j = bj; j < Math.min(ny, bj + BLOCK); j++) for (let i = bi; i < Math.min(nx, bi + BLOCK); i++) grid[at(i, j, k)] = evaluate(near, ox + i * cell, oy + j * cell, oz + k * cell);
       }
   const vert = new Int32Array(nx * ny * nz).fill(-1);
-  const pos: number[] = [], nor: number[] = [], idx: number[] = [];
+  const pos: number[] = [], nor: number[] = [], idx: number[] = [], shut: number[] = [];
   const n = new Float64Array(3), c = new Float64Array(8);
-  for (const bl of blocks)
+  for (const bl of blocks) {
+    let wide: Field | null = null;
     for (let k = bl.k; k < Math.min(nz - 1, bl.k + BLOCK); k++)
       for (let j = bl.j; j < Math.min(ny - 1, bl.j + BLOCK); j++)
         for (let i = bl.i; i < Math.min(nx - 1, bl.i + BLOCK); i++) {
@@ -90,7 +101,10 @@ export function sculptMesh(f: Field, cell: number): SculptMesh {
           vert[at(i, j, k)] = pos.length / 3;
           pos.push(x, y, z);
           nor.push(n[0], n[1], n[2]);
+          wide ??= nearby(f, ox + bl.i * cell + half, oy + bl.j * cell + half, oz + bl.k * cell + half, ball + CREASE.reach[CREASE.reach.length - 1]);
+          shut.push(enclosed(wide, x, y, z, n));
         }
+  }
   // One quad per grid edge that changes sign, wound to face outward.
   const quad = (a: number, b2: number, c2: number, d: number, flip: boolean): void => {
     if (a < 0 || b2 < 0 || c2 < 0 || d < 0) return;
@@ -106,7 +120,7 @@ export function sculptMesh(f: Field, cell: number): SculptMesh {
           if (s !== grid[at(i, j + 1, k)] < 0) quad(vert[at(i - 1, j, k - 1)], vert[at(i - 1, j, k)], vert[at(i, j, k)], vert[at(i, j, k - 1)], !s);
           if (s !== grid[at(i, j, k + 1)] < 0) quad(vert[at(i - 1, j - 1, k)], vert[at(i, j - 1, k)], vert[at(i, j, k)], vert[at(i - 1, j, k)], !s);
         }
-  return { pos: Float32Array.from(pos), nor: Float32Array.from(nor), idx: Uint32Array.from(idx) };
+  return { pos: Float32Array.from(pos), nor: Float32Array.from(nor), idx: Uint32Array.from(idx), shut: Float32Array.from(shut) };
 }
 
 function fill(grid: Float32Array, at: (i: number, j: number, k: number) => number, bi: number, bj: number, bk: number, nx: number, ny: number, nz: number): void {

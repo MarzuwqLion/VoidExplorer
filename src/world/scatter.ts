@@ -38,11 +38,11 @@ function iceMaterial(): THREE.Material {
   return m;
 }
 
-/** Bent plate, broken pipe and a bit of beam. */
+/** Bent plate, a length of pipe with its flange, and a bit of beam. */
 function scrapGeometry(kind: number): THREE.BufferGeometry {
   const k = new Kit(), rust = { color: 0x7a4a30, surf: 'metal' as const, rough: 0.8 }, grey = { color: 0x5a6066, surf: 'panel' as const };
   if (kind === 0) k.box(grey, 0, 0.03, 0, 0.7, 0.03, 0.44, 0.01).box(grey, 0.42, 0.09, 0, 0.22, 0.03, 0.44, 0.01, [0, 0, 0.6]);
-  else if (kind === 1) k.pipe(rust, [[-0.4, 0.05, 0], [0.12, 0.05, 0.03], [0.36, 0.14, 0.12]], 0.05);
+  else if (kind === 1) k.pipe(rust, [[-0.44, 0.045, 0], [0.4, 0.045, 0.02]], 0.05).pipe(grey, [[0.37, 0.045, 0.02], [0.42, 0.045, 0.021]], 0.092).pipe(grey, [[-0.12, 0.045, 0.008], [-0.04, 0.045, 0.01]], 0.062);
   else k.box(rust, 0, 0.09, 0, 0.8, 0.02, 0.16, 0.005).box(rust, 0, 0.01, 0, 0.8, 0.02, 0.16, 0.005).box(rust, 0, 0.05, 0, 0.8, 0.08, 0.02, 0.005);
   return k.build();
 }

@@ -64,8 +64,9 @@ export const GRAIN = { fade: [7, 20], soften: 3.5 };
  * and the distance (m) over which slopes switch from the face to its smooth normal. */
 export const SETTLED = { face: [0.6, 0.76], smooth: [80, 130], fray: 0.4, ice: 0.3, from: 0.62, to: 0.8, rag: 0.5, patch: 0.5, beds: 0.5, dust: 0.8, run: 21 };
 
-/** Skin tint for light in shade, at grazing angles and in direct light. */
-export const SKIN = { shade: ['1.5', '1.08', '0.86'], edge: ['2.1', '1.05', '0.75'], lit: ['1.08', '0.99', '0.94'] };
+/** Skin tint for light in shade, at grazing angles and in direct light. Dark skin lets less light through, so it takes only
+ * `least` of the tint; `pale` is the range of the skin's own red over which that grows to all of it. */
+export const SKIN = { shade: ['1.36', '1.06', '0.92'], edge: ['1.85', '1.05', '0.82'], lit: ['1.05', '0.99', '0.96'], least: 0.3, pale: [0.06, 0.4] as [number, number] };
 
 /**
  * Upright cracks that split the beds of a wall into blocks: narrowest and widest block (m), how many beds share a crack,

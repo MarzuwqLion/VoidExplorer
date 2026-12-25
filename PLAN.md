@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M50 Faces and uniforms
+Next up: M51 Body language
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -259,9 +259,15 @@ Next up: M50 Faces and uniforms
   - [x] fixed: at some camera angles close to the ground the sky was painted over the ground (unit)
   - [x] cost level: phone Amara 509k triangles in 162 calls and 230k in 78, as before; draw calls Amara 164, Korr 173
   - [x] full suite green: 292 unit, 36 browser (1 skipped), preview; screenshots reviewed
-- [ ] M50 Faces and uniforms
-  - [ ] eye sockets, noses, jaws, collars and folds carry soft shade baked from the sculpt, on people and creatures
-  - [ ] pale skin keeps its form in full sun and dark skin its own colour in shade
-  - [ ] the jacket's shoulder panel has clean edges up close
-  - [ ] build time and triangles stay near where they were
+- [x] M50 Faces and uniforms
+  - [x] eye sockets, noses, jaws, collars and folds carry soft shade baked from the sculpt, on people and creatures (unit)
+  - [x] pale skin keeps its form in full sun and dark skin its own colour in shade; lips follow the skin
+  - [x] the jacket's shoulder panel is one sculpted piece with clean edges up close; triangles buried inside other clothes are dropped
+  - [x] cost: 48.6k triangles per figure on average (48.2k before), every figure within its limit; 13 looks build in 3.9 s against 3.3 s here
+  - [x] scrap pipe on Korr no longer looks like a stray boot
+  - [x] full suite green: 293 unit, 36 browser (1 skipped), preview; draw calls Amara 163, Korr 176; screenshots reviewed
+- [ ] M51 Body language
+  - [ ] each crew member and settler has a stance of their own, with hands resting where they belong
+  - [ ] a hand comes free to gesture while they speak, without passing through the other arm
+  - [ ] lantern plants and harvest plants have form: ribs, a lit heart, arching leaves
   - [ ] full suite green; screenshots reviewed
