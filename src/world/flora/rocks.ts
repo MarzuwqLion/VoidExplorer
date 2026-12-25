@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ROCK, ROCK_TOP } from '../../data/flora';
-import { SURF, SURFACES } from '../../data/surfaces';
+import { GRAIN, SURF, SURFACES } from '../../data/surfaces';
 import { Rng, hash2, valueNoise } from '../../core/rng';
 import { extendMaterial, surface } from '../surfaces';
 
 /** Smooth 3D-ish noise from three slices. */
-const noise3 = (x: number, y: number, z: number, s: number): number => (valueNoise(x, y, s) + valueNoise(y + 7.3, z, s + 1) + valueNoise(z + 3.1, x, s + 2)) / 3 - 0.5;
+export const noise3 = (x: number, y: number, z: number, s: number): number => (valueNoise(x, y, s) + valueNoise(y + 7.3, z, s + 1) + valueNoise(z + 3.1, x, s + 2)) / 3 - 0.5;
 
 /** What settles on rocks: moss, or a cover of snow. */
 export interface RockTop {
@@ -14,9 +14,27 @@ export interface RockTop {
   cover?: boolean;
 }
 
+/** Up close the big rock texture has nothing left to show, so a finer, chipped one is laid over it, as on the cliffs. */
+function chipped(m: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
+  const T = SURFACES.stone;
+  return extendMaterial(m, 'chipped', (s) => {
+    s.fragmentShader = s.fragmentShader.replace('float surfTone = 1.0 + surfT.x * 2.0;', `{
+  float grain = 1.0 - smoothstep(${GRAIN.fade[0].toFixed(1)}, ${GRAIN.fade[1].toFixed(1)}, length(vViewPosition));
+  if (grain > 0.01) {
+    vec3 q = vSurfP / ${T.size.toFixed(2)}, w = pow(abs(normalize(vSurfN)), vec3(6.0)); w /= w.x + w.y + w.z;
+    vec4 a = surfRead(q.zy, ${SURF.stone.toFixed(1)}), b = surfRead(q.xz, ${SURF.stone.toFixed(1)}), c = surfRead(q.xy, ${SURF.stone.toFixed(1)});
+    vec3 chip = (vec3(0.0, a.y, a.x) * w.x + vec3(b.x, 0.0, b.y) * w.y + vec3(c.xy, 0.0) * w.z) * ${(T.bump / T.size).toFixed(4)};
+    surfGrad += chip / (1.0 + length(chip) * ${GRAIN.soften.toFixed(1)}) * grain;
+    surfT.x += (a.z * w.x + b.z * w.y + c.z * w.z) * ${T.tone.toFixed(2)} * grain;
+  }
+}
+float surfTone = 1.0 + surfT.x * 2.0;`);
+  });
+}
+
 /** Rock with moss or snow lying wherever a face looks up, broken up by the grain of the stone. */
 export function rockMaterial(color: number, top: RockTop | null): THREE.MeshStandardMaterial {
-  const m = surface('rock', { color, space: 'world', vertexColors: true });
+  const m = chipped(surface('rock', { color, space: 'world', vertexColors: true }));
   if (!top) return m;
   const S = SURFACES[top.cover ? 'snow' : 'soil'], T = top.cover ? ROCK_TOP.snow : ROCK_TOP.moss, lay = { value: new THREE.Color(top.color) };
   return extendMaterial(m, top.cover ? 'snowed' : 'mossed', (s) => {

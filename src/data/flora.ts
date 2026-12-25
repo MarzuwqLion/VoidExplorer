@@ -23,12 +23,19 @@ export const TREE = {
   foot: 1.17, buried: 0.5, sure: 0.3, reach: 4.5,
 };
 
-/** Boulders: cutting planes, how sharp their edges are, surface noise, layers and their depth, share hidden below ground (boulders, pillars), how far (m) one may stretch down a slope, subdivision per mesh, moss colour, and how level a face must be to hold moss or snow. */
-export const ROCK = { variants: 6, planes: 15, blend: 0.014, noise: 0.045, beds: 5.5, bedDepth: 0.028, buried: 0.34, pillarBuried: 0.52, reach: 1.4, detail: [13, 6, 2], lowDetail: [7, 3, 2], moss: 0x4c6b34 };
+/** Boulders: cutting planes, how sharp their edges are, surface noise, layers and their depth, share hidden below ground (boulders, pillars), how far (m) one may stretch down a slope, moss colour, and how level a face must be to hold moss or snow. */
+export const ROCK = { variants: 6, planes: 15, blend: 0.014, noise: 0.045, beds: 5.5, bedDepth: 0.028, buried: 0.34, pillarBuried: 0.52, reach: 1.4, moss: 0x4c6b34 };
+/** Broken stone: width of worn edges, how far they stand out (0 flat, 1 sharp), brightness of an edge, change of tone from
+ * face to face, shade at the foot, slope of the sides, how far out they stand, slope of the top, corners knocked off per block and how
+ * deep the bites are, beds in a layered one and the share of the slope their sides keep, and width and shade of a crack. Then the longest edge (units) of the two finer meshes, and
+ * how the stone is roughened: size and strength of the large and the small noise. */
+export const BOULDER = { wear: 0.026, round: 0.42, edge: 1.34, tone: 0.13, foot: 0.52, slope: [-0.1, 0.42] as [number, number], reach: [0.8, 1] as [number, number], top: 0.26, chips: 8, bite: [0.7, 0.93] as [number, number], beds: [3, 5] as [number, number], bedLean: 0.12, crack: 0.026, crackShade: 0.74,
+  span: [0.21, 0.4], rough: [{ scale: 2.1, push: 0.2 }, { scale: 6.5, push: 0.06 }] };
+
 /** Moss and snow on rocks: how level a face must be, how much the stone's grain, the cover's own texture and large patches
  * break its edge, its tone contrast, and how fully it hides the rock. */
 export const ROCK_TOP = {
-  moss: { from: 0.7, to: 1.0, grain: 0.7, fray: 0.7, patch: 0.9, tone: 1.4, hides: 0.75 },
+  moss: { from: 0.62, to: 0.94, grain: 0.7, fray: 0.7, patch: 0.9, tone: 1.4, hides: 0.75 },
   snow: { from: 0.5, to: 0.62, grain: 0.35, fray: 0.45, patch: 0.5, tone: 0.32, hides: 1 },
 };
 

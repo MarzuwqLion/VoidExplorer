@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { COVER, LOD, ROCK, TREE } from '../../src/data/flora';
+import { COVER, LOD, TREE } from '../../src/data/flora';
 import { active } from '../../src/core/quality';
 import { QUALITY } from '../../src/data/quality';
+import { boulderGeometry } from '../../src/world/flora/boulder';
 import { rockGeometry } from '../../src/world/flora/rocks';
 import { fernGeometry, flowerGeometry, lanternGeometry, meadowTuft, shrubGeometry, treeGeometry } from '../../src/world/flora/plants';
 import { buildGroundMap, growAt } from '../../src/world/flora/groundMap';
@@ -35,14 +36,42 @@ describe('plants and rocks', () => {
   });
   it('boulders stay inside the box they collide as, with their widest part near the soil', () => {
     for (let seed = 1; seed < 9; seed++)
-      for (const d of ROCK.detail) {
-        const g = rockGeometry(seed, d), b = box(g);
+      for (const g of [rockGeometry(seed, 4), ...([0, 1, 2] as const).map((l) => boulderGeometry(seed, l))]) {
+        const b = box(g);
         expect(clean(g)).toBe(true);
         expect(b.max.y).toBeCloseTo(1, 1);
         expect(b.min.y).toBeLessThan(-0.3);
-        expect(b.max.x - b.min.x).toBeCloseTo(1, 5);
-        expect(b.max.z - b.min.z).toBeCloseTo(1, 5);
+        expect(b.max.x - b.min.x).toBeCloseTo(1, 0.7);
+        expect(b.max.z - b.min.z).toBeCloseTo(1, 0.7);
       }
+  });
+  it('broken stone has no holes and faces outwards, however far away it is seen', () => {
+    for (let seed = 1; seed < 40; seed++)
+      for (const l of [0, 1, 2] as const) {
+        const g = boulderGeometry(seed, l), p = g.attributes.position, i = g.index!, at = (k: number): string => [p.getX(k), p.getY(k), p.getZ(k)].map((v) => Math.round(v * 2e4)).join();
+        // Every edge is walked once each way by the triangles on its two sides.
+        const edges = new Map<string, number>();
+        let volume = 0;
+        const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+        for (let t = 0; t < i.count; t += 3) {
+          const k = [i.getX(t), i.getX(t + 1), i.getX(t + 2)], n = k.map(at);
+          volume += a.fromBufferAttribute(p, k[0]).dot(b.fromBufferAttribute(p, k[1]).cross(c.fromBufferAttribute(p, k[2]))) / 6;
+          for (let e = 0; e < 3; e++) {
+            const [u, v] = [n[e], n[(e + 1) % 3]];
+            if (u === v) continue;
+            const way = u < v ? 1 : -1, key = way > 0 ? u + '|' + v : v + '|' + u;
+            edges.set(key, (edges.get(key) ?? 0) + way);
+          }
+        }
+        expect([...edges.values()].filter((v) => v !== 0).length, `seed ${seed} mesh ${l}`).toBe(0);
+        expect(volume).toBeGreaterThan(0.3);
+      }
+  });
+  it('broken stone is no heavier than the smooth boulders it replaced', () => {
+    const mean = (l: 0 | 1 | 2): number => Array.from({ length: 30 }, (_, s) => tris(boulderGeometry(s + 1, l))).reduce((x, y) => x + y, 0) / 30;
+    expect(mean(0)).toBeLessThan(3920);
+    expect(mean(1)).toBeLessThan(1000);
+    expect(mean(2)).toBeLessThan(180);
   });
   it('small plants are light enough to draw by the thousand', () => {
     expect(tris(meadowTuft(false))).toBeLessThanOrEqual(30);

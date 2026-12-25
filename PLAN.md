@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M42 Broken stone
+Next up: M43 The hall at work
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -212,8 +212,13 @@ Next up: M42 Broken stone
   - [x] containers carry serial numbers
   - [x] the sheet is freed on leaving the planet (it leaked one texture a visit at first; texture count now steady over four visits)
   - [x] full suite green: 260 unit, 36 browser (1 skipped), preview; screenshots reviewed
-- [ ] M42 Broken stone
-  - [ ] boulders have flat fracture faces, worn edges, cracks and slabs instead of smooth loaves
-  - [ ] they still fill the box players collide with (unit)
-  - [ ] no more triangles on phones than before
+- [x] M42 Broken stone
+  - [x] boulders have flat fracture faces, worn edges, cracks and stepped beds instead of smooth loaves, with a finer grain up close
+  - [x] they still fill the box players collide with, and have no holes at any distance (unit)
+  - [x] lighter than before: up to 8% fewer triangles at phone quality, same draw calls
+  - [x] full suite green: 262 unit, 36 browser (1 skipped), preview; screenshots reviewed
+- [ ] M43 The hall at work
+  - [ ] generator, tank, furnace and press rebuilt with doors, dials, guards, pipes, rivets and warning plates
+  - [ ] fans turn and the press strikes, with sparks and a thud that fades with distance (unit)
+  - [ ] props cost phones less than before where detail is too small to see
   - [ ] full suite green; screenshots reviewed
