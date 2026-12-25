@@ -46,5 +46,9 @@ export const LEVEL_GLOW = 2.6;
  * bumps fade with distance squared so far ground does not shimmer. */
 export const TERRAIN_BLEND = { contrast: 0.7, depth: 0.25, macro: 0.031, macroStrength: 1.1, bumpFade: 0.0006 };
 
+/** Rock layers on cliffs: bed thickness (m), how far beds wander (m) and over what distance (m), colour contrast, ledge depth,
+ * how much the rock texture breaks their edges (m), and the steepness where they appear. */
+export const STRATA = { bed: 1.9, warp: 1.6, warpSize: 26, rough: 0.55, tone: 0.3, ledge: 0.7, from: 0.28, to: 0.6 };
+
 /** Skin tint for light in shade, at grazing angles and in direct light. */
 export const SKIN = { shade: ['1.5', '1.08', '0.86'], edge: ['2.1', '1.05', '0.75'], lit: ['1.08', '0.99', '0.94'] };

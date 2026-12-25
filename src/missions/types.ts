@@ -4,6 +4,7 @@ import type { MissionPlanet } from '../data/names';
 import type { AmbientId } from '../core/synth';
 import type { SoundId } from '../data/sounds';
 import type { XZ } from '../data/layouts';
+import type { WaterDef } from '../world/water';
 
 export interface PlanetLevel {
   id: MissionPlanet;
@@ -16,6 +17,12 @@ export interface PlanetLevel {
   footstep: SoundId;
   /** True when a point is inside the mission area. */
   inside: (x: number, z: number) => boolean;
+  /** Open water. */
+  water?: WaterDef;
+  /** Colour that settles on top of rocks. */
+  rockTop?: number;
+  /** Places bushes must stay clear of. */
+  keepClear?: XZ[];
   /** Snow or dust particles. */
   weather?: 'snow' | 'pollen';
   /** Fixed work lights (interiors). */

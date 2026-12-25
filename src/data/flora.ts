@@ -2,33 +2,39 @@
 
 /** Distances (m) at which trees, rocks and plants switch to simpler meshes, per quality level. The last mesh runs to the horizon. */
 export const LOD = {
-  low: { tree: [16, 42], rock: [14], plant: [26], view: 150 },
-  medium: { tree: [30, 75], rock: [30], plant: [45], view: 220 },
-  high: { tree: [48, 120], rock: [60], plant: [70], view: 400 },
+  low: { tree: [9, 34], rock: [9, 30], plant: [26], view: 150 },
+  medium: { tree: [16, 52], rock: [16, 48], plant: [45], view: 220 },
+  high: { tree: [26, 80], rock: [26, 80], plant: [70], view: 400 },
 } as const;
 /** Re-sort plants after the camera moves this far (m) or turns past this cosine; padding (m) kept around the view. */
 export const LOD_STEP = { move: 1.2, turn: 0.997, pad: 5 };
 
 /** Coral-fan trees, modelled 10 m tall and scaled to fit. Leaves per mesh, leaf length per mesh, tube sides per mesh. */
 export const TREE = {
-  height: 10, leaves: [1150, 420, 130], leafLength: [0.44, 0.74, 1.35], sides: [9, 6, 4],
+  height: 10, leaves: [2100, 640, 150], leafLength: [0.34, 0.6, 1.25], sides: [9, 6, 4],
   trunk: { flare: 0.82, base: 0.5, top: 0.24, bend: 0.75, split: 0.6 },
   branches: [5, 7] as [number, number], pad: { r: [1.35, 2.15] as [number, number], flat: 0.42, crown: 2.3 },
   strands: 16, strandLength: [0.7, 2.1] as [number, number],
 };
 
-/** Boulders: cutting planes, how sharp their edges are, surface noise, subdivision per mesh, moss cover. */
-export const ROCK = { variants: 6, planes: 13, blend: 0.045, noise: 0.055, detail: [4, 2], moss: 0x5d8f52, mossFrom: 0.62 };
+/** Boulders: cutting planes, how sharp their edges are, surface noise, layers and their depth, share hidden below ground (boulders, pillars), how far (m) one may stretch down a slope, subdivision per mesh, moss cover. */
+export const ROCK = { variants: 6, planes: 15, blend: 0.014, noise: 0.045, beds: 5.5, bedDepth: 0.028, buried: 0.34, pillarBuried: 0.52, reach: 1.4, detail: [13, 6, 2], lowDetail: [7, 3, 2], moss: 0x5d8f52, mossFrom: 0.62 };
 
 /** Grass and flowers that follow the camera. Share of the quality level's grass count, size range (m), and how the wind bends it. */
 export const COVER = {
+  /** Steepest ground (1 minus the upward part of the normal) that still grows grass. */
+  slope: 0.3,
   amara: {
     grass: { share: 1, size: [0.34, 0.78] as [number, number], sway: 0.2, blades: 6, segments: 3, width: 0.052, clear: 0 },
     flowers: { share: 0.05, size: [0.3, 0.55] as [number, number], sway: 0.12, clear: 0.55, colors: [0xffb347, 0xff7f6a, 0xf6e7c1] },
-    ferns: { share: 0.022, size: [0.55, 1.05] as [number, number], sway: 0.07, clear: 0.4, color: 0x2f9a78 },
+    ferns: { share: 0.015, size: [0.55, 1.05] as [number, number], sway: 0.07, clear: 0.4, color: 0x2f9a78 },
   },
+  /** How far blades of one tuft spread from its middle (share of its height). */
+  spread: 0.62,
   tip: { warm: 0xe8d078, mix: 0.4, bright: 1.55 },
   root: 0.42,
+  /** Brightness of bare soil between the blades. */
+  under: 0.5,
   /** Player footprint radius (m) that presses grass aside. */
   press: 1.05,
   /** Fraction of the range where grass starts to shrink away. */
@@ -43,3 +49,11 @@ export const LEAF_LIGHT = { through: 0.55, toward: 1.1, power: 4 };
 export const WIND = { lean: 0.35, gust: 0.045, speed: 1.15, flutter: 0.35 };
 /** Brightness of glowing bulbs and pods. */
 export const BULB_GLOW = 3.4;
+
+/** River: colours, ripple sizes (m), ripple height and how fast it calms with distance, flow speed (m/s), and the depth at which the bed disappears (m). */
+export const WATER = { deep: 0x0d4a58, shallow: 0x4f9c92, foam: 0xe8f2ea, rough: 0.07, ripple: [5.5, 3.1], height: 0.11, calm: 0.0012, flow: 0.55, clear: 1.7 };
+
+/** Undergrowth placed around trees and boulders: bushes per tree, ring they stand in (m), height range (m), colours. */
+export const UNDERGROWTH = { perTree: 1.6, ring: [1.0, 2.8] as [number, number], height: [0.5, 0.95] as [number, number], colors: [0x2c8f74, 0x4f9a5a, 0xb06a5c], keep: 2.6 };
+/** Loose stones: height share, moss chance is part of the rock itself. */
+export const PEBBLE = { detail: 1, size: [0.05, 0.34] as [number, number] };

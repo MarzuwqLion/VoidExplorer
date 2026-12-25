@@ -5,10 +5,14 @@ import { Ambience } from '../world/ambience';
 import { buildScatter } from '../world/scatter';
 import { FieldScene } from './fieldScene';
 import { WalkWorld, type Interactable } from '../world/walkWorld';
-import { buildLevelView } from '../world/levelView';
+import { buildLevelView, type LevelView } from '../world/levelView';
+import { buildGroundMap, disposeGroundMap, type GroundMap } from '../world/flora/groundMap';
+import { Meadow } from '../world/flora/meadow';
+import { buildWater } from '../world/water';
+import { COVER } from '../data/flora';
 import { terrainArrays, buildTerrainMesh } from '../world/terrain';
 import { PlanetLight } from '../world/planetLight';
-import { buildShuttle } from '../world/models/ship';
+import { buildShuttle } from '../world/models/shuttle';
 import { NAMES, speakerName, type MissionPlanet, type ResourceId } from '../data/names';
 import { PLANET_BY_ID } from '../data/planets';
 import { BOUNDARY, HARVEST, SNOW_ROOF } from '../data/tuning';
@@ -22,7 +26,6 @@ import type { DGraph, Effect } from '../data/dialogue/types';
 import type { Enemy } from '../ai/enemy';
 import type { CompassMarker } from '../ui/hud';
 import { glow } from '../world/materials';
-import { optimizeModel } from '../world/models/optimize';
 
 /** A landable planet: terrain, mission, shuttle, combat, NPCs and resources. */
 export class PlanetScene extends FieldScene {
@@ -40,6 +43,8 @@ export class PlanetScene extends FieldScene {
   shuttle!: THREE.Group;
   private shuttleCollider: import('@dimforge/rapier3d-compat').Collider | null = null;
   private byId = new Map<string, THREE.Object3D>();
+  private view!: LevelView;
+  private meadow: Meadow | null = null;
   readonly nodes = new Map<string, { def: NodeDef; view: THREE.Group; y: number; done: boolean }>();
   private crates = new Map<string, { view: THREE.Group; unlocked: boolean }>();
   private beam = new ScanBeam();
@@ -70,12 +75,14 @@ export class PlanetScene extends FieldScene {
     });
     this.setupField(world);
     this.lastInside.copy(world.player.pos);
-    this.three.add(buildTerrainMesh(level.terrain, arrays));
-    const lv = buildLevelView(world.level.prims);
+    const terrain = buildTerrainMesh(level.terrain, arrays);
+    this.three.add(terrain);
+    const lv = (this.view = buildLevelView(world.level.prims, level.rockTop ?? null, level.terrain.height));
     this.byId = lv.byId;
     this.three.add(lv.group);
     this.light = new PlanetLight(g.renderer, this.planet, this.three, this.post);
     this.onExit(() => this.light.dispose());
+    if (level.water) this.grow(buildGroundMap(level.terrain, (terrain.children[0] as THREE.Mesh).geometry, world.level.prims, COVER.slope));
     this.camera.far = 1200;
     this.three.add(this.beam.mesh);
     // Work lights, mist, shafts, steam, motes and the flock; ground scatter and drifts.
@@ -94,7 +101,8 @@ export class PlanetScene extends FieldScene {
     }
     // Shuttle.
     this.shuttle = buildShuttle();
-    optimizeModel(this.shuttle);
+    // Engines are cold while it waits on the pad.
+    this.shuttle.getObjectByName('flame')!.visible = false;
     this.three.add(this.shuttle);
     this.moveShuttle(level.shuttle.x, level.shuttle.z, level.shuttle.yaw);
     world.interactables.push({
@@ -116,6 +124,13 @@ export class PlanetScene extends FieldScene {
     this.api.beats = () => this.mission.beats();
     this.api.jumpTo = (b) => this.mission.jumpTo(b);
     this.api.layoutMap = () => this.layoutMapUrl();
+  }
+
+  /** Meadow and river: both read the terrain as textures. */
+  private grow(map: GroundMap): void {
+    this.meadow = new Meadow(map, this.level.terrain.height, this.world.level.prims, this.level.keepClear ?? []);
+    this.three.add(this.meadow.group, buildWater(this.level.water!, map));
+    this.onExit(() => disposeGroundMap(map));
   }
 
   // ----- Host API used by missions -----
@@ -370,7 +385,9 @@ export class PlanetScene extends FieldScene {
     super.render(alpha, frameDt);
     const p = this.commander.root.position;
     this.light.follow(p);
-    for (const n of this.nodes.values()) if (!n.done) n.view.rotation.y += frameDt * 0.4;
+    this.camera.updateMatrixWorld();
+    this.view.update(this.camera);
+    this.meadow?.update(this.camera, p);
     if (this.lamp) this.lamp.position.set(p.x, p.y + 2.2, p.z).addScaledVector(this.world.cam.forward(), 1.5);
     if (this.beacon) (this.beacon.material as THREE.MeshBasicMaterial).opacity = 0.35 + Math.sin(this.t * 3) * 0.1;
     this.ambience.update(frameDt, p);

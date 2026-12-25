@@ -67,3 +67,8 @@ Format: what — why — how to reverse.
 - The five-round-trip leak test may take 12 minutes: it loads 36 scenes on a software renderer. Its checks are unchanged. — Reverse: test.setTimeout in tests/e2e/closing.spec.ts.
 - The gamepad test now presses down until the right choice is highlighted; three presses on a three-item menu wrap to the first. — Reverse: tests/e2e/polish.spec.ts.
 - M21's gate "distant enemies animate" is met for raiders only. Creatures are still the old models, frozen beyond 18 m, so that half moved to M25, where they are rebuilt. — Reverse: n/a.
+- M22 Amara: level boxes carry an optional `model` name, so buildings, crates and gates are detailed meshes drawn inside the unchanged collision box. — Reverse: drop the `model` fields in src/world/planets/amaraProps.ts and boxes return.
+- Grass, flowers and ferns are placed on the graphics card around the camera from a map of the ground, so their cost is fixed per quality level (src/data/quality.ts) instead of growing with the level. — Reverse: set `grass` to 0.
+- Land beyond Amara's playable square is a lake and stepped mesas instead of an extruded edge. Nobody can walk there. — Reverse: remove `outer` in src/world/planets/amara.ts.
+- Flat mist sheets cut hard lines across rocks, so mist is now soft camera-facing puffs. — Reverse: src/world/mist.ts.
+- The boulders beside the tunnel mouth stand on the grove floor rather than on the slope above it; this moves one boulder's collision slightly. — Reverse: their `y` in amaraProps.ts.

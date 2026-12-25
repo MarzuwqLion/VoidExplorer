@@ -1,13 +1,14 @@
 /** Per-planet atmosphere and set dressing. Positions are world metres on the layout tables; heights are floor levels. */
 
-export interface MistSheet { x: number; z: number; y: number; w: number; d: number; alpha: number }
+/** Patch of ground mist: centre, floor height, size and strength. */
+export interface MistPatch { x: number; z: number; y: number; w: number; d: number; alpha: number }
 export interface Shaft { x: number; y: number; z: number; length: number; r0: number; r1: number }
 export interface Vent { x: number; z: number; rate: number }
 export interface MotesDef { count: number; box: number; height: number; colors: number[]; size: [number, number]; alpha: number; rise: number; sway: number; additive: boolean }
 
 export interface AmbienceDef {
   motes?: MotesDef;
-  mist: MistSheet[];
+  mist: MistPatch[];
   mistColor: number;
   mistSpeed: number;
   /** Sun shafts follow the sky's sun direction; lamp shafts point straight down from each work light. */
@@ -24,15 +25,17 @@ export interface AmbienceDef {
   flicker?: { shimmer: number; faulty: number; stutter: number };
 }
 
+/** Mist puffs: ground covered by each (square metres), radius range (m), depth over which they fade into the ground (m), and the distance at which they thin out near the camera (m). */
+export const MIST = { area: 46, size: [4, 7.5] as [number, number], fade: 1.6, near: [3, 13] as [number, number] };
+
 export const AMBIENCE: Record<'amara' | 'korr', AmbienceDef> = {
   amara: {
     motes: { count: 320, box: 46, height: 9, colors: [0xffd890, 0xa8f0d8, 0xffc070], size: [0.05, 0.13], alpha: 0.8, rise: 0.12, sway: 0.45, additive: true },
     mist: [
-      { x: 70, z: 0, y: -5.3, w: 15, d: 62, alpha: 0.36 },
-      { x: 70, z: 0, y: -4.4, w: 13, d: 56, alpha: 0.2 },
-      { x: -30, z: -60, y: -3.2, w: 40, d: 40, alpha: 0.45 },
-      { x: -30, z: -60, y: -2.2, w: 34, d: 34, alpha: 0.25 },
-      { x: 35, z: 50, y: 0.7, w: 44, d: 44, alpha: 0.22 },
+      { x: 70, z: 0, y: -6, w: 13, d: 60, alpha: 0.17 },
+      { x: -30, z: -60, y: -4, w: 34, d: 34, alpha: 0.2 },
+      { x: 35, z: 50, y: 0, w: 44, d: 44, alpha: 0.09 },
+      { x: -128, z: 0, y: -2, w: 36, d: 190, alpha: 0.12 },
     ],
     mistColor: 0xf2dcb8,
     mistSpeed: 0.6,
@@ -52,10 +55,10 @@ export const AMBIENCE: Record<'amara' | 'korr', AmbienceDef> = {
   },
   korr: {
     mist: [
-      { x: -55, z: 45, y: 0.5, w: 22, d: 70, alpha: 0.28 },
-      { x: -40, z: 25, y: 1.2, w: 26, d: 30, alpha: 0.18 },
-      { x: 20, z: -15, y: 0.4, w: 70, d: 55, alpha: 0.18 },
-      { x: 75, z: -80, y: 0.4, w: 36, d: 46, alpha: 0.2 },
+      { x: -55, z: 45, y: 0, w: 22, d: 70, alpha: 0.15 },
+      { x: -40, z: 25, y: 0.6, w: 26, d: 30, alpha: 0.12 },
+      { x: 20, z: -15, y: 0, w: 70, d: 55, alpha: 0.09 },
+      { x: 75, z: -80, y: 0, w: 36, d: 46, alpha: 0.12 },
     ],
     mistColor: 0xc8d6ea,
     mistSpeed: 1.1,
@@ -79,19 +82,18 @@ export const AMBIENCE: Record<'amara' | 'korr', AmbienceDef> = {
 
 /** Ground scatter per planet: counts, sizes (m) and colours. Placement keeps to open, gentle ground. */
 export const SCATTER = {
-  amara: { grass: 5200, grassHeight: [0.25, 0.6] as [number, number], grassSlope: 0.3, pebbles: 520, pebbleColor: 0x6e7c74, debris: 0, sway: 0.12 },
-  korr: { grass: 0, grassHeight: [0, 0] as [number, number], grassSlope: 0, pebbles: 620, pebbleColor: 0x4a403a, debris: 220, sway: 0 },
+  amara: { pebbles: 520, pebbleColor: 0x8a7a6c, debris: 0 },
+  korr: { pebbles: 620, pebbleColor: 0x4a403a, debris: 220 },
   /** Area the scatter is spread over (m from origin) and how far from the player it is drawn. */
   extent: 104,
   debrisColors: [0x6a4a34, 0x4a4e54, 0x8a5a2a, 0x2e3034],
 };
 
-/** Tree canopy sway amplitude in canopy units (canopies are scaled 2 to 4 m). */
-export const TREE_SWAY = 0.035;
-
 /** Snow drifts against walls and ice patches on open ground (Korr). */
 export const SNOWDRESS = { driftHeight: 0.45, driftDepth: 1.1, minWall: 2.5, icePatches: 34, iceRadius: [1.2, 3.2] as [number, number], iceColor: 0xb8d4ea, driftColor: 0xe6eef8 };
 
+/** Spacing (m) of the coarse land beyond the playable square; must divide its size. */
+export const SKIRT_STEP = 10;
 /** Terrain shading: crease darkening from the height field's curvature and fine colour variation. */
 export const TERRAIN_SHADE = { crease: 0.22, ridge: 0.08, variation: 0.1, variationScale: 0.35 };
 

@@ -3,44 +3,10 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { AMBIENCE, type AmbienceDef } from '../data/ambience';
 import { SoftParticles } from './fxParticles';
 import type { PhysicsWorld } from './physics';
+import { buildMist } from './mist';
 import { swayTime } from './sway';
 
-const NOISE_GLSL = `
-float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float vnoise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash2(i), hash2(i + vec2(1.0, 0.0)), u.x), mix(hash2(i + vec2(0.0, 1.0)), hash2(i + vec2(1.0, 1.0)), u.x), u.y);
-}`;
 const OUT = '#include <tonemapping_fragment>\n#include <colorspace_fragment>\n#include <fog_fragment>';
-
-function mistMaterial(color: number, speed: number): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 }, uColor: { value: new THREE.Color(color) }, uSpeed: { value: speed } }]),
-    vertexShader: `attribute float aAlpha; varying vec2 vUv; varying vec2 vW; varying float vA; varying float vDist;
-#include <fog_pars_vertex>
-void main() { vUv = uv; vA = aAlpha; vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xz; vec4 mvPosition = viewMatrix * wp; vDist = length(mvPosition.xyz); gl_Position = projectionMatrix * mvPosition;
-#include <fog_vertex>
-}`,
-    fragmentShader: `uniform float uTime; uniform vec3 uColor; uniform float uSpeed; varying vec2 vUv; varying vec2 vW; varying float vA; varying float vDist;
-#include <fog_pars_fragment>
-${NOISE_GLSL}
-void main() {
-  vec2 p = vW * 0.07 + vec2(uTime * 0.02, uTime * 0.013) * uSpeed;
-  float n = vnoise(p) * 0.6 + vnoise(p * 2.3 - vec2(uTime * 0.03 * uSpeed, 0.0)) * 0.4;
-  vec2 e = min(vUv, 1.0 - vUv);
-  // Wisps rather than a sheet, and fade out close to the camera so the flat layer never reads as a surface.
-  float a = vA * smoothstep(0.0, 0.25, e.x) * smoothstep(0.0, 0.25, e.y) * smoothstep(0.38, 0.92, n) * smoothstep(4.0, 16.0, vDist);
-  if (a < 0.003) discard;
-  gl_FragColor = vec4(uColor, a);
-  ${OUT}
-}`,
-    transparent: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    fog: true,
-  });
-}
 
 function shaftMaterial(color: number, alpha: number, lamp: boolean): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
@@ -125,7 +91,11 @@ export class Ambience {
       this.drift = new SoftParticles(260);
       this.group.add(this.drift.points);
     }
-    if (d.mist.length) this.group.add(this.buildMist(d));
+    if (d.mist.length) {
+      const mist = buildMist(d.mist, d.mistColor, d.mistSpeed);
+      this.mats.push(mist.material);
+      this.group.add(mist);
+    }
     for (const l of lamps) {
       const light = new THREE.PointLight(l.color, l.intensity, l.range, 1.6);
       light.position.set(l.x, l.y, l.z);
@@ -161,19 +131,6 @@ export class Ambience {
   /** Top surface below a height (terrain, roof or prop). */
   private floor(x: number, z: number, fromY: number): number {
     return this.physics.ray({ x, y: fromY, z }, { x: 0, y: -1, z: 0 }, fromY + 60)?.point.y ?? 0;
-  }
-
-  private buildMist(d: AmbienceDef): THREE.Mesh {
-    const geos = d.mist.map((s) => {
-      const g = new THREE.PlaneGeometry(s.w, s.d).rotateX(-Math.PI / 2).translate(s.x, s.y, s.z);
-      g.setAttribute('aAlpha', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(s.alpha), 1));
-      return g;
-    });
-    const m = mistMaterial(d.mistColor, d.mistSpeed);
-    this.mats.push(m);
-    const mesh = new THREE.Mesh(mergeGeometries(geos), m);
-    mesh.renderOrder = 1;
-    return mesh;
   }
 
   private buildFlock(f: NonNullable<AmbienceDef['flock']>): void {

@@ -26,6 +26,8 @@ export interface BoxPrim extends Common {
   rotY?: number;
   /** Top surface is walkable. */
   walk?: boolean;
+  /** Draw a detailed model instead of a plain box. It is built to fill the same box. */
+  model?: string;
 }
 export interface CylPrim extends Common {
   kind: 'cyl';
@@ -35,6 +37,7 @@ export interface CylPrim extends Common {
   h: number;
   rTop?: number;
   seg?: number;
+  model?: string;
 }
 export interface RockPrim extends Common {
   kind: 'rock';

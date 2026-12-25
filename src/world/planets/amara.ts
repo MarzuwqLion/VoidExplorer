@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { PlanetLevel } from '../../missions/types';
 import { AMARA, type XZ } from '../../data/layouts';
+import { ROCK } from '../../data/flora';
 import { fbm, valueNoise } from '../../core/rng';
 import { amaraProps, riverX, gateSpot } from './amaraProps';
 
@@ -131,6 +132,16 @@ function height(x: number, z: number): number {
   return h;
 }
 
+/** Beyond the play area: a lake with islets to the west, stepped mesas everywhere else. */
+function outer(x: number, z: number, edge: number, far: number): number {
+  const n = fbm(x * 0.006 + 11, z * 0.006 - 3, SEED + 31, 4), mesa = ss(0.46, 0.52, n) * 26 + ss(0.56, 0.61, n) * 24 + ss(0.66, 0.7, n) * 20;
+  const land = 12 + mesa * ss(20, 110, far) + 6 * fbm(x * 0.03, z * 0.03, SEED + 32, 3) + far * 0.05;
+  // The lake opens westward and narrows to north and south.
+  const lake = ss(-104, -118, x) * (1 - ss(150, 215, Math.abs(z + 20) - (-110 - x) * 0.25)) * (1 - ss(-285, -335, x + 34 * (n - 0.5)));
+  const bed = -5 + 13 * ss(0.6, 0.72, fbm(x * 0.021 + 4, z * 0.021, SEED + 33, 3)) * ss(-150, -175, x);
+  return lerp(edge, lerp(land, bed, lake), ss(0, 42, far));
+}
+
 const COL = {
   grass: new THREE.Color(0x2f9a86), shade: new THREE.Color(0x22786a), gold: new THREE.Color(0xa8aa4a), ochre: new THREE.Color(0xc8a650),
   rockA: new THREE.Color(0x9a7060), rockB: new THREE.Color(0xc89c70), moss: new THREE.Color(0x3c7c66), sand: new THREE.Color(0xcab48a),
@@ -143,7 +154,7 @@ function color(x: number, z: number, h: number, slope: number): THREE.Color {
     c.copy(COL.rockA).lerp(COL.rockB, (0.5 + 0.5 * Math.sin(h * 0.9 + n * 5)) * 0.75);
     return slope < 0.32 ? c.lerp(COL.moss, 0.4) : c;
   }
-  if (x < riverX(z) + 4 && h < 0.5) return c.copy(COL.sand).lerp(COL.bed, ss(-0.5, -3.5, h));
+  if (x < riverX(z) + 4 && h < -0.2 + 1.2 * n) return c.copy(COL.sand).lerp(COL.bed, ss(-0.5, -3.5, h));
   c.copy(COL.grass).lerp(COL.shade, ss(0.5, 0.75, n));
   const g = fbm(x * 0.03 + 9, z * 0.03 - 4, SEED + 22, 3);
   c.lerp(h > 11 ? COL.ochre : COL.gold, ss(0.52, 0.68, g) * 0.85);
@@ -169,7 +180,7 @@ export function amaraLevel(): PlanetLevel {
   const inside = (x: number, z: number): boolean => x > riverX(z) + 2 && x < 104 && z > -104 && z < 104;
   return {
     id: 'amara',
-    terrain: { min: -110, max: 110, step: 1, height, color, layers: ['soil', 'gravel', 'rock'], mix, skirt: 300 },
+    terrain: { min: -110, max: 110, step: 1, height, color, layers: ['soil', 'gravel', 'rock'], mix, skirt: 300, outer, grass: true },
     navGround: (x, z) => (inside(x, z) ? height(x, z) : null),
     prims: amaraProps({ ground: height, gateTunnel: gateSpot(A.tunnel[0], A.tunnel[1], 4), gateDen: gateSpot({ x: returnPath[0][0], z: returnPath[0][1] }, { x: returnPath[1][0], z: returnPath[1][1] }, 3.5) }),
     spawn: { ...A.spawn },
@@ -178,5 +189,8 @@ export function amaraLevel(): PlanetLevel {
     footstep: 'footstep_grass',
     inside,
     weather: 'pollen',
+    water: { y: -2, x0: -420, x1: -88, z0: -420, z1: 420 },
+    rockTop: ROCK.moss,
+    keepClear: [...A.nodes, ...Object.values(A.npcs), ...A.cores],
   };
 }

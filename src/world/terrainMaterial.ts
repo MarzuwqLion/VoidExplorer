@@ -1,26 +1,33 @@
 import * as THREE from 'three';
-import { SURF, SURFACES, TERRAIN_BLEND, type SurfId } from '../data/surfaces';
+import { STRATA, SURF, SURFACES, TERRAIN_BLEND, type SurfId } from '../data/surfaces';
+import { COVER } from '../data/flora';
 import { SURF_SAMPLE, extendMaterial, surfaceTexture } from './surfaces';
 
 /**
  * Ground material: three surfaces blended by the vertex attribute aMix, with the third (rock) also projected onto
  * steep faces. Where two meet, the taller texture wins, so gravel pokes through snow instead of fading into it.
  */
-export function terrainMaterial(layers: [SurfId, SurfId, SurfId]): THREE.MeshStandardMaterial {
+export function terrainMaterial(layers: [SurfId, SurfId, SurfId], grassRange = 0): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
   const pack = layers.map((id) => new THREE.Vector4(SURFACES[id].size, SURFACES[id].bump, SURFACES[id].tone, SURF[id]));
   const rough = new THREE.Vector3(...layers.map((id) => SURFACES[id].rough));
   return extendMaterial(m, 'terrain', (s) => {
-    Object.assign(s.uniforms, { uSurfTex: surfaceTexture, uLay: { value: pack }, uLayRough: { value: rough } });
+    Object.assign(s.uniforms, { uSurfTex: surfaceTexture, uLay: { value: pack }, uLayRough: { value: rough }, uGrassTo: { value: grassRange } });
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec3 aMix; varying vec3 vMix; varying vec3 vGp; varying vec3 vGn;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvMix = aMix; vGp = (modelMatrix * vec4(transformed, 1.0)).xyz; vGn = normal;');
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
 varying vec3 vMix; varying vec3 vGp; varying vec3 vGn;
-uniform vec4 uLay[3]; uniform vec3 uLayRough;
+uniform vec4 uLay[3]; uniform vec3 uLayRough; uniform float uGrassTo;
 ${SURF_SAMPLE}
-vec3 gGrad; float gRough;`)
+vec3 gGrad; float gRough;
+// Layered beds: x = tone of the bed, y = slope of its worn edge.
+vec2 strata(float y) {
+  float b = floor(y), f = y - b, h = fract(sin(b * 91.7) * 43758.5), n = fract(sin((b + 1.0) * 91.7) * 43758.5);
+  float edge = 0.62 + 0.24 * h, k = smoothstep(edge, 1.0, f);
+  return vec2(mix(h, n, k) - 0.5 - 0.55 * smoothstep(edge - 0.1, edge, f) * (1.0 - smoothstep(edge, edge + 0.12, f)), (n - h) * k * (1.0 - k) * 4.0 - 0.5 * (1.0 - k) * smoothstep(edge - 0.14, edge, f));
+}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 {
   vec3 n = normalize(vGn);
@@ -36,7 +43,16 @@ vec3 gGrad; float gRough;`)
   float fade = 1.0 / (1.0 + dot(vViewPosition, vViewPosition) * ${TERRAIN_BLEND.bumpFade.toFixed(5)});
   gGrad = (vec3(a.x, 0.0, a.y) * uLay[0].y / uLay[0].x * k.x + vec3(b.y, 0.0, b.x) * uLay[1].y / uLay[1].x * k.y + rg * uLay[2].y / uLay[2].x * k.z) * fade;
   float tone = a.z * uLay[0].z * k.x + b.z * uLay[1].z * k.y + rt.x * uLay[2].z * k.z;
+  float steep = smoothstep(${STRATA.from.toFixed(2)}, ${STRATA.to.toFixed(2)}, 1.0 - n.y) * k.z;
+  if (steep > 0.0) {
+    vec4 bend = surfRead(vec2(vGp.x + vGp.z, vGp.z - vGp.x) / ${STRATA.warpSize.toFixed(1)}, ${SURF.snow.toFixed(1)});
+    vec2 a1 = strata((vGp.y + bend.z * ${STRATA.warp.toFixed(2)} + rt.x * ${STRATA.rough.toFixed(2)}) / ${STRATA.bed.toFixed(2)}), a2 = strata((vGp.y + bend.z * ${STRATA.warp.toFixed(2)} + rt.x * ${STRATA.rough.toFixed(2)}) / ${(STRATA.bed * 0.27).toFixed(3)} + 7.0);
+    tone += (a1.x + a2.x * 0.45) * ${STRATA.tone.toFixed(2)} * steep;
+    gGrad.y += (a1.y + a2.y * 0.4) * ${STRATA.ledge.toFixed(2)} * steep * fade;
+  }
   diffuseColor.rgb *= max((1.0 + tone * 2.0) * (1.0 + far * ${TERRAIN_BLEND.macroStrength.toFixed(2)} * (1.0 - 0.6 * k.y)), 0.05);
+  // Soil sits in shade between the blades, out to where the grass thins away.
+  if (uGrassTo > 0.0) diffuseColor.rgb *= mix(1.0, ${COVER.under.toFixed(2)}, smoothstep(0.35, 0.8, vMix.x) * smoothstep(${STRATA.to.toFixed(2)}, ${(STRATA.from * 0.5).toFixed(2)}, 1.0 - n.y) * (1.0 - smoothstep(0.45, 1.15, length(vViewPosition) / uGrassTo)));
   gRough = dot(uLayRough, k) + (a.w * k.x + b.w * k.y + rt.y * k.z) * 0.35;
 }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(gRough, 0.05, 1.0);')

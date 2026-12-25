@@ -168,7 +168,7 @@ export function lanternGeometry(seed: number, glow: number): THREE.BufferGeometr
 export function grassGeometry(blades: number, segments: number, width: number): THREE.BufferGeometry {
   const r = new Rng(77), pos: number[] = [], nor: number[] = [], idx: number[] = [];
   for (let i = 0; i < blades; i++) {
-    const a = (i / blades) * TAU + r.range(-0.5, 0.5), d = V(Math.cos(a), 0, Math.sin(a)), s = V(-d.z, 0, d.x), h = r.range(0.62, 1), out = r.range(0.03, 0.16), curl = r.range(0.18, 0.5), base = pos.length / 3;
+    const a = (i / blades) * TAU + r.range(-0.5, 0.5), d = V(Math.cos(a), 0, Math.sin(a)), s = V(-d.z, 0, d.x), h = r.range(0.62, 1), out = Math.sqrt(r.next()) * COVER.spread, curl = r.range(0.16, 0.46), base = pos.length / 3;
     for (let k = 0; k <= segments; k++) {
       const t = k / segments, w = width * (1 - t * t * 0.85) * 0.5, p = d.clone().multiplyScalar(out + curl * t * t).add(V(0, h * (t - 0.12 * t * t * curl), 0));
       const n = V(d.x * 0.55, 0.8, d.z * 0.55).normalize();

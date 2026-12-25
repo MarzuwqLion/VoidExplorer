@@ -1,8 +1,15 @@
 import * as THREE from 'three';
 import { MeshBuilder, type Finish } from '../meshBuilder';
-import { rbox, shade } from './shapes';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { shade } from './shapes';
 
 type V3 = [number, number, number];
+
+/** Box with one bevel per edge: round enough for buildings at a third of the triangles used on characters. */
+function rbox(w: number, h: number, d: number, r = 0.02): THREE.BufferGeometry {
+  const lim = Math.min(w, h, d) / 2 - 0.0005, b = Math.min(r, lim);
+  return b < 0.006 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, 1, b);
+}
 
 /** Building blocks for machines and buildings: everything has softened edges and sits in one mesh. */
 export class Kit extends MeshBuilder {

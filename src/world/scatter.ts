@@ -2,30 +2,15 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { SCATTER, SNOWDRESS } from '../data/ambience';
 import { KORR } from '../data/layouts';
-import { valueNoise } from '../core/rng';
 import { Rng } from '../core/rng';
 import type { TerrainDef } from './terrain';
 import type { PhysicsWorld } from './physics';
 import type { Prim } from './level';
-import { addSway } from './sway';
+import { rockGeometry } from './flora/rocks';
+import { surface } from './surfaces';
+import { PEBBLE } from '../data/flora';
 
 const UP = new THREE.Vector3(0, 1, 0);
-
-/** Three thin blades fanned around the origin, one unit tall, two-sided by geometry; normals point up so both sides light evenly. */
-function grassGeometry(): THREE.BufferGeometry {
-  const pos: number[] = [];
-  for (let i = 0; i < 3; i++) {
-    const a = (i / 3) * Math.PI * 2 + 0.3;
-    const cx = Math.cos(a), cz = Math.sin(a), lean = 0.25;
-    const a0 = [-cz * 0.05, 0, cx * 0.05], a1 = [cz * 0.05, 0, -cx * 0.05], tip = [cx * lean, 1, cz * lean];
-    // Both windings, so either side faces the light with an upward normal.
-    pos.push(...a0, ...a1, ...tip, ...a1, ...a0, ...tip);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(new Array(pos.length / 3).fill([0, 1, 0]).flat(), 3));
-  return g;
-}
 
 /** Snow drift profile: a curved wedge against a wall, extruded along it. */
 function driftGeometry(length: number): THREE.BufferGeometry {
@@ -41,7 +26,7 @@ function driftGeometry(length: number): THREE.BufferGeometry {
 }
 
 /**
- * Ground scatter for a planet: swaying grass (Amara), pebbles, scrap debris (Korr), snow drifts and ice (Korr).
+ * Ground scatter for a planet: loose stones, scrap debris (Korr), snow drifts and ice (Korr).
  * Everything is instanced or merged; no shadows, no colliders.
  */
 export function buildScatter(planet: 'amara' | 'korr', terrain: TerrainDef, physics: PhysicsWorld, prims: Prim[]): THREE.Group {
@@ -63,42 +48,17 @@ export function buildScatter(planet: 'amara' | 'korr', terrain: TerrainDef, phys
   const roofed = (x: number, y: number, z: number): boolean => !!physics.ray({ x, y: y + 0.3, z }, { x: 0, y: 1, z: 0 }, 40);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3(), col = new THREE.Color();
 
-  if (S.grass) {
-    const mat = new THREE.MeshStandardMaterial({ roughness: 0.9 });
-    addSway(mat, S.sway, true);
-    const mesh = new THREE.InstancedMesh(grassGeometry(), mat, S.grass);
-    let n = 0;
-    for (let tries = 0; tries < S.grass * 8 && n < S.grass; tries++) {
-      const x = (rng.next() * 2 - 1) * E, z = (rng.next() * 2 - 1) * E;
-      if (valueNoise(x * 0.07, z * 0.07, 99) < 0.38) continue;
-      const slope = slopeAt(x, z);
-      if (slope > S.grassSlope) continue;
-      const y = open(x, z);
-      if (y === null) continue;
-      const c = terrain.color(x, z, y, slope);
-      if (!(c.g > c.r * 1.02 && c.g > c.b * 0.85)) continue;
-      const hgt = S.grassHeight[0] + rng.next() * (S.grassHeight[1] - S.grassHeight[0]);
-      q.setFromAxisAngle(UP, rng.next() * Math.PI * 2);
-      mesh.setMatrixAt(n, m4.compose(p.set(x, y - 0.02, z), q, sc.set(hgt * 1.4, hgt, hgt * 1.4)));
-      mesh.setColorAt(n, col.copy(c).multiplyScalar(1.15 + rng.next() * 0.35));
-      n++;
-    }
-    mesh.count = n;
-    group.add(mesh);
-  }
-
   if (S.pebbles) {
-    const geo = new THREE.IcosahedronGeometry(1, 0).scale(1, 0.55, 1);
-    const mesh = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), S.pebbles);
+    const mesh = new THREE.InstancedMesh(rockGeometry(3, PEBBLE.detail, null).scale(1.9, 1.1, 1.9), surface('rock', { space: 'world', vertexColors: true }), S.pebbles);
     let n = 0;
     for (let tries = 0; tries < S.pebbles * 6 && n < S.pebbles; tries++) {
       const x = (rng.next() * 2 - 1) * E, z = (rng.next() * 2 - 1) * E;
       if (slopeAt(x, z) > 0.45) continue;
       const y = open(x, z);
       if (y === null) continue;
-      const s = 0.05 + Math.pow(rng.next(), 3) * 0.3;
+      const s = PEBBLE.size[0] + Math.pow(rng.next(), 3) * (PEBBLE.size[1] - PEBBLE.size[0]);
       q.setFromEuler(new THREE.Euler(rng.next() * 0.5, rng.next() * 6.28, rng.next() * 0.5));
-      mesh.setMatrixAt(n, m4.compose(p.set(x, y + s * 0.2, z), q, sc.set(s * (0.8 + rng.next() * 0.6), s, s * (0.8 + rng.next() * 0.6))));
+      mesh.setMatrixAt(n, m4.compose(p.set(x, y - s * 0.15, z), q, sc.set(s * (0.8 + rng.next() * 0.6), s, s * (0.8 + rng.next() * 0.6))));
       mesh.setColorAt(n, col.set(S.pebbleColor).multiplyScalar(0.75 + rng.next() * 0.5));
       n++;
     }

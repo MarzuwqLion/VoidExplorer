@@ -35,7 +35,7 @@ export interface Quality {
 export const QUALITY: Record<QualityId, Quality> = {
   low: { id: 'low', maxPixelRatio: 1.25, minScale: 0.55, msaa: 2, ao: false, aoSamples: 0, bloomLevels: 4, sunShafts: false, dof: false, shadowMap: 1024, shadowRange: 24, textureSize: 256, anisotropy: 2, envSize: 128, meshCell: 1.5, grass: 5200, grassRange: 17, density: 0.4 },
   medium: { id: 'medium', maxPixelRatio: 1.5, minScale: 0.6, msaa: 4, ao: true, aoSamples: 8, bloomLevels: 5, sunShafts: true, dof: true, shadowMap: 2048, shadowRange: 34, textureSize: 512, anisotropy: 4, envSize: 256, meshCell: 1.15, grass: 17000, grassRange: 27, density: 0.75 },
-  high: { id: 'high', maxPixelRatio: 2, minScale: 0.7, msaa: 4, ao: true, aoSamples: 14, bloomLevels: 6, sunShafts: true, dof: true, shadowMap: 4096, shadowRange: 48, textureSize: 512, anisotropy: 8, envSize: 256, meshCell: 1, grass: 42000, grassRange: 40, density: 1 },
+  high: { id: 'high', maxPixelRatio: 2, minScale: 0.7, msaa: 4, ao: true, aoSamples: 14, bloomLevels: 6, sunShafts: true, dof: true, shadowMap: 4096, shadowRange: 48, textureSize: 512, anisotropy: 8, envSize: 256, meshCell: 1, grass: 36000, grassRange: 37, density: 1 },
 };
 
 /** Automatic choice: graphics chip names that mark a phone, a laptop or a software renderer. */

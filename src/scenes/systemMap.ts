@@ -10,10 +10,12 @@ import { TRANSITIONS } from '../data/tuning';
 import { NAMES, speakerName, type MissionPlanet } from '../data/names';
 import { MAP_RADIO } from '../data/dialogue/radio';
 import { buildPlanetMesh } from '../world/planetMesh';
-import { buildShip, buildShuttle } from '../world/models/ship';
+import { buildShip } from '../world/models/ship';
+import { buildShuttle } from '../world/models/shuttle';
 import { makeStarfield, makeStar } from '../world/space';
 import { ShipTrail } from '../world/shipTrail';
-import { rockGeometry } from '../world/levelView';
+import { asteroid } from '../world/flora/rocks';
+import { surface } from '../world/surfaces';
 import { SurveyPanel, planetPanelData, ensureMapCss, type PanelData } from '../ui/surveyPanel';
 import { h } from '../ui/screens';
 import { Rng } from '../core/rng';
@@ -88,8 +90,7 @@ export class SystemMapScene extends Scene {
     }
     // The Shoal.
     const r = new Rng(42);
-    const geo = rockGeometry(2);
-    this.belt = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: 0x7a7068, roughness: 1, flatShading: true }), BELT.rocks);
+    this.belt = new THREE.InstancedMesh(asteroid(2, 2), surface('rock', { color: 0x7a7068, scale: 0.4 }), BELT.rocks);
     const m = new THREE.Matrix4();
     for (let i = 0; i < BELT.rocks; i++) {
       const a = r.next() * Math.PI * 2, rad = r.range(BELT.inner, BELT.outer);
@@ -420,7 +421,7 @@ export class SystemMapScene extends Scene {
         c.mesh = new THREE.Group();
         const r = new Rng(5);
         for (let i = 0; i < 12; i++) {
-          const rock = new THREE.Mesh(rockGeometry(i), new THREE.MeshStandardMaterial({ color: 0x7a7068, flatShading: true }));
+          const rock = new THREE.Mesh(asteroid(i, 3), surface('rock', { color: 0x7a7068, scale: 0.4 }));
           rock.position.set(r.range(-2, 2), r.range(-1.5, 1.5), r.range(-1, 1));
           rock.scale.setScalar(r.range(0.4, 1.1));
           c.mesh.add(rock);

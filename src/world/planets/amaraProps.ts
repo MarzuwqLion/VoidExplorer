@@ -5,7 +5,7 @@ import { AMARA, type XZ } from '../../data/layouts';
 const A = AMARA, PL = AMARA.places, RV = AMARA.ravine;
 const C = {
   white: 0xe6ebe8, teal: 0x2c8c88, amber: 0xe0a040, dark: 0x34444a, metal: 0x8a9096, crate: 0xa8824c, crateT: 0x3a8a84,
-  rock: 0x8c7466, rock2: 0x6f6a62, trunk: 0x6e5244, bark: 0x8a6658, coral: 0xff8a70, gold: 0xe0b050, soil: 0x5a4434,
+  rock: 0x8c7466, rock2: 0x6f6a62, trunk: 0x5e5048, bark: 0x786458, coral: 0xff8a70, gold: 0xe0b050, soil: 0x5a4434,
   glowC: 0x5cf2d0, glowA: 0xffc060, orange: 0xd8742a, gray: 0x6a7078, water: 0x3a8ab8, pad: 0x55646a, plant: 0xa8b048, bone: 0xe8e0d0,
 };
 /** Mission points that must stay clear: triggers, spawns, checkpoints, crates and beat starts from missions/amara.ts. */
@@ -65,47 +65,38 @@ export function amaraProps(o: AmaraPropOpts): Prim[] {
   const glow = (x: number, z: number, n: number, color = r.chance(0.7) ? C.glowC : C.glowA): void => {
     for (let i = 0; i < n; i++) {
       const a = r.range(0, Math.PI * 2), d = r.range(0.2, 1.3);
-      box(x + Math.cos(a) * d, z + Math.sin(a) * d, 0.16, r.range(0.25, 0.75), 0.16, color, { ...deco, rotY: a, emissive: color, mat: 'glow' });
+      box(x + Math.cos(a) * d, z + Math.sin(a) * d, 0.16, r.range(0.25, 0.75), 0.16, color, { ...deco, rotY: a, emissive: color, mat: 'glow', model: 'lantern' });
     }
   };
   const gate = (id: string, s: GateSpot, w: number, h: number): void => {
-    box(s.x, s.z, w, h, 0.55, C.orange, { id, rotY: s.rotY, mat: 'metal' });
+    box(s.x, s.z, w, h, 0.55, C.orange, { id, rotY: s.rotY, mat: 'metal', model: 'gate' });
     const cx = Math.cos(s.rotY), sz = -Math.sin(s.rotY), y = g(s.x, s.z);
-    for (const sgn of [-1, 1]) box(s.x + cx * sgn * (w / 2 + 0.1), s.z + sz * sgn * (w / 2 + 0.1), 0.45, h + 0.5, 0.7, C.gray, { ...deco, noShadow: false, y: y - 0.3, rotY: s.rotY, mat: 'metal' });
-    box(s.x, s.z, w + 0.9, 0.45, 0.7, C.gray, { ...deco, noShadow: false, y: y + h, rotY: s.rotY, mat: 'metal' });
+    for (const sgn of [-1, 1]) box(s.x + cx * sgn * (w / 2 + 0.1), s.z + sz * sgn * (w / 2 + 0.1), 0.45, h + 0.5, 0.7, C.gray, { ...deco, noShadow: false, y: y - 0.3, rotY: s.rotY, mat: 'metal', model: 'frame' });
+    box(s.x, s.z, w + 0.9, 0.45, 0.7, C.gray, { ...deco, noShadow: false, y: y + h, rotY: s.rotY, mat: 'metal', model: 'frame' });
   };
 
   // --- Landing zone pad (visual only; the shuttle keeps a clear 7 m). ---
   const sh = A.shuttle, yaw = (sh.yaw * Math.PI) / 180;
-  box(sh.x, sh.z, 13, 0.06, 13, C.pad, { ...deco, y: g(sh.x, sh.z) + 0.01, rotY: yaw });
-  for (const [a, b] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) {
-    const lx = a * 6.2, lz = b * 6.2;
-    box(sh.x + lx * Math.cos(yaw) + lz * Math.sin(yaw), sh.z - lx * Math.sin(yaw) + lz * Math.cos(yaw), 0.3, 0.2, 0.3, C.glowA, { ...deco, emissive: C.glowA, mat: 'glow' });
-  }
+  box(sh.x, sh.z, 13, 0.06, 13, C.pad, { ...deco, y: g(sh.x, sh.z) + 0.01, rotY: yaw, model: 'pad' });
 
   // --- Landfall Station: three habitat modules around the beacon, crates, planter bed and workbench. ---
   const S = A.beacon;
   for (const [ox, oz] of [[-10.5, -1], [-2, 12], [11, -10]]) {
-    const x = S.x + ox, z = S.z + oz, rot = Math.atan2(S.x - x, S.z - z), y = g(x, z);
-    box(x, z, 6, 3, 4, C.white, { rotY: rot, cover: true, mat: 'concrete' });
-    box(x, z, 6.4, 0.35, 4.4, C.teal, { ...deco, noShadow: false, y: y + 3, rotY: rot });
-    box(x, z, 6.08, 0.3, 4.08, C.amber, { ...deco, y: y + 1.9, rotY: rot });
-    box(x + Math.sin(rot) * 2.03, z + Math.cos(rot) * 2.03, 1.3, 2.2, 0.12, C.dark, { ...deco, y, rotY: rot });
+    const x = S.x + ox, z = S.z + oz, rot = Math.atan2(S.x - x, S.z - z);
+    box(x, z, 6, 3, 4, C.white, { rotY: rot, cover: true, mat: 'concrete', model: 'habitat' });
   }
-  out.push({ kind: 'cyl', id: 'beacon', x: S.x, z: S.z, r: 0.45, rTop: 0.25, h: 9, color: C.metal, mat: 'metal' });
+  out.push({ kind: 'cyl', id: 'beacon', x: S.x, z: S.z, r: 0.45, rTop: 0.25, h: 9, color: C.metal, mat: 'metal', model: 'beacon' });
   out.push({ kind: 'cyl', id: 'beacon-light', x: S.x, z: S.z, y: g(S.x, S.z) + 9, r: 0.45, h: 0.7, color: C.dark, mat: 'metal', solid: false, noShadow: true });
-  box(S.x, S.z, 2.4, 0.25, 2.4, C.gray, { ...deco, mat: 'metal' });
   for (const [ox, oz, t] of [[-6.5, -6.5, 0], [-5.2, -7.6, 1], [7, 6.2, 0], [8.3, 7.4, 1], [-10.5, 7.5, 0], [5.5, -6.2, 0], [14, 7, 1]]) {
-    if (t) box(S.x + ox, S.z + oz, 1.4, 1.15, 1.0, C.crateT, { rotY: 0.3, cover: true, mat: 'metal' });
-    else box(S.x + ox, S.z + oz, 1.2, 1.1, 1.2, C.crate, { rotY: -0.2, cover: true, mat: 'organic' });
+    if (t) box(S.x + ox, S.z + oz, 1.4, 1.15, 1.0, C.crateT, { rotY: 0.3, cover: true, mat: 'metal', model: 'crate' });
+    else box(S.x + ox, S.z + oz, 1.2, 1.1, 1.2, C.crate, { rotY: -0.2, cover: true, mat: 'organic', model: 'chest' });
   }
   const V = A.npcs.varga, bedX = V.x - 1.5, bedZ = V.z - 2.4;
-  box(bedX, bedZ, 3.6, 0.55, 1.4, C.soil, { mat: 'organic' });
-  for (let i = 0; i < 6; i++) box(bedX - 1.4 + i * 0.56, bedZ + r.range(-0.3, 0.3), 0.3, r.range(0.4, 0.8), 0.3, C.plant, { ...deco, y: g(bedX, bedZ) + 0.55, mat: 'organic' });
+  box(bedX, bedZ, 3.6, 0.55, 1.4, C.soil, { mat: 'organic', model: 'planter' });
+  for (let i = 0; i < 6; i++) box(bedX - 1.4 + i * 0.56, bedZ + r.range(-0.3, 0.3), 0.3, r.range(0.4, 0.8), 0.3, C.plant, { ...deco, y: g(bedX, bedZ) + 0.55, mat: 'organic', model: 'lantern' });
   glow(bedX, bedZ - 1.6, 4, C.glowA);
   const P = A.npcs.park;
-  box(P.x + 2.1, P.z, 1.0, 0.95, 2.4, C.metal, { mat: 'metal' });
-  box(P.x + 2.1, P.z - 0.5, 0.5, 0.25, 0.6, C.amber, { ...deco, y: g(P.x + 2.1, P.z) + 0.95 });
+  box(P.x + 2.1, P.z, 1.0, 0.95, 2.4, C.metal, { mat: 'metal', model: 'bench' });
 
   // --- Meadow scatter: trees, rocks and glowing plants, kept off the walking line. ---
   const trailPts: XZ[] = [PL.lz, PL.station, PL.grove, RV.entry];
@@ -160,11 +151,13 @@ export function amaraProps(o: AmaraPropOpts): Prim[] {
   // --- Survey tunnel: rock buttresses at the mouth and the orange gate across the slot. ---
   const t0 = A.tunnel[0], t1 = A.tunnel[1], tl = Math.hypot(t1.x - t0.x, t1.z - t0.z), px = -(t1.z - t0.z) / tl, pz = (t1.x - t0.x) / tl;
   for (const sgn of [-1, 1]) rock(t0.x - ((t1.x - t0.x) / tl) * 3 + px * sgn * 3.6, t0.z - ((t1.z - t0.z) / tl) * 3 + pz * sgn * 3.6, 2.6, 3.5, 2.4, C.rock, false);
+  // Both stand on the grove floor, not on the slope behind them.
+  for (const p of out.slice(-2)) p.y = g(t0.x, t0.z);
   gate('gate-tunnel', o.gateTunnel, 3.6, 3);
 
   // --- The Ravine: 6 boulders, 3 fallen trunks, 2 tall rocks on the floor; ledge rocks; glowing nook. ---
   for (const [x, z] of [[67, 20.5], [74, 11], [65.5, 3], [73, -3], [75.2, -7.5], [75.2, -20.5]]) rock(x, z, r.range(1.8, 2.2), r.range(1.05, 1.35), r.range(1.5, 1.9));
-  for (const [x, z, rot] of [[RV.x0 + 5.5, 14, 0.5], [RV.x0 + 7, -1, -0.35], [RV.x0 + 4.5, -11, 1.1]]) box(x, z, 6, 1.1, 1.0, C.trunk, { rotY: rot, cover: true, mat: 'organic' });
+  for (const [x, z, rot] of [[RV.x0 + 5.5, 14, 0.5], [RV.x0 + 7, -1, -0.35], [RV.x0 + 4.5, -11, 1.1]]) box(x, z, 6, 1.1, 1.0, C.trunk, { rotY: rot, cover: true, mat: 'organic', model: 'log' });
   rock(RV.x0 + 1.5, -24, 2.2, 2.4, 2, C.rock2);
   rock(RV.x1 - 1, 4, 2.2, 2.6, 2.2, C.rock2);
   for (const [x, z] of [[86, -8], [86.5, 8], [85, 20], [57.5, -2]]) rock(x, z, 2, 1.2, 1.6);
@@ -188,17 +181,12 @@ export function amaraProps(o: AmaraPropOpts): Prim[] {
     const a = (deg * Math.PI) / 180;
     out.push({ kind: 'rock', x: nest.x + Math.cos(a) * 2.9, z: nest.z + Math.sin(a) * 2.9, w: 1.6, h: 0.8, d: 1.1, rotY: Math.atan2(-Math.cos(a), -Math.sin(a)), seed: seed++, color: C.rock2 });
   }
-  for (let i = 0; i < 5; i++) box(nest.x + r.range(-1.5, 1.5), nest.z + r.range(-1.5, 1.5), 0.12, 0.12, r.range(0.6, 1.1), C.bone, { ...deco, rotY: r.range(0, 3) });
+  for (let i = 0; i < 5; i++) box(nest.x + r.range(-1.5, 1.5), nest.z + r.range(-1.5, 1.5), 0.12, 0.12, r.range(0.6, 1.1), C.bone, { ...deco, rotY: r.range(0, 3), model: 'rib' });
   for (const deg of [120, 250, 300]) tree(D.x + Math.cos((deg * Math.PI) / 180) * 14.5, D.z + Math.sin((deg * Math.PI) / 180) * 14.5, r.range(5, 7), 'dead');
   for (const deg of [60, 135, 200, 235, 320]) glow(D.x + Math.cos((deg * Math.PI) / 180) * 15, D.z + Math.sin((deg * Math.PI) / 180) * 15, 4);
   gate('gate-den', o.gateDen, 6.4, 3.5);
 
-  // --- River: translucent water following the bank, and a line of boulders along the bank top. ---
-  for (let z = -110; z < 110; z += 10) {
-    const e = Math.max(riverX(z), riverX(z + 5), riverX(z + 10)) + 2.5;
-    box((e - 170) / 2, z + 5, e + 170, 0.6, 10.2, C.water, { ...deco, y: -2.6, mat: 'glass' });
-  }
-  for (const zz of [-400, 400]) box(-120, zz / 2 + Math.sign(zz) * 55, 100, 0.6, 400 - 110, C.water, { ...deco, y: -2.6, mat: 'glass' });
+  // --- River: a line of boulders along the bank top. The water itself is drawn by world/water.ts. ---
   for (let z = 20; z < 104; z += 2.3) out.push({ kind: 'rock', x: riverX(z) + 4.3, z, w: 2.6, h: r.range(1.5, 2.2), d: 3.0, rotY: r.range(-0.3, 0.3), seed: seed++, color: r.chance(0.5) ? C.rock : C.rock2 });
 
   // --- Highland tops: trees and rocks on the unreachable rock mass for silhouettes. ---

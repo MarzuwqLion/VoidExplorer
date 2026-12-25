@@ -1,16 +1,16 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ROCK } from '../../data/flora';
-import { Rng, valueNoise } from '../../core/rng';
+import { Rng, hash2, valueNoise } from '../../core/rng';
 
 /** Smooth 3D-ish noise from three slices. */
 const noise3 = (x: number, y: number, z: number, s: number): number => (valueNoise(x, y, s) + valueNoise(y + 7.3, z, s + 1) + valueNoise(z + 3.1, x, s + 2)) / 3 - 0.5;
 
 /**
- * A boulder about one unit across standing on y = 0: a ball cut by random planes, so it has broad broken faces with
- * softened edges, then weathered with noise. Vertex colour carries moss on top and shade underneath, relative to the rock.
+ * A boulder about one unit across, sunk into the ground at y = 0 so its widest part meets the soil: a ball cut by random
+ * planes, so it has broad broken faces, with worn rock layers and noise. Vertex colour carries moss on top and shade underneath, relative to the rock.
  */
-export function rockGeometry(seed: number, detail: number, moss: number | null): THREE.BufferGeometry {
+export function rockGeometry(seed: number, detail: number, moss: number | null, buried = ROCK.buried): THREE.BufferGeometry {
   const r = new Rng(seed * 977 + 13);
   const planes: { n: THREE.Vector3; h: number }[] = [];
   for (let i = 0; i < ROCK.planes; i++) {
@@ -18,6 +18,7 @@ export function rockGeometry(seed: number, detail: number, moss: number | null):
     planes.push({ n, h: 0.34 + r.next() * 0.13 });
   }
   planes.push({ n: new THREE.Vector3(r.spread() * 0.25, 1, r.spread() * 0.25).normalize(), h: 0.36 + r.next() * 0.06 });
+  const tilt = new THREE.Vector2(r.spread() * 0.35, r.spread() * 0.35);
   const src = new THREE.IcosahedronGeometry(1, detail);
   src.deleteAttribute('normal');
   src.deleteAttribute('uv');
@@ -33,12 +34,15 @@ export function rockGeometry(seed: number, detail: number, moss: number | null):
     }
     let t = -Math.log(s) * ROCK.blend;
     t += ROCK.noise * (noise3(d.x * 2.3 + seed, d.y * 2.3, d.z * 2.3, seed) * 1.5 + noise3(d.x * 7, d.y * 7 + seed, d.z * 7, seed + 9) * 0.6);
+    // Harder and softer beds: soft ones are worn back.
+    const bed = (d.y * t + tilt.x * d.x * t + tilt.y * d.z * t) * ROCK.beds * 2 + seed, f = bed - Math.floor(bed);
+    t *= 1 - ROCK.bedDepth * (hash2(Math.floor(bed), seed, 3) + (f > 0.8 ? 1 : 0)) * Math.sqrt(Math.max(0, 1 - d.y * d.y));
     pos.setXYZ(i, d.x * t, d.y * t, d.z * t);
   }
   // Fill the same box every time, so the collision shape fits.
   g.computeBoundingBox();
   const b = g.boundingBox!, size = b.getSize(new THREE.Vector3()), mid = b.getCenter(new THREE.Vector3());
-  for (let i = 0; i < pos.count; i++) pos.setXYZ(i, (pos.getX(i) - mid.x) / size.x, (pos.getY(i) - b.min.y) / size.y - 0.08, (pos.getZ(i) - mid.z) / size.z);
+  for (let i = 0; i < pos.count; i++) pos.setXYZ(i, (pos.getX(i) - mid.x) / size.x, ((pos.getY(i) - b.min.y) / size.y - buried) / (1 - buried), (pos.getZ(i) - mid.z) / size.z);
   g.computeVertexNormals();
   const nor = g.attributes.normal as THREE.BufferAttribute, col = new Float32Array(pos.count * 3);
   const green = moss === null ? null : new THREE.Color(moss);
@@ -54,5 +58,12 @@ export function rockGeometry(seed: number, detail: number, moss: number | null):
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.computeBoundingSphere();
+  return g;
+}
+
+/** The same boulder floating free, centred on the origin. */
+export function asteroid(seed: number, detail: number): THREE.BufferGeometry {
+  const g = rockGeometry(seed, detail, null, 0).translate(0, -0.5, 0);
+  g.deleteAttribute('color');
   return g;
 }

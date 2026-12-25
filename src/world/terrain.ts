@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { TERRAIN_SHADE } from '../data/ambience';
+import { SKIRT_STEP, TERRAIN_SHADE } from '../data/ambience';
+import { COVER } from '../data/flora';
+import { active } from '../core/quality';
 import { valueNoise } from '../core/rng';
 import { terrainMaterial } from './terrainMaterial';
 import type { SurfId } from '../data/surfaces';
@@ -14,8 +16,12 @@ export interface TerrainDef {
   /** The three ground surfaces and how much of each shows at a point. The third also covers steep faces. */
   layers: [SurfId, SurfId, SurfId];
   mix: (x: number, z: number, h: number, slope: number) => [number, number, number];
+  /** Grass grows on the first layer. */
+  grass?: boolean;
   /** Extra visual ring beyond the playable area (m). */
   skirt?: number;
+  /** Height of the land beyond the square, given the height at its edge and the distance from it. */
+  outer?: (x: number, z: number, edge: number, far: number) => number;
 }
 
 /** Sample a height function into a grid. Returns trimesh arrays for physics. */
@@ -62,33 +68,46 @@ export function buildTerrainMesh(d: TerrainDef, arrays = terrainArrays(d)): THRE
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.setAttribute('aMix', new THREE.BufferAttribute(mix, 3));
-  const m = terrainMaterial(d.layers);
+  const m = terrainMaterial(d.layers, d.grass ? active.q.grassRange * (1 + COVER.ahead) : 0);
   const mesh = new THREE.Mesh(geo, m);
   mesh.receiveShadow = true;
   mesh.name = 'terrain';
   g.add(mesh);
   if (d.skirt) {
-    const S = d.skirt, step = 12;
-    const sg = new THREE.PlaneGeometry((d.max - d.min) + S * 2, (d.max - d.min) + S * 2, Math.round(((d.max - d.min) + S * 2) / step), Math.round(((d.max - d.min) + S * 2) / step));
-    sg.rotateX(-Math.PI / 2);
-    const p = sg.attributes.position as THREE.BufferAttribute;
-    const sc = new Float32Array(p.count * 3), sm = new Float32Array(p.count * 3);
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), z = p.getZ(i);
-      const inside = x > d.min - 1 && x < d.max + 1 && z > d.min - 1 && z < d.max + 1;
-      const cx = Math.max(d.min, Math.min(d.max, x)), cz = Math.max(d.min, Math.min(d.max, z));
-      const y = inside ? -30 : d.height(cx, cz) + Math.max(0, Math.hypot(x - cx, z - cz) - 4) * 0.15;
-      p.setY(i, y);
-      const c = d.color(cx, cz, y, 0.3);
-      sc.set([c.r, c.g, c.b], i * 3);
-      sm.set(d.mix(cx, cz, y, 0.3), i * 3);
-    }
-    sg.setAttribute('color', new THREE.BufferAttribute(sc, 3));
-    sg.setAttribute('aMix', new THREE.BufferAttribute(sm, 3));
-    sg.computeVertexNormals();
-    const skirt = new THREE.Mesh(sg, m);
+    const skirt = new THREE.Mesh(skirtGeometry(d, d.skirt), m);
     skirt.receiveShadow = true;
     g.add(skirt);
   }
+  return g;
+}
+
+/** Coarse land from the edge of the playable square to the horizon, joined to it without a gap. */
+function skirtGeometry(d: TerrainDef, reach: number): THREE.BufferGeometry {
+  const S = SKIRT_STEP, n = Math.round((d.max - d.min + reach * 2) / S), at = (i: number): number => d.min - reach + i * S;
+  const pos: number[] = [], col: number[] = [], mix: number[] = [], idx: number[] = [], edge = (v: number): number => Math.max(d.min, Math.min(d.max, v));
+  const lift = (x: number, z: number): number => {
+    const cx = edge(x), cz = edge(z), far = Math.hypot(x - cx, z - cz), h = d.height(cx, cz);
+    return far === 0 ? h : d.outer ? d.outer(x, z, h, far) : h + Math.max(0, far - 4) * 0.15;
+  };
+  for (let j = 0; j <= n; j++)
+    for (let i = 0; i <= n; i++) {
+      const x = at(i), z = at(j), y = lift(x, z), slope = 1 - S / Math.hypot((lift(x + S / 2, z) - lift(x - S / 2, z)), (lift(x, z + S / 2) - lift(x, z - S / 2)), S);
+      const c = d.color(x, z, y, slope);
+      pos.push(x, y, z);
+      col.push(c.r, c.g, c.b);
+      mix.push(...d.mix(x, z, y, slope));
+      if (i === n || j === n) continue;
+      const mx = x + S / 2, mz = z + S / 2;
+      // Leave out the square the detailed terrain covers.
+      if (mx > d.min && mx < d.max && mz > d.min && mz < d.max) continue;
+      const a = j * (n + 1) + i, b = a + 1, e = a + n + 1;
+      idx.push(a, e, b, b, e, e + 1);
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('aMix', new THREE.Float32BufferAttribute(mix, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
   return g;
 }

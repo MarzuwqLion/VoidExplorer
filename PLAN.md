@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M22 Amara.
+Next up: M23 Korr.
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -99,7 +99,10 @@ Next up: M22 Amara.
   - [x] one smooth skinned body per character, sculpted heads, armour and clothing; no visible joint gaps
   - [x] hands hold the weapon; distant raiders animate (creatures moved to M25)
   - [x] close-up screenshot of every crew member, planet character and raider reviewed
-- [ ] M22 Amara: terrain surfaces, dense grass, new trees, rocks and plants, sky
+- [x] M22 Amara: terrain surfaces, dense grass, new trees, rocks and plants, sky
+  - [x] unit tests: plant and rock shapes, grass budgets per quality level, models fit their collision boxes
+  - [x] draw calls 151 at most on high quality; both Amara mission routes completed by the bot
+  - [x] screenshots reviewed: grove, meadow, ravine, station, lake, landing pad
 - [ ] M23 Korr: building kit, snow, machinery, lights, sky
 - [ ] M24 Bridge interior
 - [ ] M25 Weapons, creatures, Foreman and combat effects
