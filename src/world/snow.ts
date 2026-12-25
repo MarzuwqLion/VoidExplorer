@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { PhysicsWorld } from './physics';
 import { SNOW } from '../data/tuning';
+import { puffTexture } from './fxPools';
 
 /**
  * Camera-following snowfall. Flakes under a roof are hidden: each 1 m cell around the player is probed once with an
@@ -30,7 +31,15 @@ export class Snow {
     this.shown = new Float32Array(n * 3);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(this.shown, 3));
-    this.points = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xe8f0ff, size: SNOW.size, transparent: true, opacity: 0.75, depthWrite: false }));
+    const vary = new Float32Array(n);
+    for (let i = 0; i < n; i++) vary[i] = SNOW.vary[0] + Math.random() ** 2 * (SNOW.vary[1] - SNOW.vary[0]);
+    g.setAttribute('aVary', new THREE.BufferAttribute(vary, 1));
+    // Soft round flakes of different sizes.
+    const m = new THREE.PointsMaterial({ color: 0xe8f0ff, size: SNOW.size, map: puffTexture(), transparent: true, opacity: SNOW.opacity, depthWrite: false });
+    m.onBeforeCompile = (s) => {
+      s.vertexShader = s.vertexShader.replace('void main() {', 'attribute float aVary;\nvoid main() {').replace('gl_PointSize = size;', 'gl_PointSize = size * aVary;');
+    };
+    this.points = new THREE.Points(g, m);
     this.points.frustumCulled = false;
   }
 

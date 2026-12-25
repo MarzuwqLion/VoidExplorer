@@ -32,7 +32,9 @@ export interface PlanetDef {
 }
 
 /** Title screen: which world lies below, how big and where it sits, and how the ship flies over it. */
-export const TITLE_SHOT = { planet: 'amara', radius: 230, at: [150, -262, -420] as [number, number, number], spin: 0.004, run: 90, ship: { x: 4.2, y: -0.6, z: -17, yaw: 0.72, pitch: 0.06, roll: -0.14 } };
+export const TITLE_SHOT = { planet: 'amara', radius: 230, at: [150, -262, -420] as [number, number, number], spin: 0.004, run: 90, ship: { x: 3.5, y: -0.25, z: -11.7, yaw: 0.72, pitch: 0.06, roll: -0.14 },
+  /** Light on the ship only (the planet is lit from `day`, a little in front of the star, so more of it shows): a warm key from the star's side, rim from behind, neutral fill, and how much nebula colour it picks up. */
+  light: { key: { color: 0xffdfb8, power: 2.9, from: [-0.8, 0.55, 0.42] as [number, number, number] }, rim: { color: 0xffc080, power: 2.6 }, fill: { color: 0xb9c8da, power: 0.55, from: [1, 0.3, 1] as [number, number, number] }, nebula: 0.5, day: [-560, 300, -330] as [number, number, number] } };
 /** End screen: the ship's path toward the star. */
 export const END_SHOT = { from: [3.5, -2.6, -14] as [number, number, number], to: [52, 14, -86] as [number, number, number] };
 /** The Sojourner from outside: engine colour, and hull texture scale (it is far larger than the props the surfaces were sized for). */

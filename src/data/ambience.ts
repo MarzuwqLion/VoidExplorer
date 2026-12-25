@@ -93,6 +93,19 @@ export const SCATTER = {
 /** Snow drifts against walls and ice patches on open ground (Korr). */
 export const SNOWDRESS = { driftHeight: 0.46, driftDepth: 1.4, minWall: 1.05, icePatches: 34, iceRadius: [1.2, 3.2] as [number, number], iceColor: 0xb8d4ea, driftColor: 0xe6eef8 };
 
+/** Fallen rock at the foot of cliffs. Ground is searched in steps (m) out to extent; a foot is where it rises at least
+ * `rise` within `look` on one side and stays within `level` on the other. Size range (m), how far pieces lean into the
+ * cliff (share of width), room kept around level pieces (m). Colours match the levels' own rocks, so they share meshes. */
+export const SCREE = {
+  extent: 100, step: 1.7, chance: 0.6, look: 1.6, rise: 1.5, level: 0.7, size: [0.45, 1.9] as [number, number], lean: 0.42, clear: 0.5,
+  /** Spacing (m) of the rocks packed around the steep mounds under ledges, and how far out they sit, and the lowest bank that gets them (m). */
+  ring: 1.05, ringOut: 0.75, bank: 0.7,
+  color: { amara: [0x8c7466, 0x6f6a62], korr: [0x7d4a38, 0x64392c] },
+};
+
+/** The commander's suit lamp on dark worlds. Gentle falloff, so a wall close by is lit rather than burnt out. */
+export const SUIT_LAMP = { color: 0xdce8ff, power: 1.6, reach: 12, decay: 0.8, up: 2.2, ahead: 1.5 };
+
 /** The ground is drawn in this many squares a side. */
 export const TERRAIN_PATCHES = 5;
 /** Spacing (m) of the coarse land beyond the playable square; must divide its size. */

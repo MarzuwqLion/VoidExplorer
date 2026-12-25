@@ -216,7 +216,7 @@ export const DEPARTURE = { time: 3.9, spool: 1.2, climb: 5.5, tilt: 0.16, dist: 
  * how far below the commander the box starts, and the lift above the floor for the roof probe (m). */
 /** Visual-only slabs at least this high (m) and this large (m2) count as roofs that keep snow out. */
 export const SNOW_ROOF = { minHeight: 2.5, minArea: 4 };
-export const SNOW = { count: 1500, box: 60, height: 25, fall: 2.2, drift: 1.2, size: 0.035, below: 5, probeLift: 0.3 };
+export const SNOW = { count: 1500, box: 60, height: 25, fall: 2.2, drift: 1.2, size: 0.12, vary: [0.55, 1.5] as [number, number], opacity: 0.85, below: 5, probeLift: 0.3 };
 
 /** Text typing speed for dialogue (chars per second). */
 export const DIALOGUE = { charsPerSecond: 60 };

@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M32 First impressions and cliff feet
+Next up: M33 Faces and focus
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -154,8 +154,15 @@ Next up: M32 First impressions and cliff feet
   - [x] fewer triangles on low quality: Amara from 558k to 494k drawn (pillars, pebbles, flowers, ferns)
   - [x] unit tests 206 of 206; full browser suite 35 of 35, preview build 1 of 1, served code checked against disk; at most 151 draw calls
   - [x] screenshots reviewed: commander from four sides, raiders from behind, Amara on low
-- [ ] M32 First impressions and cliff feet
-  - [ ] title: the ship lit from the star's side and closer, a sunlit planet, soft engine plumes
-  - [ ] snowflakes are soft and round, not little squares
-  - [ ] fallen rock at the foot of cliffs hides the jagged seam
+- [x] M32 First impressions and cliff feet
+  - [x] title: the ship lit from the star's side and closer, a sunlit planet, soft engine plumes
+  - [x] snowflakes are soft, round and of different sizes, not little squares
+  - [x] fallen rock at the foot of cliffs and ramps; Korr's two ledges are stepped rock outcrops instead of square blocks
+  - [x] the suit lamp no longer burns a white spot onto near walls; far hills on Korr lost their checkerboard
+  - [x] unit tests 213 of 213; full browser suite 35 of 35, preview build 1 of 1, served code checked against disk; at most 160 draw calls; Amara on low 504k triangles
+  - [x] screenshots reviewed: title, map, landing, cliffs and outcrops on both planets
+- [ ] M33 Faces and focus
+  - [ ] hair ends in single strands over shaded roots, not a thick rim; eyebrows without blocks at their ends
+  - [ ] background blur without comb-like edges
+  - [ ] ending: the ship keeps its own colours and its engines glow from behind
   - [ ] full suite green; screenshots reviewed

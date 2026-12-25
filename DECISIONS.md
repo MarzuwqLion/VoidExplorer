@@ -104,3 +104,5 @@ Format: what — why — how to reverse.
 - The Alpha no longer shares the stalker's sculpt: high knees, dark plates with glowing seams, a horned bone mask. Skeleton, hit boxes and weak spots are the same. — Reverse: `sculptAlpha` in src/world/models/beasts/alphaShape.ts.
 - M31 When the camera is pushed close, figures dissolve in a dither pattern instead of turning see-through: no sorting errors and no view inside the helmet. — Reverse: `CAMERA_FADE` in src/data/tuning.ts.
 - Low quality uses simpler pillars, pebbles, flowers and ferns, because those repeat the most. — Reverse: `lowDetail` in src/data/flora.ts and the `low` choices in src/world/flora/meadow.ts.
+- M32 The title ship and planet are lit from chosen directions rather than strictly from the visible star, because true backlight left the hull dark and purple. — Reverse: `light` and `day` in `TITLE_SHOT`, src/data/planets.ts.
+- Fallen rock at cliff feet has no collider: it leans into the cliff and stays off ramps, spawn and shuttle, so paths and AI are unchanged. — Reverse: `screeRocks` in src/scenes/planet.ts.

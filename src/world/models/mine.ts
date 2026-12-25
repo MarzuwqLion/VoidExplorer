@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { active } from '../../core/quality';
 import { Rng, valueNoise } from '../../core/rng';
 import type { Finish } from '../meshBuilder';
 import type { Kit } from './kit';
@@ -190,13 +191,24 @@ const tarp: Build = (k, { w, d, color }) => {
   for (const x of [-1, 1]) for (const z of [-1, 1]) k.pipe(STEEL, [[x * w * 0.5, 0.04, z * d * 0.5], [x * (w * 0.5 + 0.7), -1.3, z * (d * 0.5 + 0.6)]], 0.01, { sides: 5 });
 };
 const post: Build = (k, { w, h }) => void k.cyl({ color: 0x5a5f64, surf: 'metal' }, 0, h / 2, 0, w * 0.45, h, { seg: 10 }).cyl(DARK, 0, 0.05, 0, w * 1.2, 0.1, { seg: 10 }).ball(DARK, 0, h, 0, w * 0.6);
-/** Rough-hewn block with a flat top. Thin ones reach down, so they read as part of the hillside. */
+/**
+ * Rock outcrop with a flat top the size of its box: beds jut out in steps, split by upright cracks, and the foot spreads
+ * over the ground around it. Both reach down to the ground below. Long ones (ramps) only roughen, so they read as part of the hillside.
+ */
 const ledge: Build = (k, { w, h, d, color }) => {
-  const H = Math.max(h, 2.6), g = new THREE.BoxGeometry(w, H, d, Math.ceil(w * 2), 6, Math.ceil(d * 2)), p = g.attributes.position as THREE.BufferAttribute;
+  const crag = d < w * 1.4, H = Math.max(h, crag ? 3.3 : 2.6), fine = active.q.id === 'low' ? 2.5 : 4.5, cell = crag ? fine : 2;
+  const g = new THREE.BoxGeometry(w, H, d, Math.ceil(w * cell), Math.ceil(H * (crag ? fine : 2.3)), Math.ceil(d * cell)), p = g.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i) + H / 2, z = p.getZ(i), n = valueNoise(x * 1.7 + 9 + z * 0.9, y * 1.7 + z * 1.3, 5), low = 1 - y / H;
-    const s = 1 + (n - 0.42) * 0.16 * Math.min(1, low * 4) + low * 0.16;
-    p.setXYZ(i, x * s, y + h - H, z * (1 + (s - 1) * Math.min(1, w / d)));
+    const x = p.getX(i), y = p.getY(i) + H / 2, z = p.getZ(i), low = 1 - y / H, n = valueNoise(x * 1.7 + 9 + z * 0.9, y * 1.7 + z * 1.3, 5);
+    let out = 0.5 * w * ((n - 0.42) * 0.16 * Math.min(1, low * 4) + low * 0.16);
+    if (crag) {
+      const bed = y * 1.9 + valueNoise(x * 0.7, z * 0.7, 11) * 1.5, b = Math.floor(bed), jut = (q: number): number => valueNoise(x * 1.15 + q * 7.3, z * 1.15 - q * 3.1, 17) * 0.55;
+      const crack = Math.pow(1 - Math.abs(valueNoise(x * 2.1 + 3, z * 2.1, 23) * 2 - 1), 6) * 0.22;
+      out = (jut(b) + (jut(b + 1) - jut(b)) * Math.min(1, Math.max(0, (bed - b - 0.78) / 0.22)) - crack + (n - 0.5) * 0.12) * Math.min(1, low * 7) + 0.85 * low * low;
+    }
+    // Pushed straight out from the middle, so the top keeps its square and corners stay closed.
+    const m = Math.max(Math.abs(x) / w, Math.abs(z) / d) * 2, len = Math.hypot(x, z) || 1, grow = Math.max(0, out) * m;
+    p.setXYZ(i, x + (x / len) * grow, y + h - H, z + (z / len) * grow);
   }
   g.computeVertexNormals();
   k.add(g, { color, surf: 'rock' });

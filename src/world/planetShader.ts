@@ -122,7 +122,9 @@ void main() {
   c = mix(c, vec3(0.98, 0.98, 1.0) * mix(uC2, vec3(1.0), 0.6), cloud);
   vec3 sun = uSunCol * mix(vec3(1.0), vec3(1.25, 0.72, 0.5), exp(-d0 * d0 * 26.0) * min(uAirK, 1.0));
   vec3 col = c * (sun * lit * 1.25 + vec3(0.02, 0.026, 0.042));
-  col += sun * gloss * (1.0 - cloud) * pow(max(dot(n, normalize(L + V)), 0.0), gloss > 0.95 ? 26.0 : 90.0) * lit * 1.1;
+  // Sunlight on water spreads wide and soft; ice keeps a tighter sheen.
+  float shine = max(dot(n, normalize(L + V)), 0.0);
+  col += sun * gloss * (1.0 - cloud) * lit * (gloss > 0.95 ? 1.1 * pow(shine, 26.0) : 0.1 * pow(shine, 9.0));
   float rim = pow(1.0 - max(dot(N, V), 0.0), 2.6);
   col = mix(col, uAir * uSunCol * 1.35 * smoothstep(-0.25, 0.6, d0), clamp(rim * uAirK * 0.85, 0.0, 0.9));
   gl_FragColor = vec4(col + glow, 1.0);

@@ -2,7 +2,10 @@ import * as THREE from 'three';
 import { GRADES } from '../data/atmosphere';
 import { Snow } from '../world/snow';
 import { Ambience } from '../world/ambience';
+import { SUIT_LAMP } from '../data/ambience';
 import { buildScatter } from '../world/scatter';
+import { screeRocks } from '../world/scree';
+import { active } from '../core/quality';
 import { FieldScene } from './fieldScene';
 import { Staging } from './staging';
 import { WalkWorld, type Interactable } from '../world/walkWorld';
@@ -80,7 +83,7 @@ export class PlanetScene extends FieldScene {
     this.lastInside.copy(world.player.pos);
     const terrain = buildTerrainMesh(level.terrain, arrays);
     this.three.add(terrain);
-    const lv = (this.view = buildLevelView(world.level.prims, level.rockTop ?? null, level.terrain.height));
+    const lv = (this.view = buildLevelView([...world.level.prims, ...screeRocks(this.planet, level.terrain, world.level.prims, active.q.density)], level.rockTop ?? null, level.terrain.height));
     this.byId = lv.byId;
     this.three.add(lv.group);
     this.light = new PlanetLight(g.renderer, this.planet, this.three, this.post);
@@ -99,7 +102,7 @@ export class PlanetScene extends FieldScene {
       this.snow = new Snow(world.physics, (x, z) => Math.max(terrain.height(x, z), nav.heightAt(x, z)), overhead);
       this.three.add(this.snow.points);
       // Suit lamp for the dusk interiors.
-      this.lamp = new THREE.PointLight(0xdce8ff, 5, 12, 1.8);
+      this.lamp = new THREE.PointLight(SUIT_LAMP.color, SUIT_LAMP.power, SUIT_LAMP.reach, SUIT_LAMP.decay);
       this.three.add(this.lamp);
     }
     // Shuttle.
@@ -384,7 +387,7 @@ export class PlanetScene extends FieldScene {
     this.camera.updateMatrixWorld();
     this.view.update(this.camera);
     this.meadow?.update(this.camera, p);
-    if (this.lamp) this.lamp.position.set(p.x, p.y + 2.2, p.z).addScaledVector(this.world.cam.forward(), 1.5);
+    if (this.lamp) this.lamp.position.set(p.x, p.y + SUIT_LAMP.up, p.z).addScaledVector(this.world.cam.forward(), SUIT_LAMP.ahead);
     if (this.beacon) (this.beacon.material as THREE.MeshBasicMaterial).opacity = 0.35 + Math.sin(this.t * 3) * 0.1;
     this.ambience.update(frameDt, p);
     if (this.snow) this.snow.wind = this.ambience.wind;

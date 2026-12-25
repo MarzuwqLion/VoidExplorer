@@ -39,16 +39,17 @@ export class TitleScene extends Scene {
     this.three.environment = space.env;
     // The garden world below, lit from beyond its edge.
     const world = this.world, def = PLANET_BY_ID[SHOT.planet];
-    world.add(buildPlanetMesh(def, star.position));
+    world.add(buildPlanetMesh(def, new THREE.Vector3(...SHOT.light.day)));
     world.scale.setScalar(SHOT.radius / def.size);
     world.position.set(...SHOT.at);
     this.three.add(world);
-    const sun = new THREE.DirectionalLight(0xffc080, 3.2);
-    sun.position.copy(star.position).normalize();
-    this.three.add(sun);
-    const fill = new THREE.DirectionalLight(0x8fb0e0, 1.2);
-    fill.position.set(1, 0.5, 1);
-    this.three.add(fill);
+    const L = SHOT.light, rim = new THREE.DirectionalLight(L.rim.color, L.rim.power);
+    rim.position.copy(star.position).normalize();
+    const key = new THREE.DirectionalLight(L.key.color, L.key.power), fill = new THREE.DirectionalLight(L.fill.color, L.fill.power);
+    key.position.set(...L.key.from);
+    fill.position.set(...L.fill.from);
+    this.three.add(rim, key, fill);
+    this.three.environmentIntensity = L.nebula;
     this.ship.scale.setScalar(0.08);
     this.three.add(this.ship);
     this.camera.fov = 55;

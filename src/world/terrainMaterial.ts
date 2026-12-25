@@ -45,8 +45,9 @@ vec2 strata(float y) {
   vec2 rt = rx.zw * w.x + ry.zw * w.y + rz.zw * w.z;
   vec3 mx = vMix;
 #ifdef SETTLED_SNOW
-  // Judge steepness by the face itself: blending between corners would run snow up the cliffs in spikes.
-  float lies = smoothstep(${SETTLED.face[0].toFixed(2)}, ${SETTLED.face[1].toFixed(2)}, abs(normalize(cross(dFdx(vGp), dFdy(vGp))).y) + (b.z + rt.x) * ${SETTLED.fray.toFixed(2)});
+  // Judge steepness by the face itself: blending between corners would run snow up the cliffs in spikes. Far land has faces
+  // 10 m wide, where the smooth normal looks better.
+  float lies = smoothstep(${SETTLED.face[0].toFixed(2)}, ${SETTLED.face[1].toFixed(2)}, mix(abs(normalize(cross(dFdx(vGp), dFdy(vGp))).y), n.y, smoothstep(${SETTLED.smooth[0].toFixed(1)}, ${SETTLED.smooth[1].toFixed(1)}, length(vViewPosition))) + (b.z + rt.x) * ${SETTLED.fray.toFixed(2)});
   mx = vec3(mx.x, mx.y * lies, mx.z + mx.y * (1.0 - lies));
 #endif
   vec3 k = mx + vec3(a.z, b.z, rt.x) * ${TERRAIN_BLEND.contrast.toFixed(2)} * step(0.02, mx);
