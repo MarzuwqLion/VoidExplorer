@@ -4,13 +4,15 @@ import { buildSpaceRig } from '../world/sky';
 import { GRADES } from '../data/atmosphere';
 import { Scene } from './scene';
 import { MapSim } from './mapSim';
+import { MapCloseup } from './mapCloseup';
+import { MapMarkers, OrbitLine, landingRing } from './mapMarkers';
 import { PLANETS, PLANET_BY_ID, STAR, BELT, type PlanetDef } from '../data/planets';
-import { MAP } from '../data/systemMap';
+import { MAP, MAP_LOOK } from '../data/systemMap';
 import { TRANSITIONS } from '../data/tuning';
 import { NAMES, speakerName, type MissionPlanet } from '../data/names';
 import { MAP_RADIO } from '../data/dialogue/radio';
 import { buildPlanetMesh } from '../world/planetMesh';
-import { buildShip } from '../world/models/ship';
+import { buildShip, setEngines } from '../world/models/ship';
 import { buildShuttle } from '../world/models/shuttle';
 import { makeStarfield } from '../world/space';
 import { makeStar, spaceTime } from '../world/star';
@@ -22,9 +24,6 @@ import { h } from '../ui/screens';
 import { Rng } from '../core/rng';
 
 type Phase = 'fly' | 'landing' | 'takeoff';
-
-/** Sunlight for the survey card's close-up: over the viewer's left shoulder. */
-const CARD_SUN = new THREE.Vector3(-60, 35, 70);
 
 /** The steerable system map. */
 export class SystemMapScene extends Scene {
@@ -38,8 +37,8 @@ export class SystemMapScene extends Scene {
   private zoom = MAP.zoomStart;
   private panel!: SurveyPanel;
   private hudEl!: HTMLElement;
-  private labels = new Map<string, HTMLElement>();
-  private arrows = new Map<string, HTMLElement>();
+  private markers!: MapMarkers;
+  private orbits = new Map<string, OrbitLine>();
   private warn!: HTMLElement;
   private hold!: HTMLElement;
   private comms!: HTMLElement;
@@ -49,8 +48,10 @@ export class SystemMapScene extends Scene {
   private target: PlanetDef | null = null;
   private card: HTMLElement | null = null;
   private belt!: THREE.InstancedMesh;
-  private closeup: { renderer: THREE.WebGLRenderer | null; scene: THREE.Scene; cam: THREE.PerspectiveCamera; mesh: THREE.Group | null; id: string; warm: THREE.Object3D } | null = null;
+  private closeup!: MapCloseup;
   private wasSunWarn = false;
+  private bank = 0;
+  private lastHeading = 0;
 
   enter(opts: Record<string, unknown>): void {
     const g = this.game;
@@ -72,25 +73,18 @@ export class SystemMapScene extends Scene {
     this.three.add(makeStar(STAR.radius));
     const sunLight = new THREE.PointLight(0xffd0a0, 3.2, 0, 0);
     this.three.add(sunLight);
-    const orbitMat = new THREE.LineBasicMaterial({ color: 0x3a5a7a, transparent: true, opacity: 0.45 });
+    // The planets light themselves; these reach the ship, the shuttle and the belt.
+    const key = new THREE.DirectionalLight(MAP_LOOK.key, MAP_LOOK.keyPower);
+    key.position.set(...MAP_LOOK.keyFrom);
+    this.three.add(key);
     for (const p of PLANETS) {
       const mesh = buildPlanetMesh(p);
       this.planets.set(p.id, mesh);
       this.three.add(mesh);
-      const pts: THREE.Vector3[] = [];
-      const inc = p.inclination ?? 0;
-      for (let i = 0; i <= 128; i++) {
-        const a = (i / 128) * Math.PI * 2;
-        pts.push(new THREE.Vector3(Math.cos(a) * p.orbit, Math.sin(a) * p.orbit * Math.sin(inc), Math.sin(a) * p.orbit * Math.cos(inc)));
-      }
-      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), p.landing.viable ? new THREE.LineBasicMaterial({ color: 0x3f8a5a, transparent: true, opacity: 0.6 }) : orbitMat);
-      this.three.add(line);
-      if (p.landing.viable) {
-        const ring = new THREE.Mesh(new THREE.RingGeometry(p.size * 1.6, p.size * 1.75, 40), new THREE.MeshBasicMaterial({ color: 0x7be38a, side: THREE.DoubleSide, transparent: true, opacity: 0.8 }));
-        ring.rotation.x = -Math.PI / 2;
-        ring.name = 'marker';
-        mesh.add(ring);
-      }
+      const orbit = new OrbitLine(p);
+      this.orbits.set(p.id, orbit);
+      this.three.add(orbit.line);
+      if (p.landing.viable) mesh.add(landingRing(p.size));
     }
     // The Shoal.
     const r = new Rng(42);
@@ -128,31 +122,15 @@ export class SystemMapScene extends Scene {
     };
     glyphs();
     const glyphTimer = setInterval(glyphs, 1000);
-    for (const p of PLANETS) {
-      const l = h('div', 'map-label' + (p.landing.viable ? ' hab' : ''), p.name, g.ui.world);
-      this.labels.set(p.id, l);
-      if (p.landing.viable) {
-        const a = h('div', 'map-arrow', undefined, g.ui.world);
-        a.style.display = 'none';
-        this.arrows.set(p.id, a);
-      }
-    }
+    this.markers = new MapMarkers(g.ui.world);
+    this.closeup = new MapCloseup(this.panel.canvas);
     this.onExit(() => {
       clearInterval(glyphTimer);
       this.panel.destroy();
       [this.hudEl, this.warn, this.hold, this.comms, help, this.card].forEach((e) => e?.remove());
-      this.labels.forEach((l) => l.remove());
-      this.arrows.forEach((a) => a.remove());
-      if (this.closeup) {
-        this.closeup.renderer?.dispose();
-        this.closeup.scene.traverse((o) => {
-          const mm = o as THREE.Mesh;
-          mm.geometry?.dispose();
-          (mm.material as THREE.Material | undefined)?.dispose?.();
-        });
-      }
+      this.markers.dispose();
+      this.closeup.dispose();
     });
-    this.setupCloseup();
     g.audio.setAmbient('space_drone');
     g.audio.setTension(0);
     const from = opts.fromPlanet as string | undefined;
@@ -197,27 +175,6 @@ export class SystemMapScene extends Scene {
     h('div', '', text, this.comms);
     this.comms.classList.add('on');
     this.commsT = 5;
-  }
-  private setupCloseup(): void {
-    const scene = new THREE.Scene();
-    scene.add(new THREE.AmbientLight(0xffffff, 0.35));
-    const d = new THREE.DirectionalLight(0xffe0c0, 2.2);
-    d.position.set(-3, 2, 4);
-    scene.add(d);
-    const cam = new THREE.PerspectiveCamera(35, 1, 0.1, 200);
-    let renderer: THREE.WebGLRenderer | null;
-    try {
-      renderer = new THREE.WebGLRenderer({ canvas: this.panel.canvas, alpha: true, antialias: true });
-      renderer.setPixelRatio(1);
-      renderer.setSize(256, 256, false);
-    } catch {
-      renderer = null;
-    }
-    // One ringed planet drawn once while the map loads, and kept: its shaders stay compiled, so nearing a planet never stalls.
-    const warm = buildPlanetMesh(PLANETS.find((p) => p.rings && p.air)!, CARD_SUN);
-    cam.position.z = 40;
-    renderer?.render(new THREE.Scene().add(warm), cam);
-    this.closeup = { renderer, scene, cam, mesh: null, id: '', warm };
   }
   private canLand(): boolean {
     const p = this.sim.near ? PLANET_BY_ID[this.sim.near] : null;
@@ -321,6 +278,7 @@ export class SystemMapScene extends Scene {
       const m = this.planets.get(p.id)!;
       const q = s.planetPos(p);
       m.position.set(q.x, q.y, q.z);
+      this.orbits.get(p.id)!.follow(m.position);
       // Keep distant planets readable: never smaller than a minimum on-screen size.
       const camDist = this.camera.position.distanceTo(m.position) || 1;
       m.scale.setScalar(Math.min(MAP.planetMaxInflate, Math.max(1, (MAP.planetMinAngle * camDist) / p.size)));
@@ -332,7 +290,13 @@ export class SystemMapScene extends Scene {
     this.belt.rotation.y += dt * 0.002;
     this.ship.position.set(s.x, 0, s.z);
     this.ship.rotation.y = s.heading;
-    this.trail.update(dt, this.ship, this.phase === 'fly' ? Math.min(1, s.speed / MAP.cruise) : 0);
+    const throttle = this.phase === 'fly' ? Math.min(1, s.speed / MAP.cruise) : 0;
+    setEngines(this.ship, MAP_LOOK.idleBurn + (1 - MAP_LOOK.idleBurn) * throttle);
+    // Lean into turns, and stay visible when the view is pulled far out.
+    this.bank += (THREE.MathUtils.clamp(this.turn(s.heading) * MAP_LOOK.bankPerTurn, -MAP_LOOK.bankMax, MAP_LOOK.bankMax) - this.bank) * Math.min(1, dt * 5);
+    this.ship.rotation.z = this.bank;
+    this.ship.scale.setScalar(MAP.shipScale * Math.max(1, this.zoom / MAP_LOOK.shipKeep));
+    this.trail.update(dt, this.ship, throttle);
     // Camera.
     let target = new THREE.Vector3(s.x, 0, s.z);
     let zoom = this.zoom;
@@ -359,8 +323,17 @@ export class SystemMapScene extends Scene {
     } else this.shuttle.visible = false;
     this.camera.position.set(target.x, target.y + zoom * Math.sin(tilt), target.z + zoom * Math.cos(tilt));
     this.camera.lookAt(target);
-    this.updateLabels();
-    this.renderCloseup(dt);
+    this.camera.updateMatrixWorld();
+    const st = this.game.state;
+    this.markers.update(this.camera, this.planets, s, this.zoom, this.phase === 'fly', (p) => !!p.landing.mission && st.missionsDone() < 2 && !st.data.missions[p.landing.mission]);
+    this.closeup.render(this.panel.current?.id, dt);
+  }
+
+  /** Heading change since the last frame, wrapped to half a turn. */
+  private turn(heading: number): number {
+    const d = Math.atan2(Math.sin(heading - this.lastHeading), Math.cos(heading - this.lastHeading));
+    this.lastHeading = heading;
+    return d;
   }
 
   private showCard(): void {
@@ -371,77 +344,5 @@ export class SystemMapScene extends Scene {
     t.style.animationDelay = '0s';
     const sub = h('p', '', p.name + '  ·  ' + NAMES.corps, this.card);
     sub.style.animationDelay = '0.5s';
-  }
-
-  private updateLabels(): void {
-    const w = window.innerWidth, hgt = window.innerHeight;
-    const v = new THREE.Vector3();
-    const allDone = this.game.state.missionsDone() >= 2;
-    for (const p of PLANETS) {
-      const m = this.planets.get(p.id)!;
-      v.copy(m.position).project(this.camera);
-      const on = v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1;
-      const l = this.labels.get(p.id)!;
-      const d = Math.hypot(m.position.x - this.sim.x, m.position.z - this.sim.z);
-      const show = on && this.phase === 'fly' && (d < MAP.labelRange || this.zoom > MAP.zoomLabels);
-      l.style.display = show ? 'block' : 'none';
-      if (show) {
-        l.style.left = ((v.x + 1) / 2) * w + 'px';
-        l.style.top = ((1 - v.y) / 2) * hgt + 'px';
-      }
-      const a = this.arrows.get(p.id);
-      if (a) {
-        const need = !allDone && !this.game.state.data.missions[p.landing.mission!] && !on && this.phase === 'fly';
-        a.style.display = need ? 'block' : 'none';
-        if (need) {
-          let x = v.x, y = v.y;
-          if (v.z > 1) {
-            x = -x;
-            y = -y;
-          }
-          const ang = Math.atan2(y, x);
-          const k = 0.9 / Math.max(Math.abs(Math.cos(ang)), Math.abs(Math.sin(ang)));
-          const ex = Math.cos(ang) * k, ey = Math.sin(ang) * k;
-          a.style.left = ((ex + 1) / 2) * w + 'px';
-          a.style.top = ((1 - ey) / 2) * hgt + 'px';
-          a.style.transform = 'translate(-50%,-50%) rotate(' + (90 - (ang * 180) / Math.PI) + 'deg)';
-        }
-      }
-    }
-  }
-
-  private renderCloseup(dt: number): void {
-    const c = this.closeup;
-    const cur = this.panel.current;
-    if (!c || !c.renderer || !cur) return;
-    if (c.id !== cur.id) {
-      if (c.mesh) {
-        c.scene.remove(c.mesh);
-        c.mesh.traverse((o) => {
-          const mm = o as THREE.Mesh;
-          mm.geometry?.dispose();
-          (mm.material as THREE.Material | undefined)?.dispose?.();
-        });
-      }
-      c.id = cur.id;
-      const p = PLANET_BY_ID[cur.id];
-      c.mesh = p ? buildPlanetMesh(p, CARD_SUN) : cur.id === STAR.id ? makeStar(2) : null;
-      if (cur.id === BELT.id) {
-        c.mesh = new THREE.Group();
-        const r = new Rng(5);
-        for (let i = 0; i < 12; i++) {
-          const rock = new THREE.Mesh(asteroid(i, 3), surface('rock', { color: 0x7a7068, scale: 0.4 }));
-          rock.position.set(r.range(-2, 2), r.range(-1.5, 1.5), r.range(-1, 1));
-          rock.scale.setScalar(r.range(0.4, 1.1));
-          c.mesh.add(rock);
-        }
-      }
-      if (c.mesh) c.scene.add(c.mesh);
-      const size = p ? p.size * (p.rings ? 2.4 : 1) : 2.2;
-      c.cam.position.set(0, size * 0.5, size * 3.6);
-      c.cam.lookAt(0, 0, 0);
-    }
-    if (c.mesh) c.mesh.rotation.y += dt * 0.4;
-    c.renderer.render(c.scene, c.cam);
   }
 }

@@ -85,3 +85,6 @@ Format: what — why — how to reverse.
 - Tracers, lasers, fireballs and warning discs are drawn as shader beams and domes in shared batches, so a busy fight adds few draw calls. — Reverse: src/world/beams.ts and src/world/fireballs.ts.
 - Ammo crates rest on the ground under a light marker instead of floating and spinning. — Reverse: src/ai/hazardViews.ts.
 - Removed src/world/models/optimize.ts, which nothing used once models were built merged. — Reverse: restore it from git history.
+- M26 The Sojourner is one plated hull of about 34,000 triangles shared by the title, map and end screen. On the map it is drawn larger than before, and larger still when zoomed out, so it never becomes a speck. — Reverse: `shipScale` and `shipKeep` in src/data/systemMap.ts.
+- Planet names sit under their planets, and a name that would cover another is left out until there is room. — Reverse: src/scenes/mapMarkers.ts.
+- The night side of planets gets a little blue light so they do not vanish when seen from behind. — Reverse: the ambient term in src/world/planetShader.ts.

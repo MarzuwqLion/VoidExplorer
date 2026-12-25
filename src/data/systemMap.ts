@@ -23,19 +23,45 @@ export const MAP = {
   planetMaxInflate: 4,
   /** Ship starts between the orbits of Amara and Korr. */
   start: { x: 0, z: 109, heading: 0 },
-  shipScale: 0.05,
+  shipScale: 0.08,
   returnHold: 0.5,
 };
 
+/** How the map looks: orbit lines, landing rings, names (pixels), ship light and engines. */
+export const MAP_LOOK = {
+  orbitSteps: 180,
+  orbit: 0x4a78a8,
+  orbitLanding: 0x4fc07c,
+  landing: 0x7be38a,
+  /** Landing ring, in planet radii. */
+  ring: { inner: 1.6, outer: 1.66, tick: 1.42 },
+  /** Names sit this far under the planet, are taken to be this wide per letter (half) and this tall. */
+  labelGap: 16,
+  labelChar: 6,
+  labelLine: 20,
+  /** Names clear rings only up to this many planet radii. */
+  labelRim: 1.7,
+  key: 0xffe2c4,
+  keyPower: 2.4,
+  keyFrom: [-0.5, 1, 0.55] as [number, number, number],
+  idleBurn: 0.25,
+  bankPerTurn: 9,
+  bankMax: 0.5,
+  /** Zoom beyond which the ship is drawn larger so it never becomes a speck. */
+  shipKeep: 110,
+  /** Sunlight for the survey card's close-up: over the viewer's left shoulder. */
+  cardSun: [-60, 35, 70] as [number, number, number],
+};
+
 /** Engine trail particles: pool size, emission per second at full throttle, lifetime (s), point size and jitter
- * (map units), nozzle offsets in ship model space after scaling, and hot and cooled colours. */
+ * (map units), nozzle positions on the ship model (m), and hot and cooled colours. */
 export const TRAIL = {
   count: 600,
   rate: 120,
   life: 1.2,
-  size: 1.1,
+  size: 1.5,
   jitter: 0.25,
-  nozzles: [[-1.3, -0.05, 3.2], [1.3, -0.05, 3.2]] as [number, number, number][],
+  nozzles: [[-26, -1, 62], [26, -1, 62]] as [number, number, number][],
   hot: 0xbfe6ff,
   cold: 0x2a5aa0,
 };

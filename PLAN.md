@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M26 Space: planets, sun, nebula, ship, title, map and end screen.
+Next up: M27 Interface: type scale, icons, HUD, menus, dialogue, upgrade terminal.
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -116,7 +116,10 @@ Next up: M26 Space: planets, sun, nebula, ship, title, map and end screen.
   - [x] unit tests: triangle budgets, feet on the floor, weak spots match their hit boxes, lobbed shots land on target
   - [x] draw calls 191 at most; every enemy type fights and dies in the browser test
   - [x] screenshots reviewed: each creature, the Foreman, acid, mortar, laser, explosions
-- [ ] M26 Space: planets, sun, nebula, ship, title, map and end screen
+- [x] M26 Space: planets, sun, nebula, ship, title, map and end screen
+  - [x] unit tests: ship size and budget, trails leave the engine bells, orbits pass through their planets, landing rings clear
+  - [x] draw calls 83 on the map; source files under 400 lines (systemMap.ts split in three)
+  - [x] screenshots reviewed: ship, title, end screen, map near, mid and far
 - [ ] M27 Interface: type scale, icons, HUD, menus, dialogue, upgrade terminal
 - [ ] M28 Phones: touch controls, small-screen layout, low quality level inside its budget
 - [ ] M29 Framing and final pass

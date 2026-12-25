@@ -20,7 +20,7 @@ const CSS = `
 .map-hud .count { font-size: 1.3rem; letter-spacing: 0.1em; }
 .map-hud .lbl { color: var(--amber); font-size: 0.75rem; letter-spacing: 0.2em; text-transform: uppercase; }
 .map-help { position: absolute; left: 2vw; bottom: 3vh; color: var(--ink-dim); font-size: 0.85rem; line-height: 1.6; }
-.map-label { position: absolute; transform: translate(-50%, -150%); font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; color: #dfe8f0; text-shadow: 0 1px 3px #000; white-space: nowrap; }
+.map-label { position: absolute; transform: translate(-50%, -50%); font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; color: #dfe8f0; text-shadow: 0 1px 3px #000; white-space: nowrap; }
 .map-label.hab { color: var(--good); }
 .map-label.hab::before { content: '+ '; }
 .map-arrow { position: absolute; width: 0; height: 0; border-left: 0.6rem solid transparent; border-right: 0.6rem solid transparent; border-bottom: 1.2rem solid var(--good); filter: drop-shadow(0 0 4px #000); }
