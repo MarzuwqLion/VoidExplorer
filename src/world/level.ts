@@ -59,6 +59,8 @@ export interface RampPrim extends Common {
   y1: number;
   width: number;
   thickness?: number;
+  /** 'stairs', or a box model laid along the slope. */
+  model?: string;
 }
 export interface TreePrim extends Common {
   kind: 'tree';

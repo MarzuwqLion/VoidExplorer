@@ -50,5 +50,9 @@ export const TERRAIN_BLEND = { contrast: 0.7, depth: 0.25, macro: 0.031, macroSt
  * how much the rock texture breaks their edges (m), and the steepness where they appear. */
 export const STRATA = { bed: 1.9, warp: 1.6, warpSize: 26, rough: 0.55, tone: 0.3, ledge: 0.7, from: 0.28, to: 0.6 };
 
+/** Snow that settles on cliffs: upward part of the normal where it starts and is complete, how ragged its edge is (fine, broad),
+ * the share of beds that stay bare, how thickly it lies along the others and how long its unbroken runs are (m). */
+export const SETTLED = { from: 0.62, to: 0.8, rag: 0.5, patch: 0.5, beds: 0.5, dust: 0.8, run: 21 };
+
 /** Skin tint for light in shade, at grazing angles and in direct light. */
 export const SKIN = { shade: ['1.5', '1.08', '0.86'], edge: ['2.1', '1.05', '0.75'], lit: ['1.08', '0.99', '0.94'] };

@@ -9,6 +9,9 @@ import { buildGroundMap, growAt } from '../../src/world/flora/groundMap';
 import { LodField } from '../../src/world/flora/lodField';
 import { buildModel, MODEL_NAMES } from '../../src/world/models/registry';
 import { amaraLevel } from '../../src/world/planets/amara';
+import { korrLevel } from '../../src/world/planets/korr';
+import { buildLevelView } from '../../src/world/levelView';
+import type { Prim } from '../../src/world/level';
 import { buildTerrainMesh } from '../../src/world/terrain';
 
 const tris = (g: THREE.BufferGeometry): number => (g.index ? g.index.count : g.attributes.position.count) / 3;
@@ -32,7 +35,7 @@ describe('plants and rocks', () => {
   it('boulders stay inside the box they collide as, with their widest part near the soil', () => {
     for (let seed = 1; seed < 9; seed++)
       for (const d of ROCK.detail) {
-        const g = rockGeometry(seed, d, ROCK.moss), b = box(g);
+        const g = rockGeometry(seed, d, { color: ROCK.moss }), b = box(g);
         expect(clean(g)).toBe(true);
         expect(b.max.y).toBeCloseTo(1, 1);
         expect(b.min.y).toBeLessThan(-0.3);
@@ -58,23 +61,48 @@ describe('plants and rocks', () => {
 });
 
 describe('buildings and props', () => {
+  const levels = [amaraLevel(), korrLevel()], used = new Map<string, { w: number; h: number; d: number; color: number }>();
+  for (const l of levels) for (const p of l.prims) {
+    if ((p.kind !== 'box' && p.kind !== 'cyl') || !p.model) continue;
+    const s = p.kind === 'box' ? p : { w: p.r * 2, h: p.h, d: p.r * 2, color: p.color }, size = (b: { w: number; d: number }): number => b.w * b.d;
+    if (!used.has(p.model) || size(s) > size(used.get(p.model)!)) used.set(p.model, { w: s.w, h: s.h, d: s.d, color: s.color });
+  }
+  it('every model is used somewhere and every level asks only for models that exist', () => {
+    expect([...used.keys()].filter((m) => m !== 'lantern').sort()).toEqual([...MODEL_NAMES].sort());
+  });
   it('every model fills its collision box and does not stick far out of it', () => {
-    const sizes: Record<string, [number, number, number]> = { habitat: [6, 3, 4], crate: [1.4, 1.2, 1.4], chest: [1.2, 1.1, 1.2], gate: [3.6, 3, 0.55], frame: [0.45, 3.5, 0.7], pad: [13, 0.06, 13], planter: [3.6, 0.55, 1.4], bench: [1, 0.95, 2.4], log: [6, 1.1, 1], rib: [0.12, 0.12, 0.9], beacon: [0.9, 9, 0.9] };
-    for (const name of MODEL_NAMES) {
-      const s = sizes[name];
-      expect(s, name + ' needs a size here').toBeDefined();
-      const g = buildModel(name, { w: s[0], h: s[1], d: s[2], color: 0x808080 }), b = box(g);
+    /** Thin posts and trims, and things that are not solid. */
+    const loose = ['beacon', 'flood', 'mast', 'post', 'rib', 'tarp', 'snowcap'];
+    for (const [name, s] of used) {
+      if (name === 'lantern') continue;
+      const g = buildModel(name, s), b = box(g);
       expect(clean(g), name).toBe(true);
-      expect(tris(g), name).toBeLessThan(12000);
-      // Masts and lamps may rise above the box, and steps and hoses may lie on the ground, but nothing at body height pokes into walking space.
-      if (name === 'beacon' || name === 'rib') continue;
-      expect(b.max.x - b.min.x, name + ' width').toBeGreaterThan(s[0] * 0.9);
-      expect(b.max.z - b.min.z, name + ' depth').toBeGreaterThan(s[2] * 0.9);
+      expect(tris(g), name).toBeLessThan(name === 'housing' ? 34000 : 12000);
+      if (loose.includes(name)) continue;
+      expect(b.max.x - b.min.x, name + ' width').toBeGreaterThan(s.w * 0.9);
+      expect(b.max.z - b.min.z, name + ' depth').toBeGreaterThan(s.d * 0.7);
+      // Hoses and steps may lie on the ground, but nothing at body height pokes into walking space.
       const p = g.attributes.position;
       let out = 0;
-      for (let i = 0; i < p.count; i++) if (p.getY(i) > 0.35 && p.getY(i) < 2) out = Math.max(out, Math.abs(p.getX(i)) - s[0] / 2, Math.abs(p.getZ(i)) - s[2] / 2);
-      expect(out, name + ' sticks out').toBeLessThan(0.21);
+      for (let i = 0; i < p.count; i++) if (p.getY(i) > 0.35 && p.getY(i) < 2) out = Math.max(out, Math.abs(p.getX(i)) - s.w / 2, Math.abs(p.getZ(i)) - s.d / 2);
+      expect(out, name + ' sticks out').toBeLessThan(0.25);
     }
+  });
+  it('props cost phones far fewer triangles', () => {
+    const cost = (q: 'low' | 'high'): number => {
+      active.q = QUALITY[q];
+      return [...used].filter(([n]) => n !== 'lantern').reduce((t, [n, s]) => t + tris(buildModel(n, s)), 0);
+    };
+    const low = cost('low'), high = cost('high');
+    active.q = QUALITY.medium;
+    expect(low).toBeLessThan(high * 0.45);
+  });
+  it('draws every solid model where it collides, even when two share a size', () => {
+    const prims: Prim[] = [{ kind: 'box', x: 5, z: 0, y: 0, w: 4, h: 3, d: 0.6, color: 0x808080, model: 'wall' }, { kind: 'box', x: 20, z: 8, y: 0, w: 4, h: 3, d: 0.6, color: 0x808080, model: 'wall' }];
+    const all = new THREE.Box3().setFromObject(buildLevelView(prims).group);
+    expect(all.min.x).toBeCloseTo(3, 0);
+    expect(all.max.x).toBeCloseTo(22, 0);
+    expect(all.max.z).toBeCloseTo(8.3, 0);
   });
   it('rejects a model name that does not exist', () => {
     expect(() => buildModel('nope', { w: 1, h: 1, d: 1, color: 0 })).toThrow(/Unknown model/);

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { LOD, ROCK, TREE } from '../data/flora';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { LOD, PROP_PATCH, ROCK, TREE } from '../data/flora';
 import { LEVEL_GLOW, type SurfId } from '../data/surfaces';
 import { active } from '../core/quality';
 import { hash2 } from '../core/rng';
@@ -9,8 +10,8 @@ import { surface, type SurfSpace } from './surfaces';
 import { LodField, type LodItem } from './flora/lodField';
 import { floraMaterial } from './flora/leafMaterial';
 import { lanternGeometry, treeGeometry } from './flora/plants';
-import { rockGeometry } from './flora/rocks';
-import { buildModel, kitMaterial } from './models/registry';
+import { rockGeometry, type RockTop } from './flora/rocks';
+import { buildModel, buildStairs, kitMaterial } from './models/registry';
 
 const UP = new THREE.Vector3(0, 1, 0);
 function key(p: { color: number; emissive?: number; mat?: string }): string {
@@ -35,6 +36,11 @@ function instanced(geo: THREE.BufferGeometry, m: THREE.Material, mats: THREE.Mat
   im.computeBoundingSphere();
   return im;
 }
+function solid(g: THREE.BufferGeometry, m: THREE.Material): THREE.Mesh {
+  const mesh = new THREE.Mesh(g, m);
+  mesh.castShadow = mesh.receiveShadow = true;
+  return mesh;
+}
 function group<T>(list: T[], k: (t: T) => string): T[][] {
   const m = new Map<string, T[]>();
   for (const t of list) {
@@ -58,7 +64,7 @@ export interface LevelView {
 }
 
 /** Build every primitive. top is what settles on rocks: moss, snow or nothing. ground lets rocks on a slope reach down to the soil. */
-export function buildLevelView(prims: Prim[], top: number | null = null, ground: ((x: number, z: number) => number) | null = null): LevelView {
+export function buildLevelView(prims: Prim[], top: RockTop | null = null, ground: ((x: number, z: number) => number) | null = null): LevelView {
   const out = new THREE.Group(), byId = new Map<string, THREE.Object3D>(), fields: LodField[] = [];
   const of = <K extends Prim['kind']>(kind: K) => prims.filter((p) => p.kind === kind) as Extract<Prim, { kind: K }>[];
   const add = (o: THREE.Object3D, id?: string): void => {
@@ -83,27 +89,37 @@ export function buildLevelView(prims: Prim[], top: number | null = null, ground:
   }
   for (const l of group(plain.filter((b) => !b.id), (p) => key(p) + (p.noShadow ? ':ns' : ''))) add(instanced(unitBox, levelMaterial(l[0], 'box'), l.map(at), !l[0].noShadow));
 
-  // Detailed models: one mesh per size and colour, repeated where the level repeats it.
+  // Detailed models: repeated ones are instanced, one-offs are joined into a mesh per patch of ground.
   const models = boxes.filter((p) => p.model && p.model !== PLANT), glowing = boxes.filter((p) => p.model === PLANT);
-  if (models.length || of('cyl').some((p) => p.model)) {
-    const mat = kitMaterial();
-    for (const l of group(models, (p) => [p.model, p.w.toFixed(2), p.h.toFixed(2), p.d.toFixed(2), p.color, p.id ?? ''].join())) {
-      const m = instanced(buildModel(l[0].model!, l[0]), mat, l.map((p) => place(p.x, p.y ?? 0, p.z, p.rotY ?? 0)));
-      add(m, l[0].id);
-    }
-    for (const p of of('cyl')) if (p.model) {
-      const m = new THREE.Mesh(buildModel(p.model, { w: p.r * 2, h: p.h, d: p.r * 2, color: p.color }), mat);
-      m.position.set(p.x, p.y ?? 0, p.z);
-      m.castShadow = m.receiveShadow = true;
-      add(m, p.id);
-    }
+  const kit = kitMaterial(), single = new Map<string, THREE.BufferGeometry[]>();
+  const join = (x: number, z: number, g: THREE.BufferGeometry): void => {
+    const id = Math.floor(x / PROP_PATCH) + ':' + Math.floor(z / PROP_PATCH);
+    if (!single.has(id)) single.set(id, []);
+    single.get(id)!.push(g);
+  };
+  for (const l of group(models, (p) => [p.model, p.w.toFixed(2), p.h.toFixed(2), p.d.toFixed(2), p.color, p.id ?? ''].join())) {
+    const g = buildModel(l[0].model!, l[0]), m = l.map((p) => place(p.x, p.y ?? 0, p.z, p.rotY ?? 0));
+    if (l[0].id || l.length > 2) add(instanced(g, kit, m), l[0].id);
+    else l.forEach((p, i) => join(p.x, p.z, g.clone().applyMatrix4(m[i])));
+  }
+  for (const p of of('cyl')) {
+    if (!p.model) continue;
+    const g = buildModel(p.model, { w: p.r * 2, h: p.h, d: p.r * 2, color: p.color }).translate(p.x, p.y ?? 0, p.z);
+    if (!p.id) join(p.x, p.z, g);
+    else add(solid(g, kit), p.id);
   }
   for (const p of of('cyl')) if (!p.model) add(cylinder(p, top), p.id);
   for (const p of of('ramp')) {
     const dx = p.x1 - p.x0, dz = p.z1 - p.z0, dy = p.y1 - p.y0;
     const len = Math.hypot(dx, dz);
     const th = p.thickness ?? 0.4;
-    const q = quatYawPitch(Math.atan2(-dx, -dz), Math.atan2(dy, len));
+    const yaw = Math.atan2(-dx, -dz), q = quatYawPitch(yaw, Math.atan2(dy, len));
+    if (p.model) {
+      const g = p.model === 'stairs' ? buildStairs(p.width, len, dy).applyMatrix4(place(p.x0, p.y0, p.z0, yaw)) : buildModel(p.model, { w: p.width, h: th, d: Math.hypot(len, dy), color: p.color });
+      if (p.model !== 'stairs') g.translate(0, -th, 0).applyQuaternion(new THREE.Quaternion(q.x, q.y, q.z, q.w)).translate((p.x0 + p.x1) / 2, (p.y0 + p.y1) / 2, (p.z0 + p.z1) / 2);
+      join((p.x0 + p.x1) / 2, (p.z0 + p.z1) / 2, g);
+      continue;
+    }
     const mesh = new THREE.Mesh(unitBox, levelMaterial(p, 'box'));
     mesh.scale.set(p.width, th, Math.hypot(len, dy));
     mesh.quaternion.set(q.x, q.y, q.z, q.w);
@@ -111,6 +127,7 @@ export function buildLevelView(prims: Prim[], top: number | null = null, ground:
     mesh.castShadow = mesh.receiveShadow = true;
     add(mesh);
   }
+  for (const l of single.values()) add(solid(mergeGeometries(l), kit));
   if (of('rock').length) rocks(of('rock'), top, ground).forEach(field);
   if (of('tree').length || glowing.length) {
     const mat = floraMaterial(1);
@@ -121,9 +138,9 @@ export function buildLevelView(prims: Prim[], top: number | null = null, ground:
 }
 
 /** Rock pillars are cut like boulders; everything else is a plain drum. */
-function cylinder(p: CylPrim, top: number | null): THREE.Mesh {
+function cylinder(p: CylPrim, top: RockTop | null): THREE.Mesh {
   if (p.mat === 'rock') {
-    const g = rockGeometry(Math.round(hash2(Math.round(p.x), Math.round(p.z), 5) * 90) + 7, ROCK.detail[0], top, ROCK.pillarBuried), m = new THREE.Mesh(g, surface('rock', { color: p.color, space: 'world', vertexColors: true }));
+    const g = rockGeometry(Math.round(hash2(Math.round(p.x), Math.round(p.z), 5) * 90) + 7, ROCK.detail[0], top, ROCK.pillarBuried, p.color), m = new THREE.Mesh(g, surface('rock', { color: p.color, space: 'world', vertexColors: true }));
     m.scale.set(p.r * 2.3, p.h * 1.08, p.r * 2.3);
     m.position.set(p.x, p.y ?? 0, p.z);
     m.castShadow = m.receiveShadow = true;
@@ -137,7 +154,7 @@ function cylinder(p: CylPrim, top: number | null): THREE.Mesh {
 }
 
 const level = () => LOD[active.q.id];
-function rocks(list: RockPrim[], top: number | null, ground: ((x: number, z: number) => number) | null): LodField[] {
+function rocks(list: RockPrim[], top: RockTop | null, ground: ((x: number, z: number) => number) | null): LodField[] {
   /** How far the soil drops away on the low side of a rock (m). */
   const drop = (p: RockPrim): number => {
     if (!ground) return 0;
@@ -148,7 +165,7 @@ function rocks(list: RockPrim[], top: number | null, ground: ((x: number, z: num
   return group(list, (p) => p.color + ':' + (p.seed % (ROCK.variants / 2))).map((l) => {
     const p0 = l[0], seed = (p0.seed % (ROCK.variants / 2)) + (p0.color % 7) * 10 + 1;
     const items = l.map((p): LodItem => ({ m: place(p.x, (p.y ?? 0) - 0.05 - drop(p), p.z, p.rotY ?? 0, p.w * 1.04, p.h * 1.1 + drop(p), p.d * 1.04), r: Math.hypot(p.w, p.h, p.d) / 2, y: p.h / 2, tint: new THREE.Color().setScalar(0.88 + 0.26 * hash2(Math.round(p.x * 7), Math.round(p.z * 7), 3)) }));
-    return new LodField(detail.map((d) => rockGeometry(seed, d, top)), surface('rock', { color: p0.color, space: 'world', vertexColors: true }), items, level().rock, level().view);
+    return new LodField(detail.map((d) => rockGeometry(seed, d, top, ROCK.buried, p0.color)), surface('rock', { color: p0.color, space: 'world', vertexColors: true }), items, level().rock, level().view);
   });
 }
 

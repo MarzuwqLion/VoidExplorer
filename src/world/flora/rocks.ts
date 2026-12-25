@@ -6,11 +6,17 @@ import { Rng, hash2, valueNoise } from '../../core/rng';
 /** Smooth 3D-ish noise from three slices. */
 const noise3 = (x: number, y: number, z: number, s: number): number => (valueNoise(x, y, s) + valueNoise(y + 7.3, z, s + 1) + valueNoise(z + 3.1, x, s + 2)) / 3 - 0.5;
 
+/** What settles on rocks. A stain tints the rock (moss); a cover hides it (snow). */
+export interface RockTop {
+  color: number;
+  cover?: boolean;
+}
+
 /**
  * A boulder about one unit across, sunk into the ground at y = 0 so its widest part meets the soil: a ball cut by random
- * planes, so it has broad broken faces, with worn rock layers and noise. Vertex colour carries moss on top and shade underneath, relative to the rock.
+ * planes, so it has broad broken faces, with worn rock layers and noise. Vertex colour carries moss or snow on top and shade underneath, relative to the rock.
  */
-export function rockGeometry(seed: number, detail: number, moss: number | null, buried = ROCK.buried): THREE.BufferGeometry {
+export function rockGeometry(seed: number, detail: number, top: RockTop | null, buried = ROCK.buried, base = 0xffffff): THREE.BufferGeometry {
   const r = new Rng(seed * 977 + 13);
   const planes: { n: THREE.Vector3; h: number }[] = [];
   for (let i = 0; i < ROCK.planes; i++) {
@@ -45,14 +51,17 @@ export function rockGeometry(seed: number, detail: number, moss: number | null, 
   for (let i = 0; i < pos.count; i++) pos.setXYZ(i, (pos.getX(i) - mid.x) / size.x, ((pos.getY(i) - b.min.y) / size.y - buried) / (1 - buried), (pos.getZ(i) - mid.z) / size.z);
   g.computeVertexNormals();
   const nor = g.attributes.normal as THREE.BufferAttribute, col = new Float32Array(pos.count * 3);
-  const green = moss === null ? null : new THREE.Color(moss);
+  const lay = top && new THREE.Color(top.color), under = new THREE.Color(base);
+  // Vertex colour multiplies the rock's own, so a cover has to cancel it.
+  if (lay && top.cover) lay.setRGB(lay.r / under.r, lay.g / under.g, lay.b / under.b);
+  const from = top?.cover ? ROCK.snowFrom : ROCK.mossFrom;
   for (let i = 0; i < pos.count; i++) {
     const y = pos.getY(i), n = noise3(pos.getX(i) * 3.1, y * 3.1, pos.getZ(i) * 3.1, seed + 31);
     const k = (0.5 + 0.5 * Math.min(1, Math.max(0, y / 0.45))) * (0.95 + n * 0.5);
     const c = new THREE.Color(k, k, k);
-    if (green) {
-      const m = Math.min(1, Math.max(0, (nor.getY(i) + n * 1.1 - ROCK.mossFrom) / 0.2));
-      c.lerp(new THREE.Color(green.r * k, green.g * k, green.b * k), m);
+    if (lay) {
+      const m = Math.min(1, Math.max(0, (nor.getY(i) + n * 1.1 - from) / 0.2)), shade = top!.cover ? 0.85 + 0.15 * k : k;
+      c.lerp(new THREE.Color(lay.r * shade, lay.g * shade, lay.b * shade), m);
     }
     col.set([c.r, c.g, c.b], i * 3);
   }

@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M23 Korr.
+Next up: M24 Bridge interior.
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -103,7 +103,10 @@ Next up: M23 Korr.
   - [x] unit tests: plant and rock shapes, grass budgets per quality level, models fit their collision boxes
   - [x] draw calls 151 at most on high quality; both Amara mission routes completed by the bot
   - [x] screenshots reviewed: grove, meadow, ravine, station, lake, landing pad
-- [ ] M23 Korr: building kit, snow, machinery, lights, sky
+- [x] M23 Korr: building kit, snow, machinery, lights, sky
+  - [x] unit tests: every model fits its collision box at the sizes the levels use, none unused, phones pay under 45% of the triangles
+  - [x] draw calls 146 at most; both Korr routes completed by the bot
+  - [x] screenshots reviewed: yard, hall, dock, cliffs, conveyor, drifts
 - [ ] M24 Bridge interior
 - [ ] M25 Weapons, creatures, Foreman and combat effects
   - [ ] distant creatures and the Foreman animate instead of sliding in a frozen pose

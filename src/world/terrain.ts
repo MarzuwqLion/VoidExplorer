@@ -18,6 +18,8 @@ export interface TerrainDef {
   mix: (x: number, z: number, h: number, slope: number) => [number, number, number];
   /** Grass grows on the first layer. */
   grass?: boolean;
+  /** Colour of the snow that settles on ledges and gentle faces. */
+  snow?: number;
   /** Extra visual ring beyond the playable area (m). */
   skirt?: number;
   /** Height of the land beyond the square, given the height at its edge and the distance from it. */
@@ -68,7 +70,7 @@ export function buildTerrainMesh(d: TerrainDef, arrays = terrainArrays(d)): THRE
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.setAttribute('aMix', new THREE.BufferAttribute(mix, 3));
-  const m = terrainMaterial(d.layers, d.grass ? active.q.grassRange * (1 + COVER.ahead) : 0);
+  const m = terrainMaterial(d.layers, d.grass ? active.q.grassRange * (1 + COVER.ahead) : 0, d.snow);
   const mesh = new THREE.Mesh(geo, m);
   mesh.receiveShadow = true;
   mesh.name = 'terrain';

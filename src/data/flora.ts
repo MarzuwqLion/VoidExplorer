@@ -6,6 +6,8 @@ export const LOD = {
   medium: { tree: [16, 52], rock: [16, 48], plant: [45], view: 220 },
   high: { tree: [26, 80], rock: [26, 80], plant: [70], view: 400 },
 } as const;
+/** One-off props are joined into one mesh per square of this size (m). */
+export const PROP_PATCH = 45;
 /** Re-sort plants after the camera moves this far (m) or turns past this cosine; padding (m) kept around the view. */
 export const LOD_STEP = { move: 1.2, turn: 0.997, pad: 5 };
 
@@ -17,8 +19,8 @@ export const TREE = {
   strands: 16, strandLength: [0.7, 2.1] as [number, number],
 };
 
-/** Boulders: cutting planes, how sharp their edges are, surface noise, layers and their depth, share hidden below ground (boulders, pillars), how far (m) one may stretch down a slope, subdivision per mesh, moss cover. */
-export const ROCK = { variants: 6, planes: 15, blend: 0.014, noise: 0.045, beds: 5.5, bedDepth: 0.028, buried: 0.34, pillarBuried: 0.52, reach: 1.4, detail: [13, 6, 2], lowDetail: [7, 3, 2], moss: 0x5d8f52, mossFrom: 0.62 };
+/** Boulders: cutting planes, how sharp their edges are, surface noise, layers and their depth, share hidden below ground (boulders, pillars), how far (m) one may stretch down a slope, subdivision per mesh, moss colour, and how level a face must be to hold moss or snow. */
+export const ROCK = { variants: 6, planes: 15, blend: 0.014, noise: 0.045, beds: 5.5, bedDepth: 0.028, buried: 0.34, pillarBuried: 0.52, reach: 1.4, detail: [13, 6, 2], lowDetail: [7, 3, 2], moss: 0x5d8f52, mossFrom: 0.62, snowFrom: 0.42 };
 
 /** Grass and flowers that follow the camera. Share of the quality level's grass count, size range (m), and how the wind bends it. */
 export const COVER = {

@@ -1,14 +1,16 @@
 import * as THREE from 'three';
 import { MeshBuilder, type Finish } from '../meshBuilder';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { active } from '../../core/quality';
 import { shade } from './shapes';
 
 type V3 = [number, number, number];
+const segs = (n: number): number => Math.max(6, Math.round(n * active.q.round));
 
 /** Box with one bevel per edge: round enough for buildings at a third of the triangles used on characters. */
 function rbox(w: number, h: number, d: number, r = 0.02): THREE.BufferGeometry {
   const lim = Math.min(w, h, d) / 2 - 0.0005, b = Math.min(r, lim);
-  return b < 0.006 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, 1, b);
+  return b < active.q.bevel ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, 1, b);
 }
 
 /** Building blocks for machines and buildings: everything has softened edges and sits in one mesh. */
@@ -19,18 +21,18 @@ export class Kit extends MeshBuilder {
   }
   /** Cylinder with a bevelled rim; axis along y before rotation. */
   cyl(f: Finish, x: number, y: number, z: number, r: number, h: number, o: { top?: number; seg?: number; rot?: V3; bevel?: number } = {}): this {
-    const t = o.top ?? r, b = Math.min(o.bevel ?? 0.02, r * 0.4, h * 0.3), s = o.seg ?? 20;
+    const t = o.top ?? r, b = Math.min(o.bevel ?? 0.02, r * 0.4, h * 0.3), s = segs(o.seg ?? 20);
     const pts = [[0, -h / 2], [Math.max(0.001, r - b), -h / 2], [r, -h / 2 + b], [t, h / 2 - b], [Math.max(0.001, t - b), h / 2], [0, h / 2]];
     return this.at(facetLathe(pts, s), f, x, y, z, ...(o.rot ?? [0, 0, 0]));
   }
   ball(f: Finish, x: number, y: number, z: number, r: number, s: V3 = [1, 1, 1]): this {
-    return this.at(new THREE.SphereGeometry(r, 16, 12).scale(...s), f, x, y, z);
+    return this.at(new THREE.SphereGeometry(r, segs(16), segs(12)).scale(...s), f, x, y, z);
   }
   /** Pipe or cable through points. */
   pipe(f: Finish, pts: V3[], r: number, o: { sides?: number; smooth?: boolean } = {}): this {
     const v = pts.map((p) => new THREE.Vector3(...p));
-    const line = o.smooth === false || v.length < 3 ? v : new THREE.CatmullRomCurve3(v, false, 'centripetal').getPoints(v.length * 5);
-    return this.tube(line, line.map(() => r), o.sides ?? 8, f);
+    const line = o.smooth === false || v.length < 3 ? v : new THREE.CatmullRomCurve3(v, false, 'centripetal').getPoints(Math.round(v.length * 5 * active.q.round));
+    return this.tube(line, line.map(() => r), Math.max(4, Math.round((o.sides ?? 8) * active.q.round)), f);
   }
   /** Solid from an outline in the z-y plane, running along x. */
   prism(f: Finish, outline: [number, number][], length: number, o: { x?: number; bevel?: number } = {}): this {

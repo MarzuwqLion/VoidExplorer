@@ -190,7 +190,7 @@ export function amaraLevel(): PlanetLevel {
     inside,
     weather: 'pollen',
     water: { y: -2, x0: -420, x1: -88, z0: -420, z1: 420 },
-    rockTop: ROCK.moss,
+    rockTop: { color: ROCK.moss },
     keepClear: [...A.nodes, ...Object.values(A.npcs), ...A.cores],
   };
 }

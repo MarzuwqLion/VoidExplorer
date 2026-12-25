@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { STRATA, SURF, SURFACES, TERRAIN_BLEND, type SurfId } from '../data/surfaces';
+import { SETTLED, STRATA, SURF, SURFACES, TERRAIN_BLEND, type SurfId } from '../data/surfaces';
 import { COVER } from '../data/flora';
 import { SURF_SAMPLE, extendMaterial, surfaceTexture } from './surfaces';
 
@@ -7,21 +7,27 @@ import { SURF_SAMPLE, extendMaterial, surfaceTexture } from './surfaces';
  * Ground material: three surfaces blended by the vertex attribute aMix, with the third (rock) also projected onto
  * steep faces. Where two meet, the taller texture wins, so gravel pokes through snow instead of fading into it.
  */
-export function terrainMaterial(layers: [SurfId, SurfId, SurfId], grassRange = 0): THREE.MeshStandardMaterial {
+export function terrainMaterial(layers: [SurfId, SurfId, SurfId], grassRange = 0, snow?: number): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
   const pack = layers.map((id) => new THREE.Vector4(SURFACES[id].size, SURFACES[id].bump, SURFACES[id].tone, SURF[id]));
   const rough = new THREE.Vector3(...layers.map((id) => SURFACES[id].rough));
-  return extendMaterial(m, 'terrain', (s) => {
-    Object.assign(s.uniforms, { uSurfTex: surfaceTexture, uLay: { value: pack }, uLayRough: { value: rough }, uGrassTo: { value: grassRange } });
+  return extendMaterial(m, 'terrain' + (snow === undefined ? '' : ':snow'), (s) => {
+    Object.assign(s.uniforms, { uSurfTex: surfaceTexture, uLay: { value: pack }, uLayRough: { value: rough }, uGrassTo: { value: grassRange }, uSnow: { value: new THREE.Color(snow ?? 0) } });
+    if (snow !== undefined) s.fragmentShader = '#define SETTLED_SNOW\n' + s.fragmentShader;
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec3 aMix; varying vec3 vMix; varying vec3 vGp; varying vec3 vGn;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvMix = aMix; vGp = (modelMatrix * vec4(transformed, 1.0)).xyz; vGn = normal;');
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
 varying vec3 vMix; varying vec3 vGp; varying vec3 vGn;
-uniform vec4 uLay[3]; uniform vec3 uLayRough; uniform float uGrassTo;
+uniform vec4 uLay[3]; uniform vec3 uLayRough; uniform float uGrassTo; uniform vec3 uSnow;
 ${SURF_SAMPLE}
 vec3 gGrad; float gRough;
+// Snow caught on the worn edge above some beds.
+float bedSnow(float y) {
+  float b = floor(y), f = y - b, h = fract(sin(b * 91.7) * 43758.5), edge = 0.62 + 0.24 * h;
+  return step(${SETTLED.beds.toFixed(2)}, fract(h * 7.3)) * smoothstep(edge, edge + 0.06, f) * (1.0 - smoothstep(0.84, 0.97, f));
+}
 // Layered beds: x = tone of the bed, y = slope of its worn edge.
 vec2 strata(float y) {
   float b = floor(y), f = y - b, h = fract(sin(b * 91.7) * 43758.5), n = fract(sin((b + 1.0) * 91.7) * 43758.5);
@@ -51,6 +57,17 @@ vec2 strata(float y) {
     gGrad.y += (a1.y + a2.y * 0.4) * ${STRATA.ledge.toFixed(2)} * steep * fade;
   }
   diffuseColor.rgb *= max((1.0 + tone * 2.0) * (1.0 + far * ${TERRAIN_BLEND.macroStrength.toFixed(2)} * (1.0 - 0.6 * k.y)), 0.05);
+#ifdef SETTLED_SNOW
+  {
+    float rag = b.z * ${SETTLED.rag.toFixed(2)} * fade + far * ${SETTLED.patch.toFixed(2)};
+    float lie = smoothstep(${SETTLED.from.toFixed(2)}, ${SETTLED.to.toFixed(2)}, n.y + rag + rt.x * 0.25) * step(0.02, k.z);
+    vec4 bend = surfRead(vec2(vGp.x + vGp.z, vGp.z - vGp.x) / ${STRATA.warpSize.toFixed(1)}, ${SURF.snow.toFixed(1)});
+    float by = (vGp.y + bend.z * ${STRATA.warp.toFixed(2)} + rt.x * ${STRATA.rough.toFixed(2)}) / ${STRATA.bed.toFixed(2)};
+    float cover = max(lie, bedSnow(by) * steep * smoothstep(0.02, 0.16, surfRead(vec2((vGp.x + vGp.z) / ${SETTLED.run.toFixed(1)}, floor(by) * 0.37), ${SURF.soil.toFixed(1)}).z + far * 0.5 + b.z * 0.5) * ${SETTLED.dust.toFixed(2)});
+    diffuseColor.rgb = mix(diffuseColor.rgb, uSnow * (1.0 + b.z * uLay[1].z * 2.0), cover);
+    gGrad = mix(gGrad, vec3(b.y, 0.0, b.x) * uLay[1].y / uLay[1].x * fade, cover * 0.8);
+  }
+#endif
   // Soil sits in shade between the blades, out to where the grass thins away.
   if (uGrassTo > 0.0) diffuseColor.rgb *= mix(1.0, ${COVER.under.toFixed(2)}, smoothstep(0.35, 0.8, vMix.x) * smoothstep(${STRATA.to.toFixed(2)}, ${(STRATA.from * 0.5).toFixed(2)}, 1.0 - n.y) * (1.0 - smoothstep(0.45, 1.15, length(vViewPosition) / uGrassTo)));
   gRough = dot(uLayRough, k) + (a.w * k.x + b.w * k.y + rt.y * k.z) * 0.35;

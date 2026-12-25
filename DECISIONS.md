@@ -72,3 +72,7 @@ Format: what — why — how to reverse.
 - Land beyond Amara's playable square is a lake and stepped mesas instead of an extruded edge. Nobody can walk there. — Reverse: remove `outer` in src/world/planets/amara.ts.
 - Flat mist sheets cut hard lines across rocks, so mist is now soft camera-facing puffs. — Reverse: src/world/mist.ts.
 - The boulders beside the tunnel mouth stand on the grove floor rather than on the slope above it; this moves one boulder's collision slightly. — Reverse: their `y` in amaraProps.ts.
+- M23 Korr: every box in the level names a detailed model (src/world/models/mine.ts, plant.ts) drawn inside its collision box. The rover's three small wheel colliders went with the old boxes; its body still blocks. — Reverse: drop the `model` fields in src/world/planets/korrProps.ts.
+- Snow on ledges and rock beds is painted by the terrain shader instead of being modelled, so it follows every cliff at no triangle cost. — Reverse: `snow` in src/world/planets/korr.ts.
+- Bevels and round parts on props are cut per quality level, which halves the triangles phones draw on Korr. — Reverse: `bevel` and `round` in src/data/quality.ts.
+- Ice patches now appear only on open ground at terrain height; one used to spike up through a corridor wall. — Reverse: n/a, bug fix.

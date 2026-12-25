@@ -1,3 +1,4 @@
+import type { RockTop } from '../world/flora/rocks';
 import type { Prim } from '../world/level';
 import type { TerrainDef } from '../world/terrain';
 import type { MissionPlanet } from '../data/names';
@@ -20,7 +21,7 @@ export interface PlanetLevel {
   /** Open water. */
   water?: WaterDef;
   /** Colour that settles on top of rocks. */
-  rockTop?: number;
+  rockTop?: RockTop;
   /** Places bushes must stay clear of. */
   keepClear?: XZ[];
   /** Snow or dust particles. */

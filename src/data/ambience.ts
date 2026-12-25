@@ -83,14 +83,15 @@ export const AMBIENCE: Record<'amara' | 'korr', AmbienceDef> = {
 /** Ground scatter per planet: counts, sizes (m) and colours. Placement keeps to open, gentle ground. */
 export const SCATTER = {
   amara: { pebbles: 520, pebbleColor: 0x8a7a6c, debris: 0 },
-  korr: { pebbles: 620, pebbleColor: 0x4a403a, debris: 220 },
+  korr: { pebbles: 620, pebbleColor: 0x6a4c40, debris: 150 },
   /** Area the scatter is spread over (m from origin) and how far from the player it is drawn. */
   extent: 104,
-  debrisColors: [0x6a4a34, 0x4a4e54, 0x8a5a2a, 0x2e3034],
+  /** Scrap size range (1 is about 0.8 m). */
+  debrisSize: [0.35, 1] as [number, number],
 };
 
 /** Snow drifts against walls and ice patches on open ground (Korr). */
-export const SNOWDRESS = { driftHeight: 0.45, driftDepth: 1.1, minWall: 2.5, icePatches: 34, iceRadius: [1.2, 3.2] as [number, number], iceColor: 0xb8d4ea, driftColor: 0xe6eef8 };
+export const SNOWDRESS = { driftHeight: 0.46, driftDepth: 1.4, minWall: 1.05, icePatches: 34, iceRadius: [1.2, 3.2] as [number, number], iceColor: 0xb8d4ea, driftColor: 0xe6eef8 };
 
 /** Spacing (m) of the coarse land beyond the playable square; must divide its size. */
 export const SKIRT_STEP = 10;

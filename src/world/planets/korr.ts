@@ -5,6 +5,7 @@ import { fbm } from '../../core/rng';
 import { SEED, RAMP, MESA, CANYON, BASIN, LOOKOUT_CAP, ALLEY, DOOR_POCKET, ALCOVES, FLATS, segDist, polyDist, canyonHw, korrProps } from './korrProps';
 
 const P = KORR.places;
+const SNOW = 0xe4ecf6;
 
 function rectDist(x: number, z: number, r: [number, number, number, number]): number {
   const dx = Math.max(r[0] - x, 0, x - r[1]), dz = Math.max(r[2] - z, 0, z - r[3]);
@@ -80,35 +81,37 @@ function height(x: number, z: number): number {
 }
 
 const C = {
-  ground: new THREE.Color(0x4a4a50), ground2: new THREE.Color(0x5c5452), rust: new THREE.Color(0x8a3a22), rustDark: new THREE.Color(0x6a2a18),
-  black: new THREE.Color(0x1a1414), frost: new THREE.Color(0xdde8f2), ice: new THREE.Color(0x9fb8d0),
+  ground: new THREE.Color(0x55504e), ground2: new THREE.Color(0x67584f), rust: new THREE.Color(0x94583f), rustDark: new THREE.Color(0x643a2b),
+  ash: new THREE.Color(0x4a4140), snow: new THREE.Color(SNOW), ice: new THREE.Color(0xa9bfd6),
 };
+/** Drifted snow against bare gravel. */
+const drift = (x: number, z: number): number => ss(0.42, 0.6, fbm(x * 0.05 + 3, z * 0.05, SEED + 9, 3) + 0.12 * (fbm(x * 0.4, z * 0.4, SEED + 11, 2) - 0.5));
 function color(x: number, z: number, h: number, slope: number): THREE.Color {
   const n = fbm(x * 0.08, z * 0.08, SEED + 7, 3);
-  if (slope > 0.2) {
-    const band = 0.5 + 0.5 * Math.sin(h * 0.9 + n * 5);
-    const c = C.rustDark.clone().lerp(C.rust, band);
-    if (n > 0.62) c.lerp(C.black, 0.45);
-    return slope < 0.32 ? c.lerp(C.frost, 0.45) : c;
-  }
-  if (h > 2.5) return C.frost.clone().lerp(C.ice, n * 0.7);
-  const c = C.ground.clone().lerp(C.ground2, n);
-  const snow = fbm(x * 0.05 + 3, z * 0.05, SEED + 9, 3) + 0.12 * (fbm(x * 0.4, z * 0.4, SEED + 11, 2) - 0.5);
-  return c.lerp(C.frost, ss(0.42, 0.6, snow));
+  if (slope > 0.18) return C.rustDark.clone().lerp(C.rust, 0.5 + 0.5 * Math.sin(h * 0.42 + n * 4)).lerp(C.ash, ss(0.52, 0.72, n) * 0.6);
+  if (h > 2.5) return C.snow.clone().lerp(C.ice, n * 0.6);
+  return C.ground.clone().lerp(C.ground2, n).lerp(C.snow, drift(x, z));
 }
 
 /** How much bare gravel, snow and rock shows. */
 function mix(x: number, z: number, h: number, slope: number): [number, number, number] {
   const rock = ss(0.18, 0.34, slope);
-  const snow = h > 2.5 ? 1 : ss(0.42, 0.6, fbm(x * 0.05 + 3, z * 0.05, SEED + 9, 3) + 0.12 * (fbm(x * 0.4, z * 0.4, SEED + 11, 2) - 0.5));
+  const snow = h > 2.5 ? 1 : drift(x, z);
   return [(1 - snow) * (1 - rock), snow * (1 - rock), rock];
+}
+
+/** The high desert beyond the mine: stepped mesas and buttes over a snowfield. */
+function outer(x: number, z: number, edge: number, far: number): number {
+  const n = fbm(x * 0.007 - 5, z * 0.007 + 8, SEED + 41, 4), mesa = ss(0.47, 0.52, n) * 24 + ss(0.56, 0.6, n) * 28 + ss(0.65, 0.68, n) * 22;
+  const land = 22 + mesa * ss(24, 120, far) + 7 * fbm(x * 0.03, z * 0.03, SEED + 42, 3) + far * 0.04, k = ss(0, 26, far);
+  return edge + (land - edge) * k;
 }
 
 /** Korr, mission "Cold Seam": a frozen canyon from the mesa LZ (south-west) to the mine's loading dock (north-east). */
 export function korrLevel(): PlanetLevel {
   return {
     id: 'korr',
-    terrain: { min: -110, max: 110, step: 1, height, color, layers: ['gravel', 'snow', 'rock'], mix, skirt: 300 },
+    terrain: { min: -110, max: 110, step: 1, height, color, layers: ['gravel', 'snow', 'rock'], mix, skirt: 300, outer, snow: SNOW },
     navGround: (x, z) => (regionDist(x, z) < 1.5 ? height(x, z) : null),
     prims: korrProps(height),
     spawn: { ...KORR.spawn },
@@ -117,6 +120,7 @@ export function korrLevel(): PlanetLevel {
     footstep: 'footstep_snow',
     inside: (x, z) => Math.abs(x) < 108 && Math.abs(z) < 108 && regionDist(x, z) < 3,
     weather: 'snow',
+    rockTop: { color: SNOW, cover: true },
     lamps: KORR.lamps,
   };
 }
