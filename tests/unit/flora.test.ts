@@ -69,7 +69,7 @@ describe('buildings and props', () => {
     if (!used.has(p.model) || size(s) > size(used.get(p.model)!)) used.set(p.model, { w: s.w, h: s.h, d: s.d, color: s.color });
   }
   it('every model is used somewhere and every level asks only for models that exist', () => {
-    expect([...used.keys()].filter((m) => m !== 'lantern').sort()).toEqual([...MODEL_NAMES].sort());
+    expect([...used.keys()].filter((m) => m !== 'lantern').sort()).toEqual(MODEL_NAMES.filter((m) => m !== 'seat').sort());
   });
   it('every model fills its collision box and does not stick far out of it', () => {
     /** Thin posts and trims, and things that are not solid. */

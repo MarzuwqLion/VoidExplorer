@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M29 Framing and final pass.
+Next up: M30 People, creatures and ground up close
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -132,6 +132,17 @@ Next up: M29 Framing and final pass.
   - [x] low quality on Amara: 557k triangles and 144 draw calls (was 724k and 123); Korr 454k and 119
   - [x] scene loads on this machine at low quality: Amara 5.1 s to 2.6 s, Korr 5.5 s to 3.2 s; a card names the destination meanwhile
   - [x] full browser suite 35 of 35, preview build 1 of 1, unit tests 193 of 193, served code checked against disk
-- [ ] M29 Framing and final pass
-  - [ ] dialogue framing with background blur; title and landing shots
-  - [ ] draw calls within 300 per scene; full suite green; docs current
+- [x] M29 Framing and final pass
+  - [x] conversations cut between shots on one side of the speakers, with background blur; landing and lift-off shots; title reviewed
+  - [x] unit tests 199 of 199: shot order, sides, tight corners, staged shots never move the camera the game aims with
+  - [x] full browser suite 35 of 35, preview build 1 of 1, served code checked against disk
+  - [x] draw calls: title 18, bridge 108, map 63, Amara 147, Korr 152, end 16
+  - [x] README and KNOWN_ISSUES brought up to date (quality levels, touch controls)
+
+## Further polish (owner request: keep iterating)
+
+- [ ] M30 People, creatures and ground up close
+  - [ ] edge and fill light so figures stand out against the sun; Corps armour in slate, readable from behind
+  - [ ] path stones no longer repeat like scales; snow on boulders has crisp edges
+  - [ ] Alpha and spitter bodies reworked
+  - [ ] full suite green; screenshots reviewed

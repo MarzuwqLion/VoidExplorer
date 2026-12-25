@@ -4,6 +4,7 @@ import { Snow } from '../world/snow';
 import { Ambience } from '../world/ambience';
 import { buildScatter } from '../world/scatter';
 import { FieldScene } from './fieldScene';
+import { Staging } from './staging';
 import { WalkWorld, type Interactable } from '../world/walkWorld';
 import { buildLevelView, type LevelView } from '../world/levelView';
 import { buildGroundMap, disposeGroundMap, type GroundMap } from '../world/flora/groundMap';
@@ -12,20 +13,21 @@ import { buildWater } from '../world/water';
 import { COVER } from '../data/flora';
 import { terrainArrays, buildTerrainMesh } from '../world/terrain';
 import { PlanetLight } from '../world/planetLight';
-import { buildShuttle } from '../world/models/shuttle';
+import { buildShuttle, rigShuttle } from '../world/models/shuttle';
 import { NAMES, speakerName, type MissionPlanet, type ResourceId } from '../data/names';
 import { PLANET_BY_ID } from '../data/planets';
-import { BOUNDARY, HARVEST, SNOW_ROOF } from '../data/tuning';
+import { BOUNDARY, SNOW_ROOF, HARVEST } from '../data/tuning';
+import { LAND_DUST } from '../data/fx';
 import type { Mission, PlanetLevel } from '../missions/types';
 import { createPlanet } from '../missions/registry';
 import type { NodeDef, XZ } from '../data/layouts';
-import { buildNodeView, nodeLabel, ScanBeam, buildCrate, setCrateUnlocked, NODE_COLORS } from '../world/nodes';
+import { buildBeacon, buildNodeView, nodeLabel, ScanBeam, buildCrate, setCrateUnlocked, NODE_COLORS } from '../world/nodes';
 import { Npc } from '../world/npc';
 import { LOOKS } from '../data/characters';
 import type { DGraph, Effect } from '../data/dialogue/types';
 import type { Enemy } from '../ai/enemy';
-import type { CompassMarker } from '../ui/compass';
-import { glow } from '../world/materials';
+import { compassMarkers } from './planetCompass';
+import { drawLayoutMap } from '../debug/layoutMap';
 
 /** A landable planet: terrain, mission, shuttle, combat, NPCs and resources. */
 export class PlanetScene extends FieldScene {
@@ -40,6 +42,7 @@ export class PlanetScene extends FieldScene {
   private outsideT = 0;
   private lastInside = new THREE.Vector3();
   private leaving = false;
+  private staging!: Staging;
   shuttle!: THREE.Group;
   private shuttleCollider: import('@dimforge/rapier3d-compat').Collider | null = null;
   private byId = new Map<string, THREE.Object3D>();
@@ -102,7 +105,7 @@ export class PlanetScene extends FieldScene {
     // Shuttle.
     this.shuttle = buildShuttle();
     // Engines are cold while it waits on the pad.
-    this.shuttle.getObjectByName('flame')!.visible = false;
+    rigShuttle(this.shuttle, 0, 0);
     this.three.add(this.shuttle);
     this.moveShuttle(level.shuttle.x, level.shuttle.z, level.shuttle.yaw);
     world.interactables.push({
@@ -124,6 +127,8 @@ export class PlanetScene extends FieldScene {
     this.api.beats = () => this.mission.beats();
     this.api.jumpTo = (b) => this.mission.jumpTo(b);
     this.api.layoutMap = () => this.layoutMapUrl();
+    this.staging = new Staging(world, level.terrain.height);
+    if (!opts.instant) this.staging.land(this.planet);
   }
 
   /** Meadow and river: both read the terrain as textures. */
@@ -234,13 +239,9 @@ export class PlanetScene extends FieldScene {
   lightBeacon(): void {
     const b = this.byId.get('beacon-light') ?? this.byId.get('beacon');
     const base = b ? b.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3();
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 1.2, 300, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0x9fe8ff, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
-    beam.position.set(base.x, base.y + 150, base.z);
-    this.three.add(beam);
+    const { beam, lamp } = buildBeacon(base);
+    this.three.add(beam, lamp);
     this.beacon = beam;
-    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.8, 12, 8), glow(0x9fe8ff, 4));
-    lamp.position.copy(base).add(new THREE.Vector3(0, 0.5, 0));
-    this.three.add(lamp);
     this.game.audio.play('beacon_fire');
   }
   moveShuttle(x: number, z: number, yawDeg: number): void {
@@ -301,20 +302,29 @@ export class PlanetScene extends FieldScene {
   }
 
   private extract(): void {
-    if (this.leaving) return;
-    this.leaving = true;
-    const g = this.game;
-    g.state.data.missions[this.planet] = true;
-    g.state.setFlag(this.planet + 'Done');
-    g.audio.play('shuttle_thrust');
-    void g.goto('systemMap', { fromPlanet: this.planet });
+    this.game.state.data.missions[this.planet] = true;
+    this.game.state.setFlag(this.planet + 'Done');
+    this.liftOff();
   }
   private abort(): void {
-    if (this.leaving) return;
-    this.leaving = true;
     const g = this.game;
     if (g.landingSnapshot) g.state.restore(g.landingSnapshot);
-    void g.goto('systemMap', { fromPlanet: this.planet });
+    this.liftOff();
+  }
+  /** Everyone aboard: the fight is over and only the shuttle moves. */
+  private liftOff(): void {
+    this.leaving = true;
+    this.world.focus = null;
+    this.commander.root.visible = false;
+    this.hud.setPrompt(null, '', 0);
+    this.game.audio.play('shuttle_thrust');
+    this.staging.leave(this.shuttle);
+  }
+
+  update(dt: number): void {
+    if (!this.leaving) return super.update(dt);
+    this.hud.update(dt);
+    if (this.staging.fly(dt, this.fx, LAND_DUST[this.planet])) void this.game.goto('systemMap', { fromPlanet: this.planet });
   }
 
   objective() {
@@ -349,23 +359,7 @@ export class PlanetScene extends FieldScene {
         this.outsideT = 0;
       }
     }
-    // Compass: objective plus resource nodes within 25 m (all biomass if Varga shared her survey).
-    const o = this.mission.objective();
-    const markers: CompassMarker[] = [];
-    if (o.target) markers.push({ bearing: bearing(p.x, p.z, o.target.x, o.target.z), kind: 'obj', dist: Math.hypot(o.target.x - p.x, o.target.z - p.z) });
-    const allBio = this.game.state.flag('amara_varga_biomass');
-    for (const n of this.nodes.values()) {
-      if (n.done) continue;
-      const d = Math.hypot(n.def.x - p.x, n.def.z - p.z);
-      if (d <= HARVEST.compassRange || (allBio && n.def.type === 'biomass')) markers.push({ bearing: bearing(p.x, p.z, n.def.x, n.def.z), kind: n.def.type });
-    }
-    // The last stragglers of an active encounter show on the compass.
-    for (const enc of this.director.encounters) {
-      if (!this.director.isActive(enc.id)) continue;
-      const left = this.director.enemies.filter((e) => e.alive && e.encounter === enc.id && !e.mem.flee);
-      if (left.length && left.length <= 2) for (const e of left) markers.push({ bearing: bearing(p.x, p.z, e.pos.x, e.pos.z), kind: 'enemy' });
-    }
-    this.hud.setCompass(this.world.cam.yaw, markers);
+    this.hud.setCompass(this.world.cam.yaw, compassMarkers(this));
     // Boss bar.
     if (this.boss && this.boss.alive && this.boss.alerted) {
       const b = this.boss.v;
@@ -382,6 +376,8 @@ export class PlanetScene extends FieldScene {
   }
 
   render(alpha: number, frameDt: number): void {
+    this.staging.render(frameDt);
+    if (!this.dialogue) this.hud.setTalking(this.leaving || this.staging.showing);
     super.render(alpha, frameDt);
     const p = this.commander.root.position;
     this.light.follow(p);
@@ -401,11 +397,4 @@ export class PlanetScene extends FieldScene {
   }
 }
 
-/** Compass bearing in degrees: 0 = north (-Z), 90 = east (+X). */
-export function bearing(fx: number, fz: number, tx: number, tz: number): number {
-  const b = (Math.atan2(tx - fx, -(tz - fz)) * 180) / Math.PI;
-  return (b + 360) % 360;
-}
-
-import { drawLayoutMap } from '../debug/layoutMap';
 export { NODE_COLORS };

@@ -74,7 +74,7 @@ export function sculptHead(b: FigureBuilder, make: Make, look: HumanoidLook, cel
   for (const m of SIDES)
     b.fit(head, 'head', (u, v) => {
       // From the nose outward: rises to a soft arch, then thins and drops toward the temple.
-      const t = (u + 1) / 2, y = 0.1385 + tilt * 0.012 * (1 - t) + Math.sin(t * 2.3) * 0.0062 - t * t * 0.0035, w = (0.0046 - 0.0032 * t * t) * thick * (1 - 0.35 * Math.max(0, 0.15 - t) / 0.15);
+      const t = (u + 1) / 2, y = 0.1385 + tilt * 0.012 * (1 - t) + Math.sin(t * 2.3) * 0.0062 - t * t * 0.0035, w = (0.0046 - 0.0042 * t * t) * thick * (1 - 0.35 * Math.max(0, 0.15 - t) / 0.15);
       return { o: [m * (0.0135 + t * 0.0425), y + v * w, -0.2], d: [0, 0, 1] };
     }, { nu: 8, nv: 2, height: 0.0016, bevel: 0.0014, relief: (_u, v) => 0.0012 * (1 - v * v) }, { color: shade(look.hair, 0.9), surf: 'hair', rough: 0.8 }, { face: [0, 1, 0], reach: 0.2 });
   hair(b, make, look, head, cell);
@@ -83,7 +83,7 @@ export function sculptHead(b: FigureBuilder, make: Make, look: HumanoidLook, cel
 }
 
 function mouth(b: FigureBuilder, make: Make, look: HumanoidLook, cell: number): void {
-  const soft = look.face?.soft ?? 0, full = 1 + soft * 0.3, lip: Finish = { color: mix(shade(look.skin, 0.82), 0x9a3c34, 0.3 + soft * 0.25), surf: 'skin', rough: 0.42 };
+  const soft = look.face?.soft ?? 0, full = 1 + soft * 0.3, lip: Finish = { color: mix(shade(look.skin, 0.84), 0x8e4a40, 0.2 + soft * 0.1), surf: 'skin', rough: 0.5 };
   const up = make(0.004), low = make(0.004);
   up.ell('head', [0, 0.0535, -0.0965], [0.0075, 0.0036, 0.0048]);
   for (const m of SIDES) {
@@ -102,7 +102,7 @@ function eye(b: FigureBuilder, look: HumanoidLook, m: number): void {
   const iris = new THREE.Color(look.eye ?? 0x3a2414);
   const rings: [number, THREE.Color][] = [
     [0, new THREE.Color(0x050505)], [0.2, new THREE.Color(0x050505)], [0.2, iris.clone().multiplyScalar(1.7)], [0.42, iris.clone()], [0.5, iris.clone().multiplyScalar(0.35)],
-    [0.53, new THREE.Color(0xd2cac0)], [0.9, new THREE.Color(0xcfc4b8)], [1.5, new THREE.Color(0xa07a70)],
+    [0.53, new THREE.Color(0xb9b0a6)], [0.9, new THREE.Color(0xb2a69a)], [1.5, new THREE.Color(0xa07a70)],
   ];
   const seg = 18, pos: number[] = [], col: number[] = [], idx: number[] = [];
   rings.forEach(([a, c], r) => {

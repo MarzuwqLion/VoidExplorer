@@ -17,7 +17,7 @@ import { speakerName, type MissionPlanet } from '../data/names';
 import { MAP_RADIO } from '../data/dialogue/radio';
 import { buildPlanetMesh } from '../world/planetMesh';
 import { buildShip, setEngines } from '../world/models/ship';
-import { buildShuttle } from '../world/models/shuttle';
+import { buildShuttle, rigShuttle } from '../world/models/shuttle';
 import { makeStarfield } from '../world/space';
 import { makeStar, spaceTime } from '../world/star';
 import { ShipTrail } from '../world/shipTrail';
@@ -105,6 +105,7 @@ export class SystemMapScene extends Scene {
     this.three.add(this.trail.points);
     this.shuttle.scale.setScalar(0.12);
     this.shuttle.visible = false;
+    rigShuttle(this.shuttle, 1, 1);
     this.three.add(this.shuttle);
     this.camera.far = 6000;
     this.camera.fov = 50;
@@ -334,7 +335,9 @@ export class SystemMapScene extends Scene {
         zoom = 18 + 30 * e;
         this.shuttle.visible = k < 0.97;
       }
+      // Look away from the goal: the nose is on the -z side.
       this.shuttle.lookAt(this.phase === 'landing' ? pp : shipP);
+      this.shuttle.rotateY(Math.PI);
     } else this.shuttle.visible = false;
     this.camera.position.set(target.x, target.y + zoom * Math.sin(tilt), target.z + zoom * Math.cos(tilt));
     this.camera.lookAt(target);

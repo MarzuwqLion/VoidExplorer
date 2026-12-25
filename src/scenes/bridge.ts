@@ -11,6 +11,7 @@ import { BRIDGE } from '../data/layouts';
 import { NAMES, type CrewId } from '../data/names';
 import { LOOKS } from '../data/characters';
 import { Npc } from '../world/npc';
+import { buildModel, kitMaterial } from '../world/models/registry';
 import { CREW_GRAPHS } from '../data/dialogue/crew';
 import { makeStarfield } from '../world/space';
 import { makeStar, spaceTime } from '../world/star';
@@ -54,6 +55,7 @@ export class BridgeScene extends WalkScene {
       const npc = new Npc(c.id, LOOKS[c.look], new THREE.Vector3(c.x, c.seated ? 0.05 : 0, c.z), c.yaw, !!c.seated, CREW.indexOf(c) + 1);
       this.npcs.push(npc);
       this.three.add(npc.root);
+      if (c.seated) npc.root.add(helmChair());
       world.interactables.push({
         id: 'talk-' + c.id,
         x: c.x,
@@ -194,4 +196,12 @@ export class BridgeScene extends WalkScene {
     if (this.planet) this.planet.rotation.y += frameDt * BRIDGE_LIGHT.planetSpin;
     this.fx.update(frameDt);
   }
+}
+
+/** The helm chair, hung on its sitter so the two swivel together. */
+function helmChair(): THREE.Mesh {
+  const m = new THREE.Mesh(buildModel('seat', { w: 0.7, h: 0.5, d: 0.7, color: 0 }), kitMaterial());
+  m.position.set(0, -0.05, 0.05);
+  m.castShadow = m.receiveShadow = true;
+  return m;
 }

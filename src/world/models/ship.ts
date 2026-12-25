@@ -3,9 +3,9 @@ import { Rng } from '../../core/rng';
 import { NAMES } from '../../data/names';
 import { SHIP_LOOK } from '../../data/planets';
 import type { Finish } from '../meshBuilder';
-import { spaceTime } from '../star';
 import { surface } from '../surfaces';
 import { Kit } from './kit';
+import { plumes } from './plume';
 import { onHull, platedHull, type Rib } from './shipHull';
 
 const HULL: Finish = { color: 0xd3d6d8, surf: 'paint', rough: 0.5, metal: 0.15 };
@@ -109,42 +109,6 @@ function detail(k: Kit): void {
 /** Where the engines burn: position, radius. The first two match the map's exhaust trails. */
 const BURN: [number, number, number, number][] = [[-26, -1, 59, 4.1], [26, -1, 59, 4.1], [0, 1.2, 59.8, 1.9], [-7, -0.4, 59.6, 1.45], [7, -0.4, 59.6, 1.45]];
 
-function engines(): THREE.Mesh {
-  const pos: number[] = [], info: number[] = [], idx: number[] = [];
-  const push = (g: THREE.BufferGeometry, kind: number, len: number): void => {
-    const b = pos.length / 3, p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      pos.push(p.getX(i), p.getY(i), p.getZ(i));
-      info.push(g.attributes.uv.getX(i), g.attributes.uv.getY(i), kind, len);
-    }
-    for (let i = 0; i < g.index!.count; i++) idx.push(b + g.index!.getX(i));
-    g.dispose();
-  };
-  for (const [x, y, z, r] of BURN) {
-    push(new THREE.CircleGeometry(r, 28).translate(x, y, z), 0, r);
-    push(new THREE.CylinderGeometry(r * 0.12, r * 0.94, r * 9, 28, 6, true).rotateX(Q).translate(x, y, z + r * 4.5), 1, r);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('aInfo', new THREE.Float32BufferAttribute(info, 4));
-  g.setIndex(idx);
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
-    uniforms: { uTime: spaceTime, uPower: { value: 1 }, uHot: { value: new THREE.Color(SHIP_LOOK.burn) } },
-    vertexShader: 'attribute vec4 aInfo; varying vec4 vI; void main() { vI = aInfo; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    // Kind 0 is the glowing throat, kind 1 the plume with standing shock rings along it.
-    fragmentShader: `varying vec4 vI; uniform float uTime, uPower; uniform vec3 uHot;
-void main() {
-  float flick = 0.93 + 0.07 * sin(uTime * 41.0 + vI.w * 9.0); vec3 c;
-  if (vI.z < 0.5) { float r = length(vI.xy - 0.5) * 2.0; c = mix(vec3(1.0), uHot, smoothstep(0.15, 0.95, r)) * (0.8 + 2.6 * exp(-r * r * 2.6)); }
-  else { float t = 1.0 - vI.y, ring = 0.72 + 0.5 * pow(0.5 + 0.5 * cos(t * 34.0 - 1.2), 5.0) * (1.0 - t); c = mix(uHot, uHot * vec3(0.25, 0.5, 1.0), t) * pow(1.0 - t, 2.2) * ring * 1.5; }
-  gl_FragColor = vec4(c * flick * uPower, 1.0);
-}`,
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-  }));
-  m.name = 'engines';
-  return m;
-}
-
 /** The ship's name painted along both shoulders. */
 function nameplate(): THREE.Group {
   const g = new THREE.Group();
@@ -184,7 +148,7 @@ export function buildShip(): THREE.Group {
   const hull = new THREE.Mesh(k.build(), surface('panel', { perVertex: true, vertexColors: true, scale: SHIP_LOOK.texture }));
   hull.name = 'hull';
   hull.castShadow = hull.receiveShadow = true;
-  g.add(hull, engines(), nameplate());
+  g.add(hull, plumes(BURN), nameplate());
   return g;
 }
 /** Engine brightness, 0-1. */

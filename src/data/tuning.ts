@@ -191,6 +191,24 @@ export const RENDER = { maxPixelRatio: 1.5, shadowMapSize: 2048, maxDrawCalls: 3
  * speaker sits right of centre (deg), how far left of centre the commander may sit (deg), collision probe radius (m). */
 export const DIALOGUE_CAM = { back: 1.0, side: 0.95, rise: 0.02, speakerDeg: 7, commanderMaxDeg: 26, probe: 0.2, minBack: 0.55 };
 
+/** Closer conversation shots: distance from the speaker (m), room kept to the commander (m), least useful distance (m),
+ * angle off the line between them (deg), lens (deg), how far off centre the speaker sits (deg), how far below the eyes the
+ * camera aims (m), and every how many lines the shot goes wide again. roomShare is how much of
+ * the wide shot's distance must be free behind the commander before it is used. drift is a slow push toward the speaker (m/s, most). */
+export const TALK_SHOTS = { dist: 1.45, gap: 0.5, minDist: 0.8, angle: 27, rise: -0.02, probe: 0.12, fov: 32, offDeg: 5, drop: 0.07, wideEvery: 3, roomShare: 0.8, drift: 0.022, driftMax: 0.16, blur: 0.9, blurFade: 5 };
+
+/** Landing shot: how long the camera takes to come down to the commander (s), how much faster it moves once the player acts,
+ * and per planet where it starts, relative to the commander's start and facing (right, up, back in m), and what it looks at (right, up, ahead). */
+export const ARRIVAL = {
+  time: 5.2,
+  hurry: 5,
+  hold: 0.18,
+  amara: { from: [5, 7.5, 13], look: [-6, 1, 30] },
+  korr: { from: [-4, 8, 13], look: [2, 1, 30] },
+} as { time: number; hurry: number; hold: number } & Record<'amara' | 'korr', { from: [number, number, number]; look: [number, number, number] }>;
+/** Lift-off: length (s), climb (m/s²), and where the camera stands from the shuttle (m) and above the ground. */
+export const DEPARTURE = { time: 3.9, spool: 1.2, climb: 5.5, tilt: 0.16, dist: 13, side: 7, up: 1.7 };
+
 /** Snowfall around the commander: flake count, box size and height (m), fall and drift speed (m/s), point size,
  * how far below the commander the box starts, and the lift above the floor for the roof probe (m). */
 /** Visual-only slabs at least this high (m) and this large (m2) count as roofs that keep snow out. */

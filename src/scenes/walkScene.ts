@@ -8,8 +8,8 @@ import { DialogueView } from '../ui/dialogueView';
 import type { DGraph, Effect } from '../data/dialogue/types';
 import type { Npc } from '../world/npc';
 import type { PlayerCmd } from '../player/controller';
-import { CameraRig } from '../player/camera';
-import { DIALOGUE_LIGHT } from '../data/tuning';
+import { frame, openingShot, shotFor, type Shot, type ShotKind } from '../player/shots';
+import { DIALOGUE_LIGHT, FEEL, TALK_SHOTS } from '../data/tuning';
 
 /** Shared base for scenes where the commander walks: bridge, planets, test gym. */
 export abstract class WalkScene extends Scene {
@@ -19,6 +19,11 @@ export abstract class WalkScene extends Scene {
   npcs: Npc[] = [];
   dialogue: DialogueView | null = null;
   private talkingTo: Npc | null = null;
+  /** The conversation's opening shot and what is on screen now. */
+  private opening: Shot | null = null;
+  private shot: ShotKind = 'over';
+  private lineId = '';
+  private lines = 0;
   private logOpen = false;
   protected weaponPose: WeaponPose | null = null;
   /** Conversation key and rim lights; always present (at zero) so starting a conversation never recompiles shaders. */
@@ -72,8 +77,11 @@ export abstract class WalkScene extends Scene {
       npc.faceToward(this.world.head());
       const head = npc.head();
       const me = this.world.head();
-      const shot = CameraRig.dialogueShot(me, head, this.world.physics);
-      this.world.cam.setDialogue(shot.pos, shot.look);
+      this.opening = openingShot(me, head, this.world.physics, FEEL.dialogueFov);
+      this.shot = 'over';
+      this.lineId = runner.node?.id ?? '';
+      this.lines = 0;
+      this.world.cam.setDialogue(this.opening);
       // Face the commander toward the speaker.
       this.world.player.facing = Math.atan2(-(head.x - me.x), -(head.z - me.z));
     }
@@ -81,6 +89,20 @@ export abstract class WalkScene extends Scene {
   }
   private dialogueDone: () => void = () => undefined;
   protected handleEffect(_e: Effect): void {}
+
+  /** Cut between shots as the conversation moves on. */
+  private direct(d: DialogueView): void {
+    const n = d.runner.node, npc = this.talkingTo;
+    if (!n || !npc || !this.opening) return;
+    if (n.id !== this.lineId) {
+      this.lineId = n.id;
+      this.lines++;
+    }
+    const kind = shotFor(this.lines, n.speaker === 'player', d.choosing);
+    if (kind === this.shot) return;
+    this.shot = kind;
+    this.world.cam.setDialogue(frame(kind, this.world.head(), npc.head(), this.world.physics, this.opening), true);
+  }
 
   private endDialogue(): void {
     this.dialogue?.destroy();
@@ -107,6 +129,7 @@ export abstract class WalkScene extends Scene {
     if (this.dialogue) {
       this.dialogue.update(input, dt);
       if (this.dialogue.runner.done) this.endDialogue();
+      else this.direct(this.dialogue);
     }
     this.world.applyLook(input, dt, this.lookSlowdown());
     if (input.pressed('shoulder') && this.world.player.mode === 'field') this.world.cam.shoulder *= -1;
@@ -166,12 +189,16 @@ export abstract class WalkScene extends Scene {
     const L = DIALOGUE_LIGHT;
     const shot = this.world.cam.dialogue;
     this.talkLight += ((this.talkingTo && shot ? 1 : 0) - this.talkLight) * Math.min(1, dt * L.fade);
-    if (this.talkingTo && shot) {
-      const head = this.talkingTo.head();
+    // The background softens behind whoever is in focus.
+    const subject = this.talkingTo && this.shot === 'reverse' ? this.world.head() : this.talkingTo?.head();
+    if (subject && shot) this.post.focus = shot.pos.distanceTo(subject);
+    this.post.dof = (this.post.dof ?? 0) + ((subject && shot ? TALK_SHOTS.blur : 0) - (this.post.dof ?? 0)) * Math.min(1, dt * TALK_SHOTS.blurFade);
+    if (this.talkingTo && subject && shot) {
+      const head = subject;
       const toCam = new THREE.Vector3().subVectors(shot.pos, head).setY(0).normalize();
       const side = new THREE.Vector3(-toCam.z, 0, toCam.x);
       // Of the two sides, light from the one further from the commander so the key never blows out the shoulder.
-      const me = this.world.head();
+      const me = this.shot === 'reverse' ? this.talkingTo.head() : this.world.head();
       const a = head.clone().addScaledVector(toCam, L.keyDist).addScaledVector(side, L.keySide);
       const b = head.clone().addScaledVector(toCam, L.keyDist).addScaledVector(side, -L.keySide);
       this.keyLight.position.copy(a.distanceToSquared(me) > b.distanceToSquared(me) ? a : b).y += L.keyUp;

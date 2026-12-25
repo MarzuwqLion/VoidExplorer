@@ -82,15 +82,15 @@ function height(x: number, z: number): number {
 
 const C = {
   ground: new THREE.Color(0x55504e), ground2: new THREE.Color(0x67584f), rust: new THREE.Color(0x94583f), rustDark: new THREE.Color(0x643a2b),
-  ash: new THREE.Color(0x4a4140), snow: new THREE.Color(SNOW), ice: new THREE.Color(0xa9bfd6),
+  ash: new THREE.Color(0x4a4140),
 };
 /** Drifted snow against bare gravel. */
 const drift = (x: number, z: number): number => ss(0.42, 0.6, fbm(x * 0.05 + 3, z * 0.05, SEED + 9, 3) + 0.12 * (fbm(x * 0.4, z * 0.4, SEED + 11, 2) - 0.5));
+/** The bare ground; the terrain material lays the snow over it. */
 function color(x: number, z: number, h: number, slope: number): THREE.Color {
   const n = fbm(x * 0.08, z * 0.08, SEED + 7, 3);
-  if (slope > 0.18) return C.rustDark.clone().lerp(C.rust, 0.5 + 0.5 * Math.sin(h * 0.42 + n * 4)).lerp(C.ash, ss(0.52, 0.72, n) * 0.6);
-  if (h > 2.5) return C.snow.clone().lerp(C.ice, n * 0.6);
-  return C.ground.clone().lerp(C.ground2, n).lerp(C.snow, drift(x, z));
+  if (slope > 0.18 || h > 2.5) return C.rustDark.clone().lerp(C.rust, 0.5 + 0.5 * Math.sin(h * 0.42 + n * 4)).lerp(C.ash, ss(0.52, 0.72, n) * 0.6);
+  return C.ground.clone().lerp(C.ground2, n);
 }
 
 /** How much bare gravel, snow and rock shows. */

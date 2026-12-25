@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Finish } from '../meshBuilder';
 import { Kit } from './kit';
 import { kitMaterial } from './registry';
+import { plumes, setPlumes, type Burn } from './plume';
 
 const HULL: Finish = { color: 0xd9dcd8, surf: 'panel', rough: 0.45, metal: 0.25 };
 const GREY: Finish = { color: 0x7c868c, surf: 'panel', rough: 0.5 };
@@ -11,6 +12,9 @@ const AMBER: Finish = { color: 0xe0902a, surf: 'paint' };
 const GLASS: Finish = { color: 0x0e2233, surf: 'skin', rough: 0.06, metal: 0.6 };
 const LAMP: Finish = { color: 0xffa53a, surf: 'skin', glow: 4 };
 const HOLD: Finish = { color: 0xffd9a0, surf: 'skin', glow: 2.2 };
+
+/** Rear ramp: hinge height and depth, and how steeply it lies when lowered (rad). */
+const RAMP = { y: 0.98, z: 3.86, slope: 0.33 };
 
 /** Dropship about 9 m long: faceted cabin, stub wings with four tilting thrusters, lit hold and a lowered rear ramp. Nose points -Z. */
 export function buildShuttle(): THREE.Group {
@@ -45,26 +49,35 @@ export function buildShuttle(): THREE.Group {
   // Dorsal kit: intake, dish, antenna and a hazard stripe.
   k.box(DARK, 0, 3.8, 2.0, 0.9, 0.24, 1.2, 0.06).vent(STEEL, 0, 3.6, 2.98, 1.2, 0.3).cyl(HULL, 0.45, 3.86, -0.6, 0.34, 0.12, { top: 0.4, seg: 20 }).pipe(STEEL, [[-0.5, 3.7, -0.9], [-0.55, 4.7, -0.75]], 0.018).ball({ ...LAMP, color: 0xff5a40 }, -0.55, 4.72, -0.75, 0.045);
   for (let i = 0; i < 5; i++) k.box(i % 2 ? AMBER : DARK, -0.8 + i * 0.4, 3.45, -2.05, 0.4, 0.04, 0.24, 0.01);
-  // Ramp, lowered, with treads.
-  const a = 0.33;
-  k.box({ ...GREY, surf: 'deck' }, 0, 0.56, 4.72, 2.1, 0.12, L * 0.33, 0.03, [a, 0, 0]);
-  for (let i = 0; i < 6; i++) k.box(AMBER, 0, 0.98 - i * 0.135, 3.7 + i * 0.395, 1.7, 0.03, 0.07, 0.008, [a, 0, 0]);
-  for (const s of [-1, 1]) k.pipe(STEEL, [[s * 1.05, 2.4, 3.75], [s * 1.0, 0.72, 4.75]], 0.035);
+  // Ramp with treads, built around its hinge so it can close; the struts belong to the lowered ramp.
+  const a = RAMP.slope, ramp = new Kit(), struts = new Kit();
+  ramp.box({ ...GREY, surf: 'deck' }, 0, 0.56 - RAMP.y, 4.72 - RAMP.z, 2.1, 0.12, L * 0.33, 0.03, [a, 0, 0]);
+  for (let i = 0; i < 6; i++) ramp.box(AMBER, 0, 0.98 - RAMP.y - i * 0.135, 3.7 - RAMP.z + i * 0.395, 1.7, 0.03, 0.07, 0.008, [a, 0, 0]);
+  for (const s of [-1, 1]) struts.pipe(STEEL, [[s * 1.05, 2.4, 3.75], [s * 1.0, 0.72, 4.75]], 0.035);
   const mat = kitMaterial(), body = new THREE.Mesh(k.build(), mat);
-  body.castShadow = body.receiveShadow = true;
-  g.add(body);
+  const door = new THREE.Mesh(ramp.build(), mat), props = new THREE.Mesh(struts.build(), mat);
+  door.position.set(0, RAMP.y, RAMP.z);
+  door.name = 'ramp';
+  props.name = 'struts';
+  for (const m of [body, door]) m.castShadow = m.receiveShadow = true;
+  g.add(body, door, props);
 
-  const pod = podKit(), flame = new Kit().at(new THREE.ConeGeometry(0.4, 1.7, 14, 1, true).rotateX(Math.PI), { color: 0x9ad8ff, surf: 'skin', glow: 5 }, 0, -1.55, 0).build();
-  const pods = new THREE.InstancedMesh(pod, mat, 4), flames = new THREE.InstancedMesh(flame, new THREE.MeshBasicMaterial({ color: 0x9ad8ff, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false }), 4);
+  const pods = new THREE.InstancedMesh(podKit(), mat, 4), burns: Burn[] = [];
   [-1, 1].forEach((s, i) => [-2.35, 2.35].forEach((z, j) => {
     const m = new THREE.Matrix4().makeRotationY(s > 0 ? 0 : Math.PI).setPosition(s * 2.95, 2.45, z);
     pods.setMatrixAt(i * 2 + j, m);
-    flames.setMatrixAt(i * 2 + j, m);
+    burns.push([s * 2.95, 1.64, z, 0.36]);
   }));
   pods.castShadow = pods.receiveShadow = true;
-  flames.name = 'flame';
-  g.add(pods, flames);
+  g.add(pods, plumes(burns, true));
   return g;
+}
+
+/** Close the ramp (0 lowered, 1 shut) and set the engines (0 cold, 1 cruising). */
+export function rigShuttle(g: THREE.Group, shut: number, power: number): void {
+  g.getObjectByName('ramp')!.rotation.x = -shut * (Math.PI / 2 + RAMP.slope);
+  g.getObjectByName('struts')!.visible = shut < 0.15;
+  setPlumes(g.getObjectByName('engines') as THREE.Mesh, power);
 }
 
 /** One thruster: ribbed barrel, intake lip and a glowing nozzle. */

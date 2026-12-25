@@ -29,7 +29,8 @@ export function bridgePrims(): Prim[] {
     wall(0, 0, B.viewport.z - 0.25, 10, H, 0.5),
     // Helm.
     station('console', B.helm.x, 0, B.helm.z - 1.0, 3.2, 0.95, 0.9),
-    station('seat', B.helm.x, 0, B.helm.z + 0.05, 0.7, 0.5, 0.7),
+    // The helm chair turns with whoever sits in it, so only its collider is here.
+    wall(B.helm.x, 0, B.helm.z + 0.05, 0.7, 0.5, 0.7),
     wall(B.helm.x, 0.5, B.helm.z + 0.4, 0.7, 0.8, 0.15),
     // Map table.
     { kind: 'cyl', x: B.mapTable.x, y: 0, z: B.mapTable.z, r: B.mapTable.r, h: 0.95, color: BLUE, model: 'maptable' },

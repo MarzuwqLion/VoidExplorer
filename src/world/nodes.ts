@@ -114,3 +114,12 @@ export function setCrateUnlocked(g: THREE.Group, on: boolean): void {
     m.emissive.set(on ? 0x40ff70 : 0xff3020);
   }
 }
+
+/** The survey beacon once it is lit: a column of light and the lamp at its foot. */
+export function buildBeacon(base: THREE.Vector3): { beam: THREE.Mesh; lamp: THREE.Mesh } {
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 1.2, 300, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0x9fe8ff, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  beam.position.set(base.x, base.y + 150, base.z);
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.8, 12, 8), glow(0x9fe8ff, 4));
+  lamp.position.copy(base).y += 0.5;
+  return { beam, lamp };
+}

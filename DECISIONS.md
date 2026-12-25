@@ -97,3 +97,6 @@ Format: what — why — how to reverse.
 - A touch on the game's controls never also clicks. Without that, the tap that opened the pause menu landed on it and closed it. — Reverse: the touchstart listener in src/ui/touch.ts.
 - Low quality draws the ground in 25 squares, simpler trees and nobody beyond 45 m. — Reverse: src/data/quality.ts, `lowLeaves` in src/data/flora.ts, `TERRAIN_PATCHES` in src/data/ambience.ts.
 - Shaders are built in the background before a scene appears, and only the development build checks each one for errors, because checking stalls loading. — Reverse: `warm` in src/core/pipeline.ts and `checkShaderErrors` in src/core/game.ts.
+- M29 Conversations cut like a film: over the shoulder first, a portrait as they go on, the commander when they answer, always from one side. In a tight corner the shot becomes a portrait. — Reverse: `shotFor` in src/player/shots.ts, `TALK_SHOTS` in src/data/tuning.ts.
+- Landing opens with a short camera move over the shuttle and extraction ends with its lift-off. Both only move the picture; acting hurries the landing along, and tests skip both. — Reverse: src/scenes/staging.ts, `ARRIVAL` and `DEPARTURE` in src/data/tuning.ts.
+- Snow on Korr lies by the steepness of each face, not blended between corners, which drew white spikes up the cliffs. — Reverse: `SETTLED.face` in src/data/surfaces.ts.

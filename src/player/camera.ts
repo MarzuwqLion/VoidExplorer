@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { FEEL, BODY, DIALOGUE_CAM, SHAKE, ROADIE } from '../data/tuning';
+import { FEEL, BODY, SHAKE, ROADIE, TALK_SHOTS } from '../data/tuning';
 import type { PhysicsWorld } from '../world/physics';
 import type { PlayerController } from './controller';
+import type { Shot } from './shots';
 
 const DEG = Math.PI / 180;
 interface Framing {
@@ -44,8 +45,12 @@ export class CameraRig {
   /** 0 to 1 blend into the roadie run's bob, sway and handheld shake. */
   private runK = 0;
   /** Current dialogue shot, if any (read by tests). */
-  dialogue: { pos: THREE.Vector3; look: THREE.Vector3 } | null = null;
+  dialogue: Shot | null = null;
   private dBlend = 0;
+  private cutNow = false;
+  private shotT = 0;
+  /** A staged shot laid over the view (landing, lift-off): where from, and how much of it shows. The game itself never sees it. */
+  readonly staged = { pos: new THREE.Vector3(), quat: new THREE.Quaternion(), fov: 45, k: 0 };
   shakeEnabled = true;
 
   /** Forward vector including recoil kick. */
@@ -65,47 +70,14 @@ export class CameraRig {
   addShake(v: number): void {
     this.trauma = Math.min(1, this.trauma + v * FEEL.shakeScale);
   }
-  setDialogue(pos: THREE.Vector3 | null, look?: THREE.Vector3): void {
-    this.dialogue = pos && look ? { pos: pos.clone(), look: look.clone() } : null;
-  }
-  /**
-   * Over-the-shoulder shot from behind the commander's head toward the speaker. Tries the right shoulder first,
-   * then the left, sphere-casting so the camera never ends up inside a wall; pulls in if both sides are tight.
-   */
-  static dialogueShot(me: THREE.Vector3, them: THREE.Vector3, physics: PhysicsWorld): { pos: THREE.Vector3; look: THREE.Vector3 } {
-    const D = DIALOGUE_CAM;
-    const fwd = them.clone().sub(me).setY(0);
-    if (fwd.lengthSq() < 1e-6) fwd.set(0, 0, -1);
-    fwd.normalize();
-    const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
-    let best = { pos: me.clone(), side: 1, clear: -1 };
-    for (const side of [1, -1]) {
-      const want = me.clone().addScaledVector(fwd, -D.back).addScaledVector(right, D.side * side).add(new THREE.Vector3(0, D.rise, 0));
-      const dir = want.clone().sub(me);
-      const len = dir.length();
-      dir.normalize();
-      const toi = physics.sphereCast(me, dir, D.probe, len);
-      const dist = toi === null ? len : Math.max(0.05, toi - 0.02);
-      const pos = me.clone().addScaledVector(dir, dist);
-      // The shot also needs a clear line to the speaker's face.
-      const sees = physics.clear(pos, them);
-      const clear = dist / len + (sees ? 1 : 0);
-      if (clear > best.clear + 1e-3) best = { pos, side, clear };
-      if (dist >= len - 1e-3 && sees) break;
+  /** Move into a conversation shot, or cut straight to it. Null returns to the game view. */
+  setDialogue(shot: Shot | null, cut = false): void {
+    this.dialogue = shot;
+    this.shotT = 0;
+    if (cut) {
+      this.dBlend = 1;
+      this.cutNow = true;
     }
-    if (best.pos.distanceTo(me) < D.minBack) best.pos.y += 0.15;
-    // Aim so the speaker sits just off centre, away from the commander, and the commander stays in frame.
-    const flat = (v: THREE.Vector3) => Math.atan2(-(v.x - best.pos.x), -(v.z - best.pos.z));
-    const toThem = flat(them), toMe = flat(me);
-    let rel = toMe - toThem;
-    while (rel > Math.PI) rel -= Math.PI * 2;
-    while (rel < -Math.PI) rel += Math.PI * 2;
-    const sgn = Math.sign(rel) || 1;
-    let yaw = toThem + sgn * D.speakerDeg * DEG;
-    if (Math.abs(rel) - D.speakerDeg * DEG > D.commanderMaxDeg * DEG) yaw = toMe - sgn * D.commanderMaxDeg * DEG;
-    const dist = Math.hypot(them.x - best.pos.x, them.z - best.pos.z);
-    const look = new THREE.Vector3(best.pos.x - Math.sin(yaw) * dist, them.y - 0.08, best.pos.z - Math.cos(yaw) * dist);
-    return { pos: best.pos, look };
   }
   /** 0 to 1, how far into the roadie run the camera is. */
   get runAmount(): number {
@@ -171,10 +143,12 @@ export class CameraRig {
     this.dBlend += Math.max(-dr, Math.min(dr, dTarget - this.dBlend));
     if (this.dBlend > 0 && this.dialogue) {
       const k = this.dBlend * this.dBlend * (3 - 2 * this.dBlend);
-      camPos.lerp(this.dialogue.pos, k);
-      const dm = new THREE.Matrix4().lookAt(this.dialogue.pos, this.dialogue.look, new THREE.Vector3(0, 1, 0));
+      const { pos, look } = this.dialogue;
+      this.shotT += dt;
+      camPos.lerp(pos, k).addScaledVector(look.clone().sub(pos).normalize(), Math.min(TALK_SHOTS.driftMax, this.shotT * TALK_SHOTS.drift) * k);
+      const dm = new THREE.Matrix4().lookAt(pos, look, new THREE.Vector3(0, 1, 0));
       q.slerp(new THREE.Quaternion().setFromRotationMatrix(dm), k);
-      fov += (FEEL.dialogueFov - fov) * k;
+      fov += (this.dialogue.fov - fov) * k;
     }
     // Shake: impact trauma plus the roadie run's handheld floor, and stride sway; held still in conversations.
     const calm = 1 - this.dBlend;
@@ -190,6 +164,8 @@ export class CameraRig {
     this.pos.copy(camPos);
     this.quat.copy(q);
     this.fov = fov;
+    if (this.cutNow) this.snap();
+    this.cutNow = false;
   }
 
   /** Snap without interpolation (scene start, teleports). */
@@ -202,7 +178,13 @@ export class CameraRig {
   apply(cam: THREE.PerspectiveCamera, alpha: number): void {
     cam.position.lerpVectors(this.prevPos, this.pos, alpha);
     cam.quaternion.slerpQuaternions(this.prevQuat, this.quat, alpha);
-    const f = this.prevFov + (this.fov - this.prevFov) * alpha;
+    let f = this.prevFov + (this.fov - this.prevFov) * alpha;
+    const g = this.staged;
+    if (g.k > 0) {
+      cam.position.lerp(g.pos, g.k);
+      cam.quaternion.slerp(g.quat, g.k);
+      f += (g.fov - f) * g.k;
+    }
     if (Math.abs(cam.fov - f) > 0.01) {
       cam.fov = f;
       cam.updateProjectionMatrix();

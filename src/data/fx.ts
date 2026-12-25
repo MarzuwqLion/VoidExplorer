@@ -29,6 +29,8 @@ export const FX = {
   sparkLife: 0.32,
   muzzleSmoke: 0x9a958c,
   dustColor: 0x8a7e6e,
+  /** Dust under the shuttle: how fast it spreads (m/s) and how thick it is. */
+  wash: { spread: 8, alpha: 0.09 },
   smokeColor: 0x3a3632,
   rockChips: 0x6a645c,
   metalChips: 0x4a4e54,
@@ -87,3 +89,6 @@ export const SPLAT: Record<string, number> = {
 
 /** Hit-stop: simulation time scale and real-time length (s) on kills and headshots. */
 export const HITSTOP = { scale: 0.05, kill: 0.07, head: 0.045, boss: 0.25 };
+
+/** What the shuttle's engines blow off the landing pad. */
+export const LAND_DUST = { amara: 0xa8946c, korr: 0xb4bfd2 };

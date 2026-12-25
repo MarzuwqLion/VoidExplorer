@@ -43,7 +43,13 @@ vec2 strata(float y) {
   vec4 rx = surfRead(vGp.zy / uLay[2].x, uLay[2].w), ry = surfRead(vGp.xz / uLay[2].x, uLay[2].w), rz = surfRead(vGp.xy / uLay[2].x, uLay[2].w);
   vec3 rg = vec3(0.0, rx.y, rx.x) * w.x + vec3(ry.x, 0.0, ry.y) * w.y + vec3(rz.xy, 0.0) * w.z;
   vec2 rt = rx.zw * w.x + ry.zw * w.y + rz.zw * w.z;
-  vec3 k = vMix + vec3(a.z, b.z, rt.x) * ${TERRAIN_BLEND.contrast.toFixed(2)} * step(0.02, vMix);
+  vec3 mx = vMix;
+#ifdef SETTLED_SNOW
+  // Judge steepness by the face itself: blending between corners would run snow up the cliffs in spikes.
+  float lies = smoothstep(${SETTLED.face[0].toFixed(2)}, ${SETTLED.face[1].toFixed(2)}, abs(normalize(cross(dFdx(vGp), dFdy(vGp))).y) + (b.z + rt.x) * ${SETTLED.fray.toFixed(2)});
+  mx = vec3(mx.x, mx.y * lies, mx.z + mx.y * (1.0 - lies));
+#endif
+  vec3 k = mx + vec3(a.z, b.z, rt.x) * ${TERRAIN_BLEND.contrast.toFixed(2)} * step(0.02, mx);
   k = max(k - (max(k.x, max(k.y, k.z)) - ${TERRAIN_BLEND.depth.toFixed(2)}), 0.0); k /= k.x + k.y + k.z;
   float far = surfRead(vGp.xz * ${TERRAIN_BLEND.macro.toFixed(4)}, ${SURF.soil.toFixed(1)}).z;
   float fade = 1.0 / (1.0 + dot(vViewPosition, vViewPosition) * ${TERRAIN_BLEND.bumpFade.toFixed(5)});
@@ -60,12 +66,12 @@ vec2 strata(float y) {
 #ifdef SETTLED_SNOW
   {
     float rag = b.z * ${SETTLED.rag.toFixed(2)} * fade + far * ${SETTLED.patch.toFixed(2)};
-    float lie = smoothstep(${SETTLED.from.toFixed(2)}, ${SETTLED.to.toFixed(2)}, n.y + rag + rt.x * 0.25) * step(0.02, k.z);
+    float lie = smoothstep(${SETTLED.from.toFixed(2)}, ${SETTLED.to.toFixed(2)}, n.y + rag + rt.x * 0.25) * step(0.02, k.z) * lies;
     vec4 bend = surfRead(vec2(vGp.x + vGp.z, vGp.z - vGp.x) / ${STRATA.warpSize.toFixed(1)}, ${SURF.snow.toFixed(1)});
     float by = (vGp.y + bend.z * ${STRATA.warp.toFixed(2)} + rt.x * ${STRATA.rough.toFixed(2)}) / ${STRATA.bed.toFixed(2)};
-    float cover = max(lie, bedSnow(by) * steep * smoothstep(0.02, 0.16, surfRead(vec2((vGp.x + vGp.z) / ${SETTLED.run.toFixed(1)}, floor(by) * 0.37), ${SURF.soil.toFixed(1)}).z + far * 0.5 + b.z * 0.5) * ${SETTLED.dust.toFixed(2)});
-    diffuseColor.rgb = mix(diffuseColor.rgb, uSnow * (1.0 + b.z * uLay[1].z * 2.0), cover);
-    gGrad = mix(gGrad, vec3(b.y, 0.0, b.x) * uLay[1].y / uLay[1].x * fade, cover * 0.8);
+    float cover = max(max(lie, k.y), bedSnow(by) * steep * smoothstep(0.02, 0.16, surfRead(vec2((vGp.x + vGp.z) / ${SETTLED.run.toFixed(1)}, floor(by) * 0.37), ${SURF.soil.toFixed(1)}).z + far * 0.5 + b.z * 0.5) * ${SETTLED.dust.toFixed(2)});
+    diffuseColor.rgb = mix(diffuseColor.rgb, uSnow * (1.0 + b.z * uLay[1].z * 2.0) * (1.0 - vec3(0.26, 0.16, 0.06) * ${SETTLED.ice.toFixed(2)} * clamp(0.5 + far * 2.0, 0.0, 1.0)), cover);
+    gGrad = mix(gGrad, vec3(b.y, 0.0, b.x) * uLay[1].y / uLay[1].x * fade, max(cover - k.y, 0.0) * 0.8);
   }
 #endif
   // Soil sits in shade between the blades, out to where the grass thins away.

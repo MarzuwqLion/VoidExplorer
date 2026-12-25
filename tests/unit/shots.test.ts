@@ -1,0 +1,85 @@
+import { describe, it, expect, beforeAll } from 'vitest';
+import * as THREE from 'three';
+import { initPhysics, PhysicsWorld } from '../../src/world/physics';
+import { WalkWorld } from '../../src/world/walkWorld';
+import { frame, openingShot, overShoulder, shotFor, single } from '../../src/player/shots';
+import { Staging } from '../../src/scenes/staging';
+import { ARRIVAL, DEPARTURE, DIALOGUE_CAM, FEEL, TALK_SHOTS } from '../../src/data/tuning';
+import { buildShuttle, rigShuttle } from '../../src/world/models/shuttle';
+import type { Fx } from '../../src/world/fx';
+
+const me = new THREE.Vector3(0, 1.68, 0), them = new THREE.Vector3(0, 1.68, -2);
+/** Which side of the line from me to them a point is on: 1 = right. */
+const sideOf = (p: THREE.Vector3): number => Math.sign(p.x);
+
+beforeAll(async () => initPhysics());
+
+describe('conversation shots', () => {
+  it('opens wide, closes in on the speaker, goes wide for choices and turns round for the commander', () => {
+    expect([0, 1, 2, 3].map((n) => shotFor(n, false, false))).toEqual(['over', 'single', 'single', 'over']);
+    expect(shotFor(1, false, true)).toBe('over');
+    expect(shotFor(1, true, false)).toBe('reverse');
+  });
+  it('keeps every shot on one side of the two people, so they never swap places on screen', () => {
+    const ph = new PhysicsWorld(), open = openingShot(me, them, ph, FEEL.dialogueFov);
+    for (const kind of ['over', 'single', 'reverse'] as const) expect(sideOf(frame(kind, me, them, ph, open).pos), kind).toBe(open.side);
+    const near = single(me, them, ph, open.side)!;
+    expect(near.pos.distanceTo(them)).toBeLessThan(TALK_SHOTS.dist + 0.1);
+    expect(near.fov).toBeLessThan(open.fov);
+    ph.dispose();
+  });
+  it('swaps to a portrait in a corner too tight to stand behind the commander', () => {
+    const ph = new PhysicsWorld();
+    ph.addBox({ x: 0, y: 1.5, z: 0.75 }, { x: 4, y: 1.5, z: 0.25 }, 0, { kind: 'static' });
+    ph.step();
+    const room = Math.hypot(DIALOGUE_CAM.back, DIALOGUE_CAM.side) * TALK_SHOTS.roomShare;
+    expect(overShoulder(me, them, ph, FEEL.dialogueFov).pos.distanceTo(me)).toBeLessThan(room);
+    const open = openingShot(me, them, ph, FEEL.dialogueFov);
+    expect(open.pos.distanceTo(them)).toBeLessThan(TALK_SHOTS.dist + 0.1);
+    ph.dispose();
+  });
+});
+
+describe('staged shots', () => {
+  const setup = (): { world: WalkWorld; stage: Staging } => {
+    const world = new WalkWorld({ prims: [{ kind: 'box', x: 0, y: -0.2, z: 0, w: 80, h: 0.2, d: 80, color: 0, walk: true }], ground: () => 0, bounds: { minX: -40, minZ: -40, maxX: 40, maxZ: 40 }, spawn: { x: 0, z: 0, yaw: 0 }, mode: 'field' });
+    world.cam.update(1 / 60, world.player, world.physics, { aiming: false, running: false });
+    world.cam.snap();
+    return { world, stage: new Staging(world, () => 0) };
+  };
+  it('the landing shot moves the picture, never the camera the game aims with, and ends on time', () => {
+    const { world, stage } = setup(), before = world.cam.pos.clone(), cam = new THREE.PerspectiveCamera();
+    stage.land('amara');
+    world.cam.apply(cam, 1);
+    expect(cam.position.distanceTo(before)).toBeGreaterThan(8);
+    expect(world.cam.pos.distanceTo(before)).toBe(0);
+    for (let t = 0; t < ARRIVAL.time + 0.1; t += 0.05) stage.render(0.05);
+    world.cam.apply(cam, 1);
+    expect(cam.position.distanceTo(before)).toBeLessThan(1e-6);
+    world.dispose();
+  });
+  it('acting hurries the landing shot along', () => {
+    const { world, stage } = setup();
+    stage.land('korr');
+    world.cam.yaw += 10;
+    for (let t = 0; t < (ARRIVAL.time / ARRIVAL.hurry) * 1.1; t += 0.05) stage.render(0.05);
+    expect(world.cam.staged.k).toBe(0);
+    world.dispose();
+  });
+  it('the shuttle shuts its ramp before it leaves the ground, then climbs away', () => {
+    const { world, stage } = setup(), craft = buildShuttle(), fx = { downwash: () => undefined } as unknown as Fx;
+    rigShuttle(craft, 0, 0);
+    expect(craft.getObjectByName('engines')!.visible).toBe(false);
+    stage.leave(craft);
+    let t = 0;
+    const open = craft.getObjectByName('ramp')!.rotation.x;
+    while (!stage.fly(1 / 60, fx, 0)) {
+      t += 1 / 60;
+      if (t < DEPARTURE.spool - 0.05) expect(craft.position.y).toBeLessThan(0.05);
+    }
+    expect(craft.getObjectByName('ramp')!.rotation.x).toBeLessThan(open - 1.5);
+    expect(craft.position.y).toBeGreaterThan(10);
+    expect(t).toBeCloseTo(DEPARTURE.time, 1);
+    world.dispose();
+  });
+});

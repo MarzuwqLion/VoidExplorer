@@ -117,6 +117,10 @@ export class Fx {
     this.blastLight.position.copy(p).y += 1;
     this.blastT = FX.blastLightTime;
   }
+  /** Dust or snow thrown outward from under the shuttle, at an angle round the pad. */
+  downwash(p: THREE.Vector3, color: number): void {
+    this.smoke.burst(p, 2, FX.wash.spread, 0.7, 1.5, 0.6, 3.6, FX.wash.alpha, color);
+  }
   /** Show the shield shell around the commander. */
   shieldHit(): void {
     this.shield.hit();

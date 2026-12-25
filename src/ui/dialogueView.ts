@@ -41,6 +41,10 @@ export class DialogueView {
   get typing(): boolean {
     return !!this.runner.node && this.shown < this.runner.node.text.length;
   }
+  /** The commander's answers are on screen. */
+  get choosing(): boolean {
+    return this.buttons.length > 0;
+  }
   private sync(): void {
     const n = this.runner.node;
     if (!n) return;
