@@ -1,6 +1,7 @@
 .survey { position: absolute; right: var(--edge); top: 50%; width: min(25rem, 34vw); transform: translate(130%, -50%); transition: transform 0.35s ease-out; border-radius: 0.5rem; overflow: hidden; background: linear-gradient(180deg, rgba(14, 24, 36, 0.86), rgba(7, 12, 19, 0.9) 45%); pointer-events: auto; }
 .survey.on { transform: translate(0, -50%); }
-.survey canvas { display: block; width: 14rem; height: 14rem; margin: 0.4rem auto -0.6rem; }
+/* The star's glow reaches past the picture: let it fade instead of ending in a straight edge. */
+.survey canvas { display: block; width: 14rem; height: 14rem; margin: 0.4rem auto -0.6rem; mask-image: radial-gradient(closest-side, #000 86%, transparent); }
 .survey .in { padding: 0 1.5rem 1.2rem; }
 .survey .nm { --cap: 1.55rem; }
 .survey .cls { margin: 0.7rem 0 0.8rem; color: var(--amber); font-weight: 500; }

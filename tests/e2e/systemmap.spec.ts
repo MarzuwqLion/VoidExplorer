@@ -143,6 +143,22 @@ test('every world is painted, and its night side melts into the survey card', as
     }
     return out;
   });
+  // The star's glow is only as solid as it is bright, so it leaves no square on the card.
+  const square = await page.evaluate(() => {
+    const c = (window as any).__game.game.scene.closeup, gl = c.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4);
+    c.render('oriel', 0);
+    c.renderer.render(c.scene, c.cam);
+    gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    let dark = 0, lit = 0;
+    for (let i = 0; i < px.length; i += 4) {
+      const v = Math.max(px[i], px[i + 1], px[i + 2]);
+      if (v > 120) lit++;
+      if (px[i + 3] > v + 60) dark++;
+    }
+    return { dark: dark / (w * h), lit: lit / (w * h) };
+  });
+  expect(square.lit).toBeGreaterThan(0.05);
+  expect(square.dark).toBeLessThan(0.02);
   expect(cards.length).toBe(15);
   for (const c of cards) {
     expect(c.lit, c.id + ' lit').toBeGreaterThan(0.08);

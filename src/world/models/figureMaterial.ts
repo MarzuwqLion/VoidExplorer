@@ -9,8 +9,8 @@ import { extendMaterial, surface } from '../surfaces';
 /** Parts glowing harder than this are warning lamps. */
 const LAMP_GLOW = 4.5;
 
-/** Hair thinning out at its edge (glow below 0): width of a strand (m), and how far it waves. */
-const STRAND = { width: 0.0011, wave: 0.0009 };
+/** Hair thinning out at its edge (glow below 0): width of a strand (m), how far it waves, and how steeply it falls as it runs back over the temples. */
+const STRAND = { width: 0.0009, wave: 0.0016, fall: 0.75 };
 
 /** Live face controls. aFace marks what a vertex belongs to: x above 0 is an eyelid, GUMS is inside the mouth, EYEBALL turns with the gaze. */
 export interface Face {
@@ -38,7 +38,9 @@ export function figureMaterial(pivots: { eye: THREE.Vector3; jaw: THREE.Vector3;
         `// Strands run back from the hairline, each ending somewhere else. Too far off to tell apart, they become a plain edge.
 if (vSurfA.w < 0.0) {
   float side = smoothstep(0.45, 0.8, abs(normalize(vSurfN).x)), run = mix(vSurfP.y, vSurfP.z, side);
-  float at = (mix(vSurfP.x, vSurfP.y, side) + sin(run * 190.0) * ${STRAND.wave.toFixed(5)}) / ${STRAND.width.toFixed(5)}, end = fract(sin(floor(at) * 12.9898) * 43758.5453);
+  float at = mix(vSurfP.x, vSurfP.y + vSurfP.z * ${STRAND.fall.toFixed(2)}, side) + (sin(run * 190.0) + sin(run * 83.0 + vSurfP.y * 140.0)) * ${STRAND.wave.toFixed(5)} * 0.5;
+  at /= ${STRAND.width.toFixed(5)};
+  float end = fract(sin(floor(at) * 12.9898) * 43758.5453);
   if (mix(end, 0.5, smoothstep(0.5, 1.4, fwidth(at))) < -vSurfA.w) discard;
 }
 #include <color_fragment>`,

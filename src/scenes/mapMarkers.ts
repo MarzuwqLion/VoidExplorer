@@ -45,7 +45,7 @@ export function landingRing(size: number): THREE.Mesh {
   return m;
 }
 
-/** Planet names under their planets, and arrows at the screen edge toward missions still to do. */
+/** Planet names under their planets, and arrows round the ship toward missions still to do. */
 export class MapMarkers {
   private labels = new Map<string, HTMLElement>();
   private arrows = new Map<string, HTMLElement>();
@@ -83,9 +83,10 @@ export class MapMarkers {
   private point(a: HTMLElement, need: boolean, w: number, hh: number): void {
     a.style.display = need ? 'block' : 'none';
     if (!need) return;
-    const s = this.v.z > 1 ? -1 : 1, ang = Math.atan2(this.v.y * s, this.v.x * s), k = 0.9 / Math.max(Math.abs(Math.cos(ang)), Math.abs(Math.sin(ang)));
-    a.style.left = ((Math.cos(ang) * k + 1) / 2) * w + 'px';
-    a.style.top = ((1 - Math.sin(ang) * k) / 2) * hh + 'px';
+    // On a ring round the ship, clear of the card and the text at the edges.
+    const s = this.v.z > 1 ? -1 : 1, ang = Math.atan2(this.v.y * s * hh, this.v.x * s * w), r = Math.min(w, hh) * MAP_LOOK.arrowRing;
+    a.style.left = w / 2 + Math.cos(ang) * r + 'px';
+    a.style.top = hh / 2 - Math.sin(ang) * r + 'px';
     a.style.transform = 'translate(-50%,-50%) rotate(' + (90 - (ang * 180) / Math.PI) + 'deg)';
   }
   dispose(): void {

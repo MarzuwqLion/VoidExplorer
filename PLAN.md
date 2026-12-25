@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M39 Hair, beards and eyes
+Next up: M40 Amara's cliffs
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -195,8 +195,14 @@ Next up: M39 Hair, beards and eyes
   - [x] the night side of a card planet melts into the card with no black ring (a browser test covers all 15; it fails on the old code)
   - [x] planets are painted once at load instead of every frame: title frame 214 ms to 180 ms on the software renderer here, for about a second more loading
   - [x] full suite green (246 unit, 36 browser, 1 skipped by design); screenshots reviewed
-- [ ] M39 Hair, beards and eyes
-  - [ ] hairlines fade into the skin instead of ending in combs of hard lines
-  - [ ] the full beard grows up into the hair; lower lids sit in the cheek
-  - [ ] the star's survey card has no square edge
+- [x] M39 Hair, beards and eyes
+  - [x] hairlines fade into the skin instead of ending in combs of hard lines
+  - [x] the full beard grows up into the hair; lower lids sit in the cheek (unit)
+  - [x] the star's survey card has no square edge (e2e)
+  - [x] full suite green: 247 unit, 36 browser (1 skipped), preview; screenshots reviewed
+- [ ] M40 Amara's cliffs
+  - [ ] ledges of harder rock run along the canyon walls, always above head height (unit)
+  - [ ] vines hang from rims and ledges, clear of the ground (unit)
+  - [ ] the foot of the walls no longer smears into streaks
+  - [ ] draw calls and triangles stay inside the phone budget
   - [ ] full suite green; screenshots reviewed

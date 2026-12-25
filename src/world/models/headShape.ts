@@ -38,7 +38,7 @@ function headField(make: Make, look: HumanoidLook): Field {
   for (const m of SIDES) s.ell('head', [m * 0.038 * jw, 0.058, -0.052], [0.021, 0.026, 0.021], { k: 0.03 });
   s.cone('head', [-0.036, 0.1375, -0.079 + f.soft * 0.004], [0.036, 0.1375, -0.079 + f.soft * 0.004], 0.0095, 0.0095, { k: 0.02 });
   s.ell('head', [0, 0.0505, -0.0805], [0.026, 0.017, 0.0135], { k: 0.016 });
-  for (const m of SIDES) s.ell('head', [m * EYE[0], EYE[1] + 0.0002, -0.0965], [0.0196, 0.0122, 0.0165], { k: 0.009, cut: true });
+  for (const m of SIDES) s.ell('head', [m * EYE[0], EYE[1] + 0.0015, -0.0965], [0.0194, 0.0112, 0.0165], { k: 0.009, cut: true });
   s.cone('head', [0, 0.13, -0.0875], [0, 0.0885, -0.1105 - 0.004 * (f.nose - 1)], 0.0072, 0.0098 * f.nose, { k: 0.012 });
   for (const m of SIDES) {
     s.ell('head', [m * 0.0112 * f.nose, 0.0845, -0.0985], [0.0072, 0.0066, 0.0095], { k: 0.007 });
@@ -61,6 +61,7 @@ export function sculptHead(b: FigureBuilder, make: Make, look: HumanoidLook, cel
   const skin: Finish = { color: look.skin, surf: 'skin' };
   const warm = new THREE.Color(mix(look.skin, 0xb0453a, 0.35)), dark = new THREE.Color(shade(look.skin, 0.72)), stubble = new THREE.Color(mix(look.skin, look.hair, 0.42));
   const line = look.hairStyle === 'none' ? null : hairline(make), roots = new THREE.Color(mix(look.skin, look.hair, 0.8));
+  const whiskers = look.beard === 'full' ? beardField(make) : null;
   // Coarser than this the mouth no longer closes behind the lips.
   b.sculpt(head, (cell > 2 ? cell : Math.min(cell, 1.15)) * 0.0078, skin, {
     frame: 'head',
@@ -76,7 +77,8 @@ export function sculptHead(b: FigureBuilder, make: Make, look: HumanoidLook, cel
       if (ax < 0.023 && Math.abs(p.y - MOUTH[1]) < 0.0105) c.lerp(GUM, ss(-0.0925, -0.0885, p.z - ax * ax * 16));
       if (look.beard === 'stubble') c.lerp(stubble, ss(0.082, 0.06, p.y) * ss(0.02, -0.02, p.z) * ss(-0.02, 0.0, p.y) * 0.9);
       // Roots showing between the strands.
-      if (line) c.lerp(roots, 0.85 * ss(0.007, -0.007, evaluate(line, at.x, at.y, at.z)));
+      if (line) c.lerp(roots, 0.92 * ss(0.01, -0.002, evaluate(line, at.x, at.y, at.z)));
+      if (whiskers) c.lerp(roots, 0.92 * ss(0.007, -0.004, evaluate(whiskers, at.x, at.y, at.z)));
     },
   });
   mouth(b, make, look, cell);
@@ -171,6 +173,11 @@ function eye(b: FigureBuilder, look: HumanoidLook, m: number): void {
       c.fill(edge, i * 3, i * 3 + 3);
     }
     d.setAttribute('color', new THREE.BufferAttribute(c, 3));
+    if (!w) {
+      // The lower lid is skin stretched from the cheek, so it takes the light the cheek does, not that of a ball's underside.
+      const out = new THREE.Vector3(0, 0.35, -1).applyAxisAngle(new THREE.Vector3(1, 0, 0), -rot), nor = d.attributes.normal, v = new THREE.Vector3();
+      for (let i = 0; i < n; i++) nor.setXYZ(i, ...v.fromBufferAttribute(nor, i).lerp(out, 0.7).normalize().toArray());
+    }
     b.part(d, 'head', at, { color: shade(look.skin, 0.94), surf: 'skin' }, [rot, 0, m * -0.06], w);
   };
   lid(1.5, 0.255, 0.1, [1, 0, 0]);
@@ -197,8 +204,9 @@ function hair(b: FigureBuilder, make: Make, look: HumanoidLook, head: Field, cel
   const cropped = h === 'crop' || h === 'shaved', scalp = new THREE.Color(mix(look.skin, look.hair, 0.42));
   const thin = (p: THREE.Vector3, _n: THREE.Vector3, c: THREE.Color, at: THREE.Vector3): number => {
     const taper = cropped ? ss(0.168, 0.085, p.y) * ss(-0.05, -0.02, p.z) : 0;
-    c.lerp(scalp, taper * 0.72);
-    return -Math.max(ss(-0.009, 0.0005, evaluate(line, at.x, at.y - Math.max(0, p.y - 0.2), at.z)), taper * 0.42);
+    const edge = ss(-0.008, 0.0005, evaluate(line, at.x, at.y - Math.max(0, p.y - 0.2), at.z));
+    c.lerp(scalp, Math.max(taper * 0.72, edge * 0.35));
+    return -Math.max(edge, taper * 0.42);
   };
   const put = (f: Field, c = 0.0085): void => void b.sculpt(f, cell * c, fin, { rigid: 'head', frame: 'head', paint: thin });
   const cap = (offset: number): void => put({ solids: line.solids, over: { field: head, offset, edge: Math.max(0.007, offset * 1.5) } });
@@ -235,13 +243,26 @@ function hair(b: FigureBuilder, make: Make, look: HumanoidLook, head: Field, cel
     put({ solids: s.solids });
   }
   if (look.beard === 'full') {
-    const s = make(0.01);
-    s.ell('head', [0, 0.026, -0.045], [0.07, 0.04, 0.062]);
-    for (const m of SIDES) s.cone('head', [m * 0.068, 0.092, -0.006], [m * 0.056, 0.03, -0.03], 0.016, 0.026);
-    s.cone('head', [-0.03, 0.05, -0.088], [0, 0.0655, -0.1], 0.0075, 0.0085).cone('head', [0, 0.0655, -0.1], [0.03, 0.05, -0.088], 0.0085, 0.0075);
-    s.ell('head', [0, 0.0495, -0.105], [0.0225, 0.0085, 0.03], { cut: true, k: 0.004 });
-    b.sculpt({ solids: s.solids, over: { field: head, offset: 0.0105, edge: 0.006 } }, cell * 0.006, fin, { frame: 'head', soft: 0.03, rigid: 'head', face: (p) => [0, 0, jawPull(p)[2]] });
+    const beard = beardField(make), roots = new THREE.Color(mix(look.skin, look.hair, 0.8));
+    // Full at the chin and shorter up the cheeks, where it thins out into the sideburns.
+    const paint = (p: THREE.Vector3, n: THREE.Vector3, c: THREE.Color, at: THREE.Vector3): number => {
+      // Measured from the skin beneath, or the whole outside of the beard would count as its edge.
+      const edge = Math.max(ss(-0.0065, -0.0005, evaluate(beard, at.x - n.x * 0.01, at.y - n.y * 0.01, at.z - n.z * 0.01)) * (1 - 0.75 * ss(-0.075, -0.088, p.z)), ss(0.095, 0.138, p.y) * 0.5);
+      c.lerp(roots, edge * 0.4);
+      return -edge;
+    };
+    b.sculpt({ solids: beard.solids, over: { field: head, offset: 0.0095, edge: 0.009 } }, cell * 0.006, fin, { frame: 'head', soft: 0.03, rigid: 'head', paint, face: (p) => [0, 0, jawPull(p)[2]] });
   }
+}
+
+/** Where a full beard grows: chin and jaw, moustache, and up in front of the ears to meet the hair. */
+function beardField(make: Make): Field {
+  const s = make(0.01);
+  s.ell('head', [0, 0.026, -0.045], [0.07, 0.04, 0.062]);
+  for (const m of SIDES) s.cone('head', [m * 0.068, 0.088, -0.012], [m * 0.056, 0.03, -0.03], 0.0125, 0.025).cone('head', [m * 0.0665, 0.134, -0.017], [m * 0.068, 0.088, -0.012], 0.0115, 0.0125);
+  s.cone('head', [-0.03, 0.05, -0.088], [0, 0.0655, -0.1], 0.0075, 0.0085).cone('head', [0, 0.0655, -0.1], [0.03, 0.05, -0.088], 0.0085, 0.0075);
+  s.ell('head', [0, 0.0495, -0.105], [0.0225, 0.0085, 0.03], { cut: true, k: 0.004 });
+  return { solids: s.solids };
 }
 
 function headset(b: FigureBuilder, look: HumanoidLook): void {

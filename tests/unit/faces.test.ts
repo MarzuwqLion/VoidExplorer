@@ -30,6 +30,25 @@ describe('faces up close', () => {
     }
     expect(rims).toBeGreaterThan(nu * 2);
   });
+  it('a full beard is thick round the chin and reaches up to the hair in front of the ears', () => {
+    const g = (buildHumanoid(LOOKS.brandt).root.getObjectByName('figure') as THREE.SkinnedMesh).geometry, f = g.attributes.aSurf, at = g.attributes.position;
+    // The crown of the head measures from the chin whatever the height of the figure.
+    let top = -9;
+    for (let i = 0; i < f.count; i++) if (Math.round(f.getX(i)) === SURF.hair) top = Math.max(top, at.getY(i));
+    let chin = 0, bare = 0, cheek = 0;
+    for (let i = 0; i < f.count; i++) {
+      if (Math.round(f.getX(i)) !== SURF.hair) continue;
+      const down = top - at.getY(i), side = Math.abs(at.getX(i));
+      if (down > 0.21 && side < 0.04) {
+        chin++;
+        if (f.getW(i) < -0.3) bare++;
+      }
+      if (down > 0.1 && down < 0.13 && side > 0.06 && at.getZ(i) < 0) cheek++;
+    }
+    expect(chin).toBeGreaterThan(50);
+    expect(bare / chin).toBeLessThan(0.3);
+    expect(cheek).toBeGreaterThan(4);
+  });
   it.each(['okonkwo', 'reyes', 'zhao'] as const)('%s: hair thins to strands at the hairline and is full on top', (id) => {
     const g = (buildHumanoid(LOOKS[id]).root.getObjectByName('figure') as THREE.SkinnedMesh).geometry, s = g.attributes.aSurf, y = g.attributes.position;
     let hair = 0, thin = 0, top = -9, topThin = 0;

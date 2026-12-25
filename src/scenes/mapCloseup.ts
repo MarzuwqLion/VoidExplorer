@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Rng } from '../core/rng';
-import { BELT, PLANETS, PLANET_BY_ID, STAR, type PlanetDef } from '../data/planets';
+import { BELT, PLANETS, PLANET_BY_ID, STAR, STAR_LOOK, type PlanetDef } from '../data/planets';
 import { MAP_LOOK } from '../data/systemMap';
 import { asteroid } from '../world/flora/rocks';
 import { buildPlanetMesh } from '../world/planetMesh';
@@ -63,7 +63,7 @@ export class MapCloseup {
     }
     this.id = id;
     const p = PLANET_BY_ID[id];
-    this.mesh = p ? this.planet(p) : id === STAR.id ? makeStar(2) : id === BELT.id ? this.rocks() : null;
+    this.mesh = p ? this.planet(p) : id === STAR.id ? makeStar(STAR_LOOK.cardRadius, STAR_LOOK.cardGain) : id === BELT.id ? this.rocks() : null;
     if (this.mesh) this.scene.add(this.mesh);
     const size = p ? p.size * (p.rings ? 2.4 : 1) : 2.2;
     this.cam.position.set(0, size * 0.5, size * 3.6);

@@ -41,6 +41,8 @@ export const MAP_LOOK = {
   labelLine: 20,
   /** Names clear rings only up to this many planet radii. */
   labelRim: 1.7,
+  /** Arrows toward missions circle the ship this far out, as a share of the shorter side of the screen. */
+  arrowRing: 0.35,
   key: 0xffe2c4,
   keyPower: 2.4,
   keyFrom: [-0.5, 1, 0.55] as [number, number, number],

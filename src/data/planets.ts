@@ -65,10 +65,10 @@ export const PLANET_BAKE = {
 export const CLOUD_VEIL: Partial<Record<NonNullable<PlanetDef['feature']>, number>> = { garden: 0.96, canyons: 0.35, dust: 0.8 };
 export const CLOUD_DRIFT = 0.0025;
 
-/** Sunlight on planets, the radius of the air shell relative to the planet, and the star's colours, brightness and corona size. */
+/** Sunlight on planets, the radius of the air shell relative to the planet, and the star's colours, brightness and corona size, and its brightness and radius on the survey card. */
 export const SUN_LIGHT = 0xffe6c8;
 export const AIR_SHELL = 1.09;
-export const STAR_LOOK = { hot: 0xffd08a, cool: 0xff5a14, gain: 3.4, corona: 4.6 };
+export const STAR_LOOK = { hot: 0xffd08a, cool: 0xff5a14, gain: 3.4, corona: 4.6, cardGain: 1.5, cardRadius: 1.35 };
 
 const P = NAMES.planets;
 export const PLANETS: PlanetDef[] = [

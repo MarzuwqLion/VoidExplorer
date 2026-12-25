@@ -22,7 +22,7 @@ void main() {
   gl_FragColor = vec4(c * uGain, a);
 }`;
 const CORONA = `
-varying vec2 vQ; uniform float uTime, uR, uSize; uniform vec3 uHot, uCool;
+varying vec2 vQ; uniform float uTime, uR, uSize, uGlow; uniform vec3 uHot, uCool;
 ${NOISE_GLSL}
 void main() {
   float r = length(vQ) / uR, edge = uSize / uR; vec2 d = normalize(vQ + 1e-6);
@@ -30,19 +30,21 @@ void main() {
   float rays = fbm3(vec3(d * 3.4, r * 0.35 - uTime * 0.02), 5), fine = vnoise(vec3(d * 14.0, uTime * 0.03));
   float near = exp(-max(r - 1.0, 0.0) * 5.0) * 0.9, far = exp(-max(r - 1.0, 0.0) * 1.15) * (0.12 + 0.75 * smoothstep(0.35, 0.8, rays) * (0.7 + 0.3 * fine));
   vec3 c = uHot * near + mix(uCool, uHot, 0.35) * far;
-  gl_FragColor = vec4(c * smoothstep(0.96, 1.02, r) * smoothstep(edge, edge * 0.55, r), 1.0);
+  c *= uGlow * smoothstep(0.96, 1.02, r) * smoothstep(edge, edge * 0.55, r);
+  // Only as solid as it is bright, or it would be a dark square over a page.
+  gl_FragColor = vec4(c, clamp(max(c.r, max(c.g, c.b)), 0.0, 1.0));
 }`;
 
-/** A star: a churning disc that dims toward its edge, and a corona of drifting rays. */
-export function makeStar(radius: number): THREE.Group {
+/** A star: a churning disc that dims toward its edge, and a corona of drifting rays. `gain` is how bright, for pages that cannot bloom. */
+export function makeStar(radius: number, gain = STAR_LOOK.gain): THREE.Group {
   const g = new THREE.Group(), S = STAR_LOOK, hot = { value: new THREE.Color(S.hot) }, cool = { value: new THREE.Color(S.cool) }, quad = new THREE.PlaneGeometry(2, 2);
   const make = (size: number, fragmentShader: string, o: THREE.ShaderMaterialParameters): THREE.Mesh => {
-    const m = new THREE.Mesh(quad, new THREE.ShaderMaterial({ uniforms: { uTime: spaceTime, uR: { value: radius }, uSize: { value: size }, uGain: { value: S.gain }, uHot: hot, uCool: cool }, vertexShader: VERT, fragmentShader, ...o }));
+    const m = new THREE.Mesh(quad, new THREE.ShaderMaterial({ uniforms: { uTime: spaceTime, uR: { value: radius }, uSize: { value: size }, uGain: { value: gain }, uGlow: { value: gain / S.gain }, uHot: hot, uCool: cool }, vertexShader: VERT, fragmentShader, ...o }));
     m.frustumCulled = false;
     g.add(m);
     return m;
   };
   make(radius * 1.02, DISC, { alphaToCoverage: true }).name = 'disc';
-  make(radius * S.corona, CORONA, { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }).name = 'corona';
+  make(radius * S.corona, CORONA, { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, premultipliedAlpha: true }).name = 'corona';
   return g;
 }
