@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M31 The view players have
+Next up: M32 First impressions and cliff feet
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -147,9 +147,15 @@ Next up: M31 The view players have
   - [x] the Alpha has a sculpt of her own (54k triangles, weak spots unmoved); spitter plates overlap like shingles
   - [x] unit tests 202 of 202; full browser suite 35 of 35, preview build 1 of 1, served code checked against disk; at most 151 draw calls
   - [x] screenshots reviewed: commander, paths, boulders, Alpha, spitter
-- [ ] M31 The view players have
-  - [ ] the commander from behind: rear armour, nape guard, position lights, holster
-  - [ ] the commander dissolves when the camera is pushed up close, instead of showing the inside of the helmet
-  - [ ] wispy smoke, steam and dust; worn ground on Amara is earth, not teal gravel
-  - [ ] fewer triangles on low quality
+- [x] M31 The view players have
+  - [x] the commander from behind: rear armour, nape guard, position lights, holster; stowed guns sit on the pack; raiders' helmets have straps and a neck flap
+  - [x] the commander dissolves when the camera is pushed up close, instead of showing the inside of the helmet
+  - [x] wispy smoke, steam and dust; worn ground on Amara is earth, not teal gravel
+  - [x] fewer triangles on low quality: Amara from 558k to 494k drawn (pillars, pebbles, flowers, ferns)
+  - [x] unit tests 206 of 206; full browser suite 35 of 35, preview build 1 of 1, served code checked against disk; at most 151 draw calls
+  - [x] screenshots reviewed: commander from four sides, raiders from behind, Amara on low
+- [ ] M32 First impressions and cliff feet
+  - [ ] title: the ship lit from the star's side and closer, a sunlit planet, soft engine plumes
+  - [ ] snowflakes are soft and round, not little squares
+  - [ ] fallen rock at the foot of cliffs hides the jagged seam
   - [ ] full suite green; screenshots reviewed

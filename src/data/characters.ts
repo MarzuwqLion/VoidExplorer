@@ -5,7 +5,7 @@ const PATCHES = [0x6d7276, 0x8a6a34, 0x54584a];
 
 /** Character looks. Corps armor: matte slate-gray plates over a dark undersuit, amber stripe. */
 export const LOOKS = {
-  kade: { brow: 0.06, eye: 0x3a2a1a, skin: 0xb07a55, hair: 0x2a1d14, hairStyle: 'crop', suit: 0x232931, armor: 0x7f8b97, trim: 0xf2a541, build: 1.08, stripe: true, visor: 0xffa53a, grip: true, face: { jaw: 1.06 } } as HumanoidLook,
+  kade: { brow: 0.06, eye: 0x3a2a1a, skin: 0xb07a55, hair: 0x2a1d14, hairStyle: 'crop', suit: 0x232931, armor: 0x707c88, trim: 0xf2a541, build: 1.08, stripe: true, visor: 0xffa53a, grip: true, face: { jaw: 1.06 } } as HumanoidLook,
   okonkwo: { gear: ['rank', 'coat', 'datapad'], brow: 0.02, eye: 0x1e130c, skin: 0x5a3a26, hair: 0x15100c, hairStyle: 'bun', suit: 0x26303c, armor: 0x5b636c, trim: 0xd9e2ea, build: 0.92, uniform: true, height: 1.74, face: { jaw: 0.9, chin: 0.92, nose: 1.06, cheek: 1.15, brow: 0.7, soft: 1 }, figure: { hips: 1.1, waist: 0.92, bust: 0.9 } } as HumanoidLook,
   reyes: { gear: ['headset'], brow: 0.2, eye: 0x3a2614, skin: 0xc08a62, hair: 0x1c1410, hairStyle: 'swept', suit: 0x26303c, armor: 0x5b636c, trim: 0x6fb7ff, build: 0.98, uniform: true, height: 1.78, face: { jaw: 1.02, nose: 1.04 } } as HumanoidLook,
   zhao: { gear: ['goggles', 'datapad'], brow: 0.08, eye: 0x1a120c, skin: 0xe0b896, hair: 0x0e0c0c, hairStyle: 'short', suit: 0x26303c, armor: 0x5b636c, trim: 0x7be38a, build: 0.86, uniform: true, height: 1.66, face: { jaw: 0.92, chin: 0.9, nose: 0.92, cheek: 1.1, brow: 0.7, soft: 1 }, figure: { hips: 1.06, waist: 0.92, bust: 0.7 } } as HumanoidLook,

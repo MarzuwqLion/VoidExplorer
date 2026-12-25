@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { FX } from '../data/fx';
-import { puffTexture } from './fxPools';
+import { puffTexture, smokeTexture } from './fxPools';
 
 const SMOKE_VERT = `
 attribute float aSize;
@@ -9,12 +9,16 @@ attribute vec3 aColor;
 uniform float uHalfH;
 varying float vAlpha;
 varying vec3 vColor;
+varying vec4 vWisp;
 #include <fog_pars_vertex>
 void main() {
   vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * mvPosition;
   gl_PointSize = aSize * projectionMatrix[1][1] * uHalfH / max(0.2, -mvPosition.z);
-  vAlpha = aAlpha;
+  // Each puff is one of four wisps, turned its own way. Puffs thin out before they fill the view.
+  float id = float(gl_VertexID), turn = id * 2.399 + aSize * 0.12;
+  vWisp = vec4(cos(turn), sin(turn), mod(id, 2.0), mod(floor(id * 0.5), 2.0));
+  vAlpha = aAlpha * smoothstep(${FX.wisp.near[0].toFixed(2)}, ${FX.wisp.near[1].toFixed(2)}, -mvPosition.z);
   vColor = aColor;
   #include <fog_vertex>
 }`;
@@ -22,11 +26,20 @@ const SMOKE_FRAG = `
 uniform sampler2D map;
 varying float vAlpha;
 varying vec3 vColor;
+varying vec4 vWisp;
 #include <fog_pars_fragment>
 void main() {
-  float a = texture2D(map, gl_PointCoord).a * vAlpha;
+#ifdef WISPS
+  vec2 p = gl_PointCoord - 0.5;
+  p = vec2(p.x * vWisp.x - p.y * vWisp.y, p.x * vWisp.y + p.y * vWisp.x);
+  if (dot(p, p) > 0.245) discard;
+  vec4 t = texture2D(map, (p + 0.5 + vWisp.zw) * 0.5);
+  float a = t.a * vAlpha, lit = t.r * 1.25;
+#else
+  float a = texture2D(map, gl_PointCoord).a * vAlpha, lit = 1.0;
+#endif
   if (a < 0.004) discard;
-  gl_FragColor = vec4(vColor, a);
+  gl_FragColor = vec4(vColor * lit, a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   #include <fog_fragment>
@@ -74,9 +87,15 @@ export class SoftParticles {
       depthWrite: false,
       blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
       fog: true,
+      defines: additive ? {} : { WISPS: 1 },
     });
-    this.mat.uniforms.map.value = puffTexture();
+    this.mat.uniforms.map.value = additive ? puffTexture() : smokeTexture();
     this.points = new THREE.Points(geo, this.mat);
+    // Sizes are in metres, so they follow whatever resolution is being drawn.
+    this.points.onBeforeRender = (r) => {
+      this.mat.uniforms.uHalfH.value = (r.getRenderTarget()?.height ?? r.domElement.height) / 2;
+      this.mat.uniformsNeedUpdate = true;
+    };
     this.points.frustumCulled = false;
     this.points.visible = false;
     for (let i = 0; i < max; i++) this.items.push({ vx: 0, vy: 0, vz: 0, life: 0, max: 1, s0: 0, s1: 0, a: 0 });
@@ -104,7 +123,6 @@ export class SoftParticles {
     }
   }
   update(dt: number): void {
-    this.mat.uniforms.uHalfH.value = typeof window !== 'undefined' ? (window.innerHeight * Math.min(window.devicePixelRatio || 1, 1.5)) / 2 : 360;
     let any = false;
     for (let i = 0; i < this.items.length; i++) {
       const q = this.items[i];

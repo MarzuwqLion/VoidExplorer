@@ -45,6 +45,8 @@ export const FX = {
   muzzleTime: 0.05,
   /** Glowing droplet size (m). */
   partSize: 0.17,
+  /** Drawn smoke: texture size (px), how much of each puff is gap, how dense the rest is, and the distance (m) over which puffs thin out in front of the camera. */
+  wisp: { size: 256, gap: 0.24, dense: 2.3, near: [0.4, 1.8] },
   maxTracers: 64,
   /** Tracer streak: half width (m) and share of the path it covers. */
   tracerWidth: 0.022,

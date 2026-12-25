@@ -170,7 +170,7 @@ export class Ambience {
       v.acc += dt * v.rate;
       while (v.acc >= 1) {
         v.acc -= 1;
-        this.steam.emit({ x: v.x + (Math.random() - 0.5) * 0.6, y: v.y + 0.1, z: v.z + (Math.random() - 0.5) * 0.6 }, { x: 0.3 + this.wind * 0.5, y: 1.1 + Math.random() * 0.5, z: (Math.random() - 0.5) * 0.3 }, 2.8, 0.4, 2.4, 0.32, d.steamColor);
+        this.steam.emit({ x: v.x + (Math.random() - 0.5) * 0.6, y: v.y + 0.1, z: v.z + (Math.random() - 0.5) * 0.6 }, { x: 0.3 + this.wind * 0.5, y: 1.1 + Math.random() * 0.5, z: (Math.random() - 0.5) * 0.3 }, 2.8, 0.5, 3, 0.3, d.steamColor);
       }
     }
     this.steam.update(dt);

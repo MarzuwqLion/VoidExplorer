@@ -24,8 +24,8 @@ export class Meadow {
       this.group.add(c.mesh);
     };
     add(meadowTuft(low), C.grass, 11, true);
-    add(flowerGeometry(1, C.flowers.colors), C.flowers, 12);
-    add(fernGeometry(2, C.ferns.color, low ? 6 : 8, low ? 5 : 7), C.ferns, 13);
+    add(flowerGeometry(1, C.flowers.colors, low ? 4 : 6), C.flowers, 12);
+    add(fernGeometry(2, C.ferns.color, low ? 5 : 8, low ? 4 : 7), C.ferns, 13);
 
     // Bushes gather at the feet of trees, clear of paths, props and anything the player has to reach.
     const r = new Rng(909), U = UNDERGROWTH, items = U.colors.map(() => [] as LodItem[]);

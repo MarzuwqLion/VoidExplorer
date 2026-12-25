@@ -140,7 +140,7 @@ export function buildLevelView(prims: Prim[], top: RockTop | null = null, ground
 /** Rock pillars are cut like boulders; everything else is a plain drum. */
 function cylinder(p: CylPrim, top: RockTop | null): THREE.Mesh {
   if (p.mat === 'rock') {
-    const g = rockGeometry(Math.round(hash2(Math.round(p.x), Math.round(p.z), 5) * 90) + 7, ROCK.detail[0], ROCK.pillarBuried), m = new THREE.Mesh(g, rockMaterial(p.color, top));
+    const g = rockGeometry(Math.round(hash2(Math.round(p.x), Math.round(p.z), 5) * 90) + 7, rockDetail()[0], ROCK.pillarBuried), m = new THREE.Mesh(g, rockMaterial(p.color, top));
     m.scale.set(p.r * 2.3, p.h * 1.08, p.r * 2.3);
     m.position.set(p.x, p.y ?? 0, p.z);
     m.castShadow = m.receiveShadow = true;
@@ -154,6 +154,7 @@ function cylinder(p: CylPrim, top: RockTop | null): THREE.Mesh {
 }
 
 const level = () => LOD[active.q.id];
+const rockDetail = (): readonly number[] => (active.q.id === 'low' ? ROCK.lowDetail : ROCK.detail);
 function rocks(list: RockPrim[], top: RockTop | null, ground: ((x: number, z: number) => number) | null): LodField[] {
   /** How far the soil drops away on the low side of a rock (m). */
   const drop = (p: RockPrim): number => {
@@ -161,11 +162,10 @@ function rocks(list: RockPrim[], top: RockTop | null, ground: ((x: number, z: nu
     const w = p.w * 0.45, d = p.d * 0.45, y = p.y ?? 0;
     return Math.min(ROCK.reach, Math.max(0, ...[[w, 0], [-w, 0], [0, d], [0, -d]].map(([a, b]) => y - ground(p.x + a, p.z + b))));
   };
-  const detail = active.q.id === 'low' ? ROCK.lowDetail : ROCK.detail;
   return group(list, (p) => p.color + ':' + (p.seed % (ROCK.variants / 2))).map((l) => {
     const p0 = l[0], seed = (p0.seed % (ROCK.variants / 2)) + (p0.color % 7) * 10 + 1;
     const items = l.map((p): LodItem => ({ m: place(p.x, (p.y ?? 0) - 0.05 - drop(p), p.z, p.rotY ?? 0, p.w * 1.04, p.h * 1.1 + drop(p), p.d * 1.04), r: Math.hypot(p.w, p.h, p.d) / 2, y: p.h / 2, tint: new THREE.Color().setScalar(0.88 + 0.26 * hash2(Math.round(p.x * 7), Math.round(p.z * 7), 3)) }));
-    return new LodField(detail.map((d) => rockGeometry(seed, d)), rockMaterial(p0.color, top), items, level().rock, level().view);
+    return new LodField(rockDetail().map((d) => rockGeometry(seed, d)), rockMaterial(p0.color, top), items, level().rock, level().view);
   });
 }
 

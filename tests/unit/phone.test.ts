@@ -7,6 +7,10 @@ import { ACTIONS } from '../../src/data/bindings';
 import { QUALITY } from '../../src/data/quality';
 import { TREE } from '../../src/data/flora';
 import { TERRAIN_PATCHES } from '../../src/data/ambience';
+import { active, resolveQuality } from '../../src/core/quality';
+import { buildLevelView } from '../../src/world/levelView';
+import { flowerGeometry } from '../../src/world/flora/plants';
+import { COVER } from '../../src/data/flora';
 import { buildTerrainMesh, terrainArrays, type TerrainDef } from '../../src/world/terrain';
 
 describe('touch input', () => {
@@ -79,5 +83,26 @@ describe('phones draw less', () => {
     }
     expect(seen.size).toBe(arrays.idx.length / 3);
     expect([...seen.values()].every((n) => n === 1)).toBe(true);
+  });
+});
+
+describe('low quality pays less for what it repeats', () => {
+  const tris = (o: THREE.Object3D): number => {
+    let n = 0;
+    o.traverse((m) => (m as THREE.Mesh).isMesh && (n += (m as THREE.Mesh).geometry.index!.count / 3));
+    return n;
+  };
+  it('rock pillars and flowers', () => {
+    const was = active.q.id, pillar = (): number => tris(buildLevelView([{ kind: 'cyl', x: 0, z: 0, y: 0, r: 2, h: 6, color: 0x808080, mat: 'rock' }]).group), device = { mobile: false, gpu: '', width: 1280, height: 720 } as unknown as Parameters<typeof resolveQuality>[1];
+    try {
+      resolveQuality('high', device, null);
+      const high = pillar();
+      resolveQuality('low', device, null);
+      expect(pillar()).toBeLessThan(high * 0.4);
+    } finally {
+      resolveQuality(was, device, null);
+    }
+    const f = (petals: number): number => flowerGeometry(1, COVER.amara.flowers.colors, petals).index!.count;
+    expect(f(4)).toBeLessThan(f(6) * 0.7);
   });
 });

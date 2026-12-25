@@ -66,4 +66,4 @@ export const WATER = { deep: 0x0d4a58, shallow: 0x4f9c92, foam: 0xe8f2ea, rough:
 /** Undergrowth placed around trees and boulders: bushes per tree, ring they stand in (m), height range (m), colours. */
 export const UNDERGROWTH = { perTree: 1.6, ring: [1.0, 2.8] as [number, number], height: [0.5, 0.95] as [number, number], colors: [0x2c8f74, 0x4f9a5a, 0xb06a5c], keep: 2.6 };
 /** Loose stones: height share, moss chance is part of the rock itself. */
-export const PEBBLE = { detail: 1, size: [0.05, 0.34] as [number, number] };
+export const PEBBLE = { detail: 1, lowDetail: 0, size: [0.05, 0.34] as [number, number] };

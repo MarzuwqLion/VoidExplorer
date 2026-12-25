@@ -2,13 +2,14 @@ import * as THREE from 'three';
 import { buildHumanoid, applyPose, type Humanoid } from '../world/models/humanoid';
 import { animateFace } from '../world/models/figureMaterial';
 import { buildWeapon } from '../world/models/weapons';
+import { dissolve } from '../world/figureLight';
 import { GunHold } from '../world/models/hold';
 import { commanderPose, type CommanderAnim } from './anim';
 import { LOOKS } from '../data/characters';
 import type { PlayerController } from './controller';
 import type { WeaponId } from '../data/names';
 import { STOW } from '../data/figures';
-import { FEEL, SURVIVAL, MELEE, SIM } from '../data/tuning';
+import { CAMERA_FADE, FEEL, SURVIVAL, MELEE, SIM } from '../data/tuning';
 
 export interface WeaponPose {
   current: WeaponId;
@@ -29,7 +30,7 @@ export class CommanderView {
   private aim = 0;
   private sprint = 0;
   private crouch = 0;
-  private opacity = 1;
+  private solid = 1;
   private turn = 0;
   private hold: GunHold;
 
@@ -117,16 +118,13 @@ export class CommanderView {
         tilt: Math.sin(a.reload * Math.PI),
       });
     animateFace(this.rig.face, this.t, 0.5, 0);
-    // Fade when the camera is very close.
-    const target = headDist < 0.6 ? Math.max(0.15, headDist / 0.6) : 1;
-    if (Math.abs(target - this.opacity) > 0.01) {
-      this.opacity = target;
+    // Dissolve when the camera is pushed up against the commander, before it can see inside the helmet.
+    const [gone, whole] = CAMERA_FADE, solid = Math.min(1, Math.max(0, (headDist - gone) / (whole - gone)));
+    if (solid !== this.solid) {
+      this.solid = solid;
       this.root.traverse((o) => {
-        const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
-        if (m && 'opacity' in m) {
-          m.transparent = target < 1;
-          m.opacity = target;
-        }
+        const m = (o as THREE.Mesh).material as THREE.Material | undefined;
+        if (m) dissolve(m, solid);
       });
     }
   }

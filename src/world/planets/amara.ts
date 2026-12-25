@@ -164,8 +164,10 @@ function outer(x: number, z: number, edge: number, far: number): number {
 const COL = {
   grass: new THREE.Color(0x2f9a86), shade: new THREE.Color(0x22786a), gold: new THREE.Color(0xa8aa4a), ochre: new THREE.Color(0xc8a650),
   rockA: new THREE.Color(0x9a7060), rockB: new THREE.Color(0xc89c70), moss: new THREE.Color(0x3c7c66), sand: new THREE.Color(0xcab48a),
-  bed: new THREE.Color(0x4a6a68), dirt: new THREE.Color(0x9c8258), floor: new THREE.Color(0x3e6e5a),
+  bed: new THREE.Color(0x4a6a68), dirt: new THREE.Color(0x9c8258), clay: new THREE.Color(0x8a6244), floor: new THREE.Color(0x3e6e5a),
 };
+/** How far feet and weather have worn the ground bare: trails, and patches where the noise n runs high. */
+const worn = (x: number, z: number, n: number): number => Math.max(1 - ss(-0.2, 1.4, Math.min(along(x, z, returnPath).d - 0.6, along(x, z, trail).d - 0.3 - 1.2 * n)), 0.75 * ss(0.62, 0.74, n));
 function color(x: number, z: number, h: number, slope: number): THREE.Color {
   const c = new THREE.Color();
   const n = fbm(x * 0.05, z * 0.05, SEED + 21, 3);
@@ -179,18 +181,15 @@ function color(x: number, z: number, h: number, slope: number): THREE.Color {
   c.lerp(h > 11 ? COL.ochre : COL.gold, ss(0.52, 0.68, g) * 0.85);
   if (h < -2.5) c.lerp(COL.floor, 0.55);
   if (slope > 0.12) c.lerp(COL.moss, 0.5);
-  const tr = Math.min(along(x, z, returnPath).d - 0.6, along(x, z, trail).d - 0.3 - 1.2 * n);
-  if (tr < 1.2) c.lerp(COL.dirt, 0.55 * (1 - ss(0, 1.2, tr)));
-  return c;
+  return c.lerp(COL.dirt, 0.86 * worn(x, z, n)).lerp(COL.clay, 0.5 * worn(x, z, n) * ss(0.45, 0.7, g));
 }
 
 /** How much soil, gravel and rock shows. */
 function mix(x: number, z: number, h: number, slope: number): [number, number, number] {
   const rock = ss(0.16, 0.3, slope);
   const n = fbm(x * 0.05, z * 0.05, SEED + 21, 3);
-  const tr = Math.min(along(x, z, returnPath).d - 0.6, along(x, z, trail).d - 0.3 - 1.2 * n);
   const bank = x < riverX(z) + 4 ? ss(0.5, -0.5, h) : 0;
-  const bare = Math.max(bank, 1 - ss(-0.2, 1.4, tr), 0.75 * ss(0.62, 0.74, n));
+  const bare = Math.max(bank, worn(x, z, n));
   return [(1 - bare) * (1 - rock), bare * (1 - rock), rock];
 }
 

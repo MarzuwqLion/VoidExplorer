@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { dissolve } from '../figureLight';
 import { extendMaterial } from '../surfaces';
 import { BEAST } from '../../data/figures';
 import { sculptAlpha } from './beasts/alphaShape';
@@ -14,7 +15,7 @@ export const ease = (x: number): number => {
   return t * t * (3 - 2 * t);
 };
 
-/** Opacity setter for a model; remembers each material's own base opacity (e.g. a translucent sac). */
+/** Fades a model out. Bodies dissolve; anything else goes see-through, and this remembers each material's own base opacity (e.g. a translucent sac). */
 export function fader(root: THREE.Object3D): (o: number) => void {
   const base = new Map<THREE.Material, [number, boolean]>();
   root.traverse((ob) => {
@@ -24,6 +25,7 @@ export function fader(root: THREE.Object3D): (o: number) => void {
   });
   return (o) => {
     for (const [m, [op, tr]] of base) {
+      if (dissolve(m, o)) continue;
       const want = tr || o < 1;
       if (m.transparent !== want) {
         m.transparent = want;

@@ -46,8 +46,8 @@ export const HOLD = {
 /** Holstered weapons: position on the mount and rotation (rad). Barrels point up on the back, down on the thigh. */
 export const STOW: Record<'pistol' | 'smg' | 'rifle', { at: V3; rot: V3 }> = {
   pistol: { at: [0.02, 0.05, 0.02], rot: [-Math.PI / 2, 0, 0] },
-  smg: { at: [0.1, -0.12, 0.01], rot: [Math.PI / 2, -1.45, Math.PI / 2] },
-  rifle: { at: [-0.03, -0.2, 0.015], rot: [Math.PI / 2, 0, Math.PI / 2] },
+  smg: { at: [0.1, -0.12, -0.075], rot: [Math.PI / 2, -1.45, Math.PI / 2] },
+  rifle: { at: [-0.03, -0.2, -0.04], rot: [Math.PI / 2, 0, Math.PI / 2] },
 };
 
 /** Creature and machine rigs: far-mesh cell multiplier, the glow level that marks weak spots, leg folding per unit of lift

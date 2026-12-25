@@ -193,14 +193,14 @@ export function grassGeometry(blades: number, segments: number, width: number): 
 }
 
 /** Meadow flowers in one tuft: thin stems, open petals and a bright heart. */
-export function flowerGeometry(seed: number, colors: readonly number[]): THREE.BufferGeometry {
+export function flowerGeometry(seed: number, colors: readonly number[], petals = 6): THREE.BufferGeometry {
   const r = new Rng(seed * 17 + 1), b = new MeshBuilder(), side = V(0, 0, 0);
   colors.forEach((color, i) => {
     const a = (i / colors.length) * TAU + r.range(-0.4, 0.4), h = r.range(0.7, 1), top = V(Math.cos(a) * 0.22, h, Math.sin(a) * 0.22), c = ramp(color);
-    b.tube([V(Math.cos(a) * 0.05, 0, Math.sin(a) * 0.05), V(Math.cos(a) * 0.09, h * 0.6, Math.sin(a) * 0.09), top], [0.012, 0.01, 0.008], 3, { ...LEAF, color: 0x2f7a5c }, { sway: [0, 1] });
-    for (let k = 0; k < 6; k++) {
-      const aa = (k / 6) * TAU, dir = V(Math.cos(aa), 0.42, Math.sin(aa)).normalize();
-      b.leaf(top, dir, side.crossVectors(dir, UP).normalize(), 0.17, 0.12, V(Math.cos(aa) * 0.3, 0.9, Math.sin(aa) * 0.3).normalize(), c.mid, c.light, LEAF, 1, 0.1);
+    b.tube([V(Math.cos(a) * 0.05, 0, Math.sin(a) * 0.05), ...(petals < 6 ? [] : [V(Math.cos(a) * 0.09, h * 0.6, Math.sin(a) * 0.09)]), top], petals < 6 ? [0.012, 0.008] : [0.012, 0.01, 0.008], 3, { ...LEAF, color: 0x2f7a5c }, { sway: [0, 1] });
+    for (let k = 0; k < petals; k++) {
+      const aa = (k / petals) * TAU, dir = V(Math.cos(aa), 0.42, Math.sin(aa)).normalize();
+      b.leaf(top, dir, side.crossVectors(dir, UP).normalize(), 0.17, 0.72 / petals, V(Math.cos(aa) * 0.3, 0.9, Math.sin(aa) * 0.3).normalize(), c.mid, c.light, LEAF, 1, 0.1);
     }
     b.add(new THREE.OctahedronGeometry(0.035, 0), { color: 0xffe08a, surf: 'skin', glow: 0.5 }, new THREE.Matrix4().makeTranslation(top.x, top.y + 0.015, top.z), 1);
   });

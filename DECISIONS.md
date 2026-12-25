@@ -102,3 +102,5 @@ Format: what — why — how to reverse.
 - Snow on Korr lies by the steepness of each face, not blended between corners, which drew white spikes up the cliffs. — Reverse: `SETTLED.face` in src/data/surfaces.ts.
 - M30 People and creatures get a little extra sky light at their edges and in their shade on planets, so they stay readable with the sun behind them. — Reverse: `figure` in src/data/skies.ts.
 - The Alpha no longer shares the stalker's sculpt: high knees, dark plates with glowing seams, a horned bone mask. Skeleton, hit boxes and weak spots are the same. — Reverse: `sculptAlpha` in src/world/models/beasts/alphaShape.ts.
+- M31 When the camera is pushed close, figures dissolve in a dither pattern instead of turning see-through: no sorting errors and no view inside the helmet. — Reverse: `CAMERA_FADE` in src/data/tuning.ts.
+- Low quality uses simpler pillars, pebbles, flowers and ferns, because those repeat the most. — Reverse: `lowDetail` in src/data/flora.ts and the `low` choices in src/world/flora/meadow.ts.
