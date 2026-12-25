@@ -117,7 +117,7 @@ export class BridgeScene extends WalkScene {
     const star = makeStar(L.starRadius);
     star.position.set(...L.star);
     // Amara hangs in the window, lit by the same star.
-    const planet = buildPlanetMesh(PLANETS.find((p) => p.id === 'amara')!, star.position);
+    const planet = buildPlanetMesh(PLANETS.find((p) => p.id === 'amara')!, { renderer: this.game.renderer, as: 'hero', sun: star.position });
     planet.scale.setScalar(L.planetScale);
     planet.position.set(...L.planet);
     this.planet = planet;

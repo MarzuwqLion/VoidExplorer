@@ -58,7 +58,7 @@ describe('map', () => {
   });
   it('planets have air exactly where the data gives them some, and rings likewise', () => {
     for (const p of PLANETS) {
-      const m = buildPlanetMesh(p);
+      const m = buildPlanetMesh(p, { renderer: null, as: 'map' });
       expect(!!m.getObjectByName('air'), p.id).toBe((p.air?.strength ?? 0) > 0);
       expect(!!m.getObjectByName('rings'), p.id).toBe(!!p.rings);
     }

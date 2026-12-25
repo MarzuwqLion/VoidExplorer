@@ -48,8 +48,8 @@ export class SurveyPanel {
     this.el = h('div', 'survey', undefined, parent);
     this.el.dataset.ui = 'survey';
     this.canvas = document.createElement('canvas');
-    this.canvas.width = 320;
-    this.canvas.height = 320;
+    this.canvas.width = 448;
+    this.canvas.height = 448;
   }
   show(d: PanelData | null, landKey: string): void {
     if (!d) {

@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { BRIDGE } from '../../src/data/layouts';
 import { bowGeometry, bridgeShell } from '../../src/world/models/bridgeShell';
 import { bridgePrims, bridgeScreens } from '../../src/world/bridgeLayout';
-import { PLANETS } from '../../src/data/planets';
+import { CLOUD_VEIL, PLANETS } from '../../src/data/planets';
+import { SKIN_BAKE } from '../../src/world/planetPaint';
 import { PLANET_KIND } from '../../src/world/planetShader';
 import { buildPlanetMesh } from '../../src/world/planetMesh';
 import type { BoxPrim } from '../../src/world/level';
@@ -39,10 +40,13 @@ describe('planets', () => {
   it('every world has its own look, and only worlds with an atmosphere show air', () => {
     for (const p of PLANETS) {
       expect(PLANET_KIND[p.feature!], p.name).toBeDefined();
-      const m = buildPlanetMesh(p);
+      const m = buildPlanetMesh(p, { renderer: null, as: 'map' });
       expect(!!m.getObjectByName('air'), p.name).toBe(!!p.air);
       expect(!!m.getObjectByName('rings'), p.name).toBe(!!p.rings);
     }
+    // The painter has a branch for every kind of world.
+    for (const k of Object.values(PLANET_KIND).filter((k) => k !== PLANET_KIND.glossy)) expect(SKIN_BAKE).toContain(`uKind == ${k}`);
+    expect(PLANETS.filter((p) => CLOUD_VEIL[p.feature!]).every((p) => p.air)).toBe(true);
     const airless = PLANETS.filter((p) => p.atmosphere === 'None').map((p) => p.air);
     expect(airless.every((a) => !a)).toBe(true);
   });

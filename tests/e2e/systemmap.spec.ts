@@ -119,3 +119,34 @@ test('abort round trip: bridge, map, land, abort, map, bridge', async ({ page })
   await page.waitForFunction(() => (window as any).__game.scene() === 'bridge' && (window as any).__game.ready(), null, { timeout: 30000 });
   expect(errorsOf(page)).toEqual([]);
 });
+
+test('every world is painted, and its night side melts into the survey card', async ({ page }) => {
+  await boot(page);
+  await gotoScene(page, 'systemMap');
+  const cards = await page.evaluate(() => {
+    const sc = (window as any).__game.game.scene, c = sc.closeup, gl = c.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, out: any[] = [];
+    for (const id of sc.planets.keys()) {
+      c.render(id, 0);
+      c.renderer.render(c.scene, c.cam);
+      const px = new Uint8Array(w * h * 4);
+      gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      let lit = 0, soot = 0;
+      // Where the ball ends on the card. Past that there is only air, and air that gives no light must be clear.
+      const size = c.mesh.getObjectByName('surface').geometry.parameters.radius, half = Math.tan((c.cam.fov * Math.PI) / 360);
+      const edge = (Math.tan(Math.asin(size / c.cam.position.length())) / half) * (w / 2) * 1.02, ringed = !!c.mesh.getObjectByName('rings');
+      for (let i = 0; i < px.length; i += 4) {
+        const v = Math.max(px[i], px[i + 1], px[i + 2]), n = i / 4;
+        if (v > 50) lit++;
+        if (!ringed && Math.hypot((n % w) - w / 2, Math.floor(n / w) - h / 2) > edge && px[i + 3] > v + 40) soot++;
+      }
+      out.push({ id, lit: lit / (w * h), soot: soot / (w * h) });
+    }
+    return out;
+  });
+  expect(cards.length).toBe(15);
+  for (const c of cards) {
+    expect(c.lit, c.id + ' lit').toBeGreaterThan(0.08);
+    expect(c.soot, c.id + ' dark ring').toBeLessThan(0.002);
+  }
+  expect(errorsOf(page)).toEqual([]);
+});

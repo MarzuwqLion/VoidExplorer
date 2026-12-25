@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Rng } from '../core/rng';
-import { BELT, PLANETS, PLANET_BY_ID, STAR } from '../data/planets';
+import { BELT, PLANETS, PLANET_BY_ID, STAR, type PlanetDef } from '../data/planets';
 import { MAP_LOOK } from '../data/systemMap';
 import { asteroid } from '../world/flora/rocks';
 import { buildPlanetMesh } from '../world/planetMesh';
@@ -29,7 +29,7 @@ export class MapCloseup {
    * One ringed planet drawn once while the map loads, and kept: its shaders stay compiled, so nearing a planet never
    * stalls the game.
    */
-  private warm = buildPlanetMesh(PLANETS.find((p) => p.rings && p.air)!, CARD_SUN);
+  private warm: THREE.Group | null = null;
 
   constructor(canvas: HTMLCanvasElement) {
     const sun = new THREE.DirectionalLight(0xffe0c0, 2.2);
@@ -43,7 +43,11 @@ export class MapCloseup {
     this.renderer.setPixelRatio(1);
     this.renderer.setSize(canvas.width, canvas.height, false);
     this.cam.position.z = 40;
+    this.warm = this.planet(PLANETS.find((p) => p.rings && p.air)!);
     this.renderer.render(new THREE.Scene().add(this.warm), this.cam);
+  }
+  private planet(p: PlanetDef): THREE.Group {
+    return buildPlanetMesh(p, { renderer: this.renderer, as: 'card', sun: CARD_SUN });
   }
   /** Turn and draw the body with this id. */
   render(id: string | undefined, dt: number): void {
@@ -59,7 +63,7 @@ export class MapCloseup {
     }
     this.id = id;
     const p = PLANET_BY_ID[id];
-    this.mesh = p ? buildPlanetMesh(p, CARD_SUN) : id === STAR.id ? makeStar(2) : id === BELT.id ? this.rocks() : null;
+    this.mesh = p ? this.planet(p) : id === STAR.id ? makeStar(2) : id === BELT.id ? this.rocks() : null;
     if (this.mesh) this.scene.add(this.mesh);
     const size = p ? p.size * (p.rings ? 2.4 : 1) : 2.2;
     this.cam.position.set(0, size * 0.5, size * 3.6);
@@ -77,7 +81,7 @@ export class MapCloseup {
   }
   dispose(): void {
     free(this.scene);
-    free(this.warm);
+    if (this.warm) free(this.warm);
     this.renderer?.dispose();
   }
 }

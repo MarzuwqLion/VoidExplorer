@@ -81,7 +81,7 @@ export class SystemMapScene extends Scene {
     key.position.set(...MAP_LOOK.keyFrom);
     this.three.add(key);
     for (const p of PLANETS) {
-      const mesh = buildPlanetMesh(p);
+      const mesh = buildPlanetMesh(p, { renderer: g.renderer, as: 'map' });
       this.planets.set(p.id, mesh);
       this.three.add(mesh);
       const orbit = new OrbitLine(p);

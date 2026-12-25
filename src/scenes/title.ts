@@ -40,7 +40,7 @@ export class TitleScene extends Scene {
     this.three.environment = space.env;
     // The garden world below, lit from beyond its edge.
     const world = this.world, def = PLANET_BY_ID[SHOT.planet];
-    world.add(buildPlanetMesh(def, new THREE.Vector3(...SHOT.day)));
+    world.add(buildPlanetMesh(def, { renderer: g.renderer, as: 'hero', sun: new THREE.Vector3(...SHOT.day) }));
     world.scale.setScalar(SHOT.radius / def.size);
     world.position.set(...SHOT.at);
     this.three.add(world);

@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M38 Worlds worth orbiting
+Next up: M39 Hair, beards and eyes
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -189,8 +189,14 @@ Next up: M38 Worlds worth orbiting
   - [x] eyes dart and settle; every crew member has a resting expression
   - [x] figures stay within the 48,000 triangle budget
   - [x] full suite green (246 unit, 35 browser, 1 skipped by design); screenshots reviewed
-- [ ] M38 Worlds worth orbiting
-  - [ ] Amara has frayed cloud fronts with shaded sides, small cloud fields, deep and shallow seas
-  - [ ] relief on every planet is free of black specks and stair-steps on the map cards
-  - [ ] the night side of a card planet melts into the card with no black ring
+- [x] M38 Worlds worth orbiting
+  - [x] Amara has frayed cloud fronts with shaded sides, small cloud fields, deep and shallow seas, and mountains that catch the light
+  - [x] relief on every planet is smooth on the map cards, with no black specks or stair-steps
+  - [x] the night side of a card planet melts into the card with no black ring (a browser test covers all 15; it fails on the old code)
+  - [x] planets are painted once at load instead of every frame: title frame 214 ms to 180 ms on the software renderer here, for about a second more loading
+  - [x] full suite green (246 unit, 36 browser, 1 skipped by design); screenshots reviewed
+- [ ] M39 Hair, beards and eyes
+  - [ ] hairlines fade into the skin instead of ending in combs of hard lines
+  - [ ] the full beard grows up into the hair; lower lids sit in the cheek
+  - [ ] the star's survey card has no square edge
   - [ ] full suite green; screenshots reviewed

@@ -36,17 +36,19 @@ function bakeMaterial(s: SkyLook): THREE.ShaderMaterial {
   });
 }
 
-/** Render a direction shader once into a cube map. */
-export function bakeCube(r: THREE.WebGLRenderer, mat: THREE.ShaderMaterial, size: number): THREE.WebGLCubeRenderTarget {
-  const hdr = r.extensions.has('EXT_color_buffer_float') || r.extensions.has('EXT_color_buffer_half_float');
-  const rt = new THREE.WebGLCubeRenderTarget(size, { type: hdr ? THREE.HalfFloatType : THREE.UnsignedByteType, generateMipmaps: false, minFilter: THREE.LinearFilter, depthBuffer: false });
+/** Render a direction shader once into a cube map. `bytes`: 8-bit with mipmaps, for colours seen from afar. `keep`: leave the material for the next bake. */
+export function bakeCube(r: THREE.WebGLRenderer, mat: THREE.ShaderMaterial, size: number, o: { bytes?: boolean; keep?: boolean } = {}): THREE.WebGLCubeRenderTarget {
+  const hdr = !o.bytes && (r.extensions.has('EXT_color_buffer_float') || r.extensions.has('EXT_color_buffer_half_float'));
+  const rt = new THREE.WebGLCubeRenderTarget(size, {
+    type: hdr ? THREE.HalfFloatType : THREE.UnsignedByteType, generateMipmaps: !!o.bytes, minFilter: o.bytes ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter, depthBuffer: false,
+  });
   const scene = new THREE.Scene();
   const ball = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), mat);
   scene.add(ball);
   const cam = new THREE.CubeCamera(0.1, 10, rt);
   cam.update(r, scene);
   ball.geometry.dispose();
-  mat.dispose();
+  if (!o.keep) mat.dispose();
   return rt;
 }
 
@@ -119,7 +121,8 @@ export function environmentFrom(r: THREE.WebGLRenderer, dome: THREE.Object3D, gr
   return rt as unknown as THREE.WebGLRenderTarget;
 }
 
-function dirMaterial(frag: string, uniforms: Record<string, unknown>): THREE.ShaderMaterial {
+/** A shader that colours directions, for baking. */
+export function dirMaterial(frag: string, uniforms: Record<string, unknown>): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,

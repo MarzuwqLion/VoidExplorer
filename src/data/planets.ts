@@ -52,6 +52,19 @@ export const END_SHOT = { from: [3.5, -2.6, -14] as [number, number, number], to
 /** The Sojourner from outside: engine colour, and hull texture scale (it is far larger than the props the surfaces were sized for). */
 export const SHIP_LOOK = { burn: 0x8fd0ff, texture: 5 };
 
+/**
+ * Planets are painted once into cube maps. Pixels along each face by quality, for a world that fills the view, one on
+ * the survey card and one on the map; the size from which the finest detail is painted; how far apart, in pixels,
+ * heights are compared for slopes; and what separates one world's pattern from the next.
+ */
+export const PLANET_BAKE = {
+  size: { hero: { low: 512, medium: 768, high: 1024 }, card: { low: 256, medium: 384, high: 512 }, map: { low: 128, medium: 256, high: 256 } },
+  fine: 512, step: 1.2, seed: 3.7,
+};
+/** How thick each kind of cloud can get, and how fast clouds turn over the ground (radians a second). */
+export const CLOUD_VEIL: Partial<Record<NonNullable<PlanetDef['feature']>, number>> = { garden: 0.96, canyons: 0.35, dust: 0.8 };
+export const CLOUD_DRIFT = 0.0025;
+
 /** Sunlight on planets, the radius of the air shell relative to the planet, and the star's colours, brightness and corona size. */
 export const SUN_LIGHT = 0xffe6c8;
 export const AIR_SHELL = 1.09;
