@@ -147,3 +147,9 @@ export const BRIDGE_FX = {
 export const SCREEN_LOOK = { warm: 0xffa53a, gain: 1.5, glass: 0x3a6a9a, glassOpacity: 0.05 };
 /** Map table hologram: model radius (m), colours and brightness. */
 export const HOLO = { radius: 1.12, star: 0xffb060, orbit: 0x3a9ae0, planet: 0x8fd0ff, landing: 0x7dffa0, beam: 0x1c5f9c, gain: 1.35 };
+
+/** Moving machine parts: how near (m) they must be to run, fan speed (radians a second), and the press: seconds per stroke,
+ * the shares of it at which the ram drops, strikes, lifts and is open again, and how far off (m) it can be heard. */
+export const MACHINERY = { reach: 48, fan: 9, press: { period: 5.6, beats: [0.5, 0.545, 0.62, 0.86] as const, heard: 26 } };
+/** Sparks thrown by each blow. */
+export const PRESS_SPARKS = { n: 14, speed: 4.5, color: 0xffa050 };

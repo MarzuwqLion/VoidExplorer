@@ -5,6 +5,8 @@ import { SoftParticles } from './fxParticles';
 import type { PhysicsWorld } from './physics';
 import { buildMist } from './mist';
 import { swayTime } from './sway';
+import { Machinery } from './machinery';
+import type { Prim } from './level';
 
 const OUT = '#include <tonemapping_fragment>\n#include <colorspace_fragment>\n#include <fog_fragment>';
 
@@ -61,7 +63,7 @@ interface Lamp { light: THREE.PointLight; base: number }
 
 /**
  * Planet atmosphere: drifting motes, ground mist, light shafts, steam vents, snow gusts with spindrift,
- * flickering work lights and a distant flock. Each system is a single draw call.
+ * flickering work lights, moving machinery and a distant flock. Each system is a single draw call.
  */
 export class Ambience {
   readonly group = new THREE.Group();
@@ -71,6 +73,7 @@ export class Ambience {
   private drift: SoftParticles | null = null;
   private mats: THREE.ShaderMaterial[] = [];
   private lamps: Lamp[] = [];
+  private machinery: Machinery;
   private vents: { x: number; y: number; z: number; rate: number; acc: number }[] = [];
   private flock: THREE.InstancedMesh | null = null;
   private t = 0;
@@ -84,7 +87,11 @@ export class Ambience {
     sunDir: THREE.Vector3,
     lamps: { x: number; y: number; z: number; color: number; intensity: number; range: number }[],
     private physics: PhysicsWorld,
+    prims: readonly Prim[],
+    onStrike: (at: THREE.Vector3, loud: number) => void,
   ) {
+    this.machinery = new Machinery(prims, onStrike);
+    this.group.add(this.machinery.group);
     const d = (this.def = AMBIENCE[planet]);
     if (d.motes) {
       this.motes = new SoftParticles(d.motes.count, d.motes.additive);
@@ -154,6 +161,7 @@ export class Ambience {
     const d = this.def, t = this.t;
     for (const m of this.mats) m.uniforms.uTime.value = t;
     swayTime.value = t;
+    this.machinery.update(dt, player);
     // Snow gusts.
     const g = d.gust ? Math.pow(Math.max(0, Math.sin((t / d.gust.period) * Math.PI * 2)), 3) : 0;
     this.wind = d.gust ? 1 + (d.gust.peak - 1) * g : 1;

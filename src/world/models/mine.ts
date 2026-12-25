@@ -83,7 +83,7 @@ const wall: Build = (k, { w, h, d, color }) => {
     }
     for (let i = 0; i < n; i++) {
       const x = -w / 2 + (i + 0.5) * step;
-      if (fit[i] === 'vent') k.vent(DARK, x, h * 0.3, s * (t * 0.76 + 0.02), 0.9, 0.55, s > 0 ? 0 : Math.PI);
+      if (fit[i] === 'vent') k.vent({ color: 0x5c646a, surf: 'metal' }, x, h * 0.3, s * (t * 0.76 + 0.02), 0.9, 0.55, s > 0 ? 0 : Math.PI);
       else if (fit[i] === 'lamp') k.box(DARK, x, h * 0.66, s * (t * 0.75 + 0.05), 0.34, 0.18, 0.14, 0.03).box(WARM, x, h * 0.66 - 0.07, s * (t * 0.75 + 0.08), 0.24, 0.06, 0.12, 0.015);
       else if (fit[i] === 'box') k.box({ color: 0xa8763a, surf: 'paint' }, x, h * 0.42, s * (t * 0.75 + 0.03), 0.6, 0.8, 0.1, 0.025).box(DARK, x + 0.2, h * 0.42, s * (t * 0.75 + 0.085), 0.05, 0.16, 0.03, 0.01).box(RED, x - 0.18, h * 0.42 + 0.28, s * (t * 0.75 + 0.085), 0.04, 0.04, 0.02, 0.008);
     }

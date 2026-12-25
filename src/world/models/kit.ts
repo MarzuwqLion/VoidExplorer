@@ -22,7 +22,8 @@ export class Kit extends MeshBuilder {
   /** Cylinder with a bevelled rim; axis along y before rotation. */
   cyl(f: Finish, x: number, y: number, z: number, r: number, h: number, o: { top?: number; seg?: number; rot?: V3; bevel?: number } = {}): this {
     const t = o.top ?? r, b = Math.min(o.bevel ?? 0.02, r * 0.4, h * 0.3), s = segs(o.seg ?? 20);
-    const pts = [[0, -h / 2], [Math.max(0.001, r - b), -h / 2], [r, -h / 2 + b], [t, h / 2 - b], [Math.max(0.001, t - b), h / 2], [0, h / 2]];
+    // Rims too fine to see at this quality level stay sharp.
+    const pts = b < active.q.bevel / 2 ? [[0, -h / 2], [r, -h / 2], [t, h / 2], [0, h / 2]] : [[0, -h / 2], [Math.max(0.001, r - b), -h / 2], [r, -h / 2 + b], [t, h / 2 - b], [Math.max(0.001, t - b), h / 2], [0, h / 2]];
     return this.at(facetLathe(pts, s), f, x, y, z, ...(o.rot ?? [0, 0, 0]));
   }
   ball(f: Finish, x: number, y: number, z: number, r: number, s: V3 = [1, 1, 1]): this {
@@ -53,6 +54,7 @@ export class Kit extends MeshBuilder {
   }
   /** Row of bolts along x. */
   bolts(f: Finish, x0: number, x1: number, y: number, z: number, n: number, r = 0.025, yaw = 0): this {
+    if (r < active.q.bevel / 2) return this;
     for (let i = 0; i < n; i++) {
       const x = x0 + ((x1 - x0) * i) / Math.max(1, n - 1), c = Math.cos(yaw), s = Math.sin(yaw);
       this.at(new THREE.CylinderGeometry(r, r * 1.15, r, 6), f, x * c + z * s, y, z * c - x * s, Math.PI / 2, yaw, 0);

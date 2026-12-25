@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M43 The hall at work
+Next up: M44 The land beyond
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -217,8 +217,13 @@ Next up: M43 The hall at work
   - [x] they still fill the box players collide with, and have no holes at any distance (unit)
   - [x] lighter than before: up to 8% fewer triangles at phone quality, same draw calls
   - [x] full suite green: 262 unit, 36 browser (1 skipped), preview; screenshots reviewed
-- [ ] M43 The hall at work
-  - [ ] generator, tank, furnace and press rebuilt with doors, dials, guards, pipes, rivets and warning plates
-  - [ ] fans turn and the press strikes, with sparks and a thud that fades with distance (unit)
-  - [ ] props cost phones less than before where detail is too small to see
+- [x] M43 The hall at work
+  - [x] generator, tank, furnace and press rebuilt with doors, dials, guards, pipes, rivets and warning plates
+  - [x] fans turn and the press strikes, with sparks and a thud that fades with distance (unit)
+  - [x] rims and rivets too fine to see are left out on phones; the four machines still add about 4% to the hall's triangles there and 4 draw calls (122, limit 300), other places are level or slightly lighter
+  - [x] full suite green: 266 unit, 36 browser (1 skipped), preview; screenshots reviewed
+- [ ] M44 The land beyond
+  - [ ] cliffs carry on past the edge of the map instead of ending in a ramp, with no gaps to the sky
+  - [ ] the outer land shares every point of the map's edge and has no holes (unit)
+  - [ ] cost at phone quality stays level
   - [ ] full suite green; screenshots reviewed

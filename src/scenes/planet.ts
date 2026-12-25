@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GRADES } from '../data/atmosphere';
 import { Snow, snowRoofs } from '../world/snow';
 import { Ambience } from '../world/ambience';
-import { SUIT_LAMP } from '../data/ambience';
+import { PRESS_SPARKS, SUIT_LAMP } from '../data/ambience';
 import { buildScatter } from '../world/scatter';
 import { dressCliffs, type VineSpot } from '../world/cliffs';
 import { buildPaintwork } from '../world/paintwork';
@@ -98,7 +98,10 @@ export class PlanetScene extends FieldScene {
     this.camera.far = 1200;
     this.three.add(this.beam.mesh);
     // Work lights, mist, shafts, steam, motes and the flock; ground scatter and drifts.
-    this.ambience = new Ambience(this.planet, this.light.sunDir, level.lamps ?? [], world.physics);
+    this.ambience = new Ambience(this.planet, this.light.sunDir, level.lamps ?? [], world.physics, world.level.prims, (at, loud) => {
+      this.fx.sparks.spray(at, THREE.Object3D.DEFAULT_UP, PRESS_SPARKS.n, PRESS_SPARKS.speed, PRESS_SPARKS.color);
+      g.audio.play('press_strike', { volume: loud });
+    });
     this.three.add(this.ambience.group, buildScatter(this.planet, level.terrain, world.physics, world.level.prims), buildPaintwork(world.level.prims, level.paint));
     if (level.snowAt) this.three.add((this.tracks = new Tracks(level.roads ?? [], ground, level.snowAt)).group);
     if (level.weather === 'snow') {

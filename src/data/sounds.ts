@@ -76,6 +76,7 @@ export const SOUNDS = {
   harvest_beam: fx('tone', { f0: 600, f1: 1200, decay: 1.0, wave: 3, attack: 0.1 }, 0.25, 0.5),
   pickup: fx('chord', { n0: 990, n1: 1480, decay: 0.15 }, 0.3),
   beacon_fire: fx('tone', { f0: 80, f1: 900, decay: 2.5, wave: 1, attack: 0.4 }, 0.7),
+  press_strike: fx('gun', { freq: 260, thump: 52, decay: 0.4, crack: 0.12 }, 0.5),
   door_open: fx('noise', { freq: 500, sweepTo: 200, q: 1, attack: 0.1, decay: 0.6, type: 0 }, 0.45),
   shuttle_thrust: fx('noise', { freq: 300, q: 0.6, attack: 0.6, decay: 2.4, type: 0 }, 0.6),
   alarm: { recipe: 'alarm', bus: 'effects', volume: 0.5 } as SoundDef,
