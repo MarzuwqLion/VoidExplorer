@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FACING, GRAIN, SETTLED, STRATA, SURF, SURFACES, TERRAIN_BLEND, type SurfId } from '../data/surfaces';
+import { FACING, GRAIN, JOINTS, SETTLED, STRATA, SURF, SURFACES, TERRAIN_BLEND, type SurfId } from '../data/surfaces';
 import { COVER } from '../data/flora';
 import { SURF_SAMPLE, extendMaterial, surfaceTexture } from './surfaces';
 
@@ -27,6 +27,14 @@ vec3 gGrad; float gRough;
 float bedSnow(float y) {
   float b = floor(y), f = y - b, h = fract(sin(b * 91.7) * 43758.5), edge = 0.62 + 0.24 * h;
   return step(${SETTLED.beds.toFixed(2)}, fract(h * 7.3)) * smoothstep(edge, edge + 0.06, f) * (1.0 - smoothstep(0.84, 0.97, f));
+}
+// Blocks along a wall between upright cracks, for one pair of beds: x = tone, y = lean of the face along the wall.
+vec2 joints(float u, float y, float near) {
+  float row = floor(y / ${JOINTS.beds.toFixed(1)}), h = fract(sin(row * 57.3 + 3.1) * 43758.5), size = mix(${JOINTS.block[0].toFixed(2)}, ${JOINTS.block[1].toFixed(2)}, h);
+  float q = u / size + h * 31.0, id = floor(q), f = fract(q), e = min(f, 1.0 - f) * size, k = fract(sin(id * 12.99 + row * 78.2) * 43758.5), line = floor(q + 0.5);
+  float there = step(${JOINTS.skip.toFixed(2)}, fract(sin(line * 39.35 + row * 11.1) * 43758.5)), w = ${JOINTS.width.toFixed(3)} * (0.6 + k);
+  float crack = (1.0 - smoothstep(w * 0.3, w + fwidth(u) * 1.5, e)) * there * near;
+  return vec2((k - 0.5) * ${JOINTS.tone.toFixed(2)} - crack * ${JOINTS.dark.toFixed(2)}, (k - 0.5) * 2.0 * ${JOINTS.lean.toFixed(2)} + (f > 0.5 ? 1.0 : -1.0) * crack * 0.5);
 }
 // Layered beds: x = tone of the bed, y = slope of its worn edge.
 vec2 strata(float y) {
@@ -78,6 +86,12 @@ vec2 strata(float y) {
     vec2 a1 = strata((vGp.y + bend.z * ${STRATA.warp.toFixed(2)} + rt.x * ${STRATA.rough.toFixed(2)}) / ${STRATA.bed.toFixed(2)}), a2 = strata((vGp.y + bend.z * ${STRATA.warp.toFixed(2)} + rt.x * ${STRATA.rough.toFixed(2)}) / ${(STRATA.bed * 0.27).toFixed(3)} + 7.0);
     tone += (a1.x + a2.x * 0.45) * ${STRATA.tone.toFixed(2)} * steep;
     gGrad.y += (a1.y + a2.y * 0.4) * ${STRATA.ledge.toFixed(2)} * steep * fade;
+    // Upright cracks, read along whichever way the wall runs, and stains where water comes down it.
+    float jy = (vGp.y + bend.z * ${STRATA.warp.toFixed(2)}) / ${STRATA.bed.toFixed(2)}, bent = (rt.x * 0.6 + bend.w) * ${JOINTS.wander.toFixed(2)}, side = w.x + w.z + 1e-4, jn = smoothstep(90.0, 30.0, length(vViewPosition));
+    vec2 jx = joints(vGp.z + bent, jy, jn) * w.x / side, jz = joints(vGp.x + bent + 40.0, jy, jn) * w.z / side;
+    float wet = surfRead(vec2(vGp.z, vGp.y * ${(JOINTS.stain[0] / JOINTS.stain[1]).toFixed(3)}) / ${JOINTS.stain[0].toFixed(1)}, ${SURF.soil.toFixed(1)}).z * w.x / side + surfRead(vec2(vGp.x, vGp.y * ${(JOINTS.stain[0] / JOINTS.stain[1]).toFixed(3)}) / ${JOINTS.stain[0].toFixed(1)}, ${SURF.soil.toFixed(1)}).z * w.z / side;
+    tone += (jx.x + jz.x - smoothstep(0.02, 0.2, wet + far * 0.4) * ${JOINTS.stainDark.toFixed(2)}) * steep;
+    gGrad += vec3(jz.y, 0.0, jx.y) * steep * fade;
   }
   diffuseColor.rgb *= max((1.0 + tone * 2.0) * (1.0 + far * ${TERRAIN_BLEND.macroStrength.toFixed(2)} * (1.0 - 0.6 * k.y)), 0.05);
 #ifdef SETTLED_SNOW

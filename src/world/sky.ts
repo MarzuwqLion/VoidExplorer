@@ -55,7 +55,7 @@ export function bakeCube(r: THREE.WebGLRenderer, mat: THREE.ShaderMaterial, size
 /** A dome that shows a baked cube map behind everything, with an optional live sun disc bright enough to bloom. */
 export function cubeDome(cube: THREE.Texture, sun?: { dir: THREE.Vector3; color: number; size: number }): THREE.Mesh {
   const mat = new THREE.ShaderMaterial({
-    side: THREE.BackSide,
+    side: THREE.DoubleSide,
     depthWrite: false,
     uniforms: {
       uCube: { value: cube },
@@ -63,7 +63,9 @@ export function cubeDome(cube: THREE.Texture, sun?: { dir: THREE.Vector3; color:
       uSunColor: { value: col(sun?.color ?? 0) },
       uSunCos: { value: sun ? Math.cos(sun.size) : 2 },
     },
-    vertexShader: 'varying vec3 vDir; void main() { vDir = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.0); gl_Position = vec4(p.xy, p.w * 0.999999, p.w); }',
+    // One triangle over the whole picture. A box round the camera has corners behind it, and where its faces are cut there
+    // the depth goes wrong: at some angles the sky was painted over the ground.
+    vertexShader: 'varying vec3 vDir; void main() { vDir = transpose(mat3(viewMatrix)) * vec3((position.xy + projectionMatrix[2].xy) / vec2(projectionMatrix[0].x, projectionMatrix[1].y), -1.0); gl_Position = vec4(position.xy, 0.999999, 1.0); }',
     fragmentShader: `
 uniform samplerCube uCube; uniform vec3 uSunDir; uniform vec3 uSunColor; uniform float uSunCos;
 varying vec3 vDir;
@@ -75,7 +77,7 @@ void main() {
   gl_FragColor = vec4(c, 1.0);
 }`,
   });
-  const m = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), mat);
+  const m = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)), mat);
   m.name = 'sky';
   m.frustumCulled = false;
   // Drawn after solid geometry so hidden sky costs nothing.

@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M49 Cliffs
+Next up: M50 Faces and uniforms
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -253,8 +253,15 @@ Next up: M49 Cliffs
   - [x] reads clearly at phone quality and phone size
   - [x] draw calls stay within budget (Amara 161, Korr 173)
   - [x] full suite green: 290 unit, 36 browser (1 skipped), preview; screenshots reviewed
-- [ ] M49 Cliffs
-  - [ ] walls are split by upright cracks into blocks, with dark stains where water runs down
-  - [ ] looks right on both planets and at phone quality
-  - [ ] cost stays level
+- [x] M49 Cliffs
+  - [x] walls are split by upright cracks into blocks, with dark stains where water runs down (unit)
+  - [x] looks right on both planets and at phone quality
+  - [x] fixed: at some camera angles close to the ground the sky was painted over the ground (unit)
+  - [x] cost level: phone Amara 509k triangles in 162 calls and 230k in 78, as before; draw calls Amara 164, Korr 173
+  - [x] full suite green: 292 unit, 36 browser (1 skipped), preview; screenshots reviewed
+- [ ] M50 Faces and uniforms
+  - [ ] eye sockets, noses, jaws, collars and folds carry soft shade baked from the sculpt, on people and creatures
+  - [ ] pale skin keeps its form in full sun and dark skin its own colour in shade
+  - [ ] the jacket's shoulder panel has clean edges up close
+  - [ ] build time and triangles stay near where they were
   - [ ] full suite green; screenshots reviewed

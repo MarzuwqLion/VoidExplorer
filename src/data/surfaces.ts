@@ -66,3 +66,10 @@ export const SETTLED = { face: [0.6, 0.76], smooth: [80, 130], fray: 0.4, ice: 0
 
 /** Skin tint for light in shade, at grazing angles and in direct light. */
 export const SKIN = { shade: ['1.5', '1.08', '0.86'], edge: ['2.1', '1.05', '0.75'], lit: ['1.08', '0.99', '0.94'] };
+
+/**
+ * Upright cracks that split the beds of a wall into blocks: narrowest and widest block (m), how many beds share a crack,
+ * the share of cracks left out, crack width (m), how far they wander (m), how dark they are, how much blocks differ in
+ * tone, and how far their faces lean. Then dark stains where water runs down: width and length (m), and strength.
+ */
+export const JOINTS = { block: [1.3, 5.6] as [number, number], beds: 2, skip: 0.36, width: 0.055, wander: 0.34, dark: 0.2, tone: 0.17, lean: 0.17, stain: [7, 46] as [number, number], stainDark: 0.2 };
