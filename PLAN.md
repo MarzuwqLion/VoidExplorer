@@ -108,17 +108,19 @@ Next up: M27 Interface: type scale, icons, HUD, menus, dialogue, upgrade termina
   - [x] draw calls 146 at most; both Korr routes completed by the bot
   - [x] screenshots reviewed: yard, hall, dock, cliffs, conveyor, drifts
 - [x] M24 Bridge interior
+  - [ ] browser suite on its last three fixes: map loading, draw order, planet shader (same leftover test server)
   - [x] unit tests: the walkable room is clear, screens sit on their stations, every model is used
   - [x] draw calls 112 at most; the browser test talks to every crew member and buys an upgrade
   - [x] screenshots reviewed: room, viewport, map table, science station, armory; planets close up on the map
 - [x] M25 Weapons, creatures, Foreman and combat effects
   - [x] distant creatures and the Foreman animate instead of sliding in a frozen pose
   - [x] unit tests: triangle budgets, feet on the floor, weak spots match their hit boxes, lobbed shots land on target
-  - [x] draw calls 191 at most; every enemy type fights and dies in the browser test
+  - [ ] browser suite on this code (the run made before the commit was served an older build by a leftover test server, so it proved nothing)
   - [x] screenshots reviewed: each creature, the Foreman, acid, mortar, laser, explosions
 - [x] M26 Space: planets, sun, nebula, ship, title, map and end screen
   - [x] unit tests: ship size and budget, trails leave the engine bells, orbits pass through their planets, landing rings clear
-  - [x] draw calls 83 on the map; source files under 400 lines (systemMap.ts split in three)
+  - [x] systemMap.ts split in three, each part under 400 lines
+  - [ ] browser suite on this code (same leftover test server as M25)
   - [x] screenshots reviewed: ship, title, end screen, map near, mid and far
 - [ ] M27 Interface: type scale, icons, HUD, menus, dialogue, upgrade terminal
 - [ ] M28 Phones: touch controls, small-screen layout, low quality level inside its budget

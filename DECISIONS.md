@@ -88,3 +88,4 @@ Format: what — why — how to reverse.
 - M26 The Sojourner is one plated hull of about 34,000 triangles shared by the title, map and end screen. On the map it is drawn larger than before, and larger still when zoomed out, so it never becomes a speck. — Reverse: `shipScale` and `shipKeep` in src/data/systemMap.ts.
 - Planet names sit under their planets, and a name that would cover another is left out until there is room. — Reverse: src/scenes/mapMarkers.ts.
 - The night side of planets gets a little blue light so they do not vanish when seen from behind. — Reverse: the ambient term in src/world/planetShader.ts.
+- Browser tests start their own server and fail if the port is taken. Reusing one let a leftover server hand out M24-era code to the M25 and M26 runs, so those passes were void. — Reverse: `reuseExistingServer` in playwright.config.ts.

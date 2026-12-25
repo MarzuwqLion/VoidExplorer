@@ -17,7 +17,8 @@ export default defineConfig({
   webServer: {
     command: 'npx cross-env E2E=1 vite --port 5199 --strictPort',
     url: 'http://localhost:5199/',
-    reuseExistingServer: true,
+    // Never test whatever happens to be on the port: a leftover server can hold old code.
+    reuseExistingServer: false,
     timeout: 120000,
   },
 });
