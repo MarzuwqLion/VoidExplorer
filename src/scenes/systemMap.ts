@@ -21,6 +21,7 @@ import { buildShuttle, rigShuttle } from '../world/models/shuttle';
 import { makeStarfield } from '../world/space';
 import { makeStar, spaceTime } from '../world/star';
 import { ShipTrail } from '../world/shipTrail';
+import { DustDisc } from '../world/dustDisc';
 import { asteroid } from '../world/flora/rocks';
 import { surface } from '../world/surfaces';
 import { SurveyPanel, planetPanelData, type PanelData } from '../ui/surveyPanel';
@@ -38,9 +39,11 @@ export class SystemMapScene extends Scene {
   private ship = buildShip();
   private shuttle = buildShuttle();
   private trail = new ShipTrail();
+  private dust = new DustDisc();
   private zoom = MAP.zoomStart;
   private panel!: SurveyPanel;
   private hudEl!: HTMLElement;
+  private help!: HTMLElement;
   private markers!: MapMarkers;
   private orbits = new Map<string, OrbitLine>();
   private warn!: HTMLElement;
@@ -55,6 +58,7 @@ export class SystemMapScene extends Scene {
   private closeup!: MapCloseup;
   private wasSunWarn = false;
   private bank = 0;
+  private px = new THREE.Vector2(1, 1);
   private lastHeading = 0;
 
   enter(opts: Record<string, unknown>): void {
@@ -69,6 +73,7 @@ export class SystemMapScene extends Scene {
     }
     const space = buildSpaceRig(g.renderer, SPACE_LOOKS.map, new THREE.Vector3(0, 0, -1));
     this.onExit(() => space.dispose());
+    space.dome.renderOrder = -1;
     this.three.add(space.dome);
     this.three.environment = space.env;
     this.three.environmentIntensity = 0.5;
@@ -89,6 +94,7 @@ export class SystemMapScene extends Scene {
       this.three.add(orbit.line);
       if (p.landing.viable) mesh.add(landingRing(p.size));
     }
+    this.three.add(this.dust.group);
     // The Shoal.
     const r = new Rng(42);
     this.belt = new THREE.InstancedMesh(asteroid(2, 2), surface('rock', { color: 0x7a7068, scale: 0.4 }), BELT.rocks);
@@ -120,7 +126,7 @@ export class SystemMapScene extends Scene {
     this.hold = h('div', 'map-hold', undefined, ui);
     h('i', '', undefined, this.hold);
     this.comms = h('div', 'hud-comms map-comms', undefined, ui);
-    const help = h('div', 'map-help', '', ui);
+    const help = (this.help = h('div', 'map-help', '', ui));
     let shown = '';
     const glyphs = () => {
       const i = g.input, pad = i.lastDevice === 'pad';
@@ -225,6 +231,7 @@ export class SystemMapScene extends Scene {
     const g = this.game;
     const input = g.input;
     if (this.commsT > 0 && (this.commsT -= dt) <= 0) this.comms.classList.remove('on');
+    for (const e of [this.hudEl, this.help]) e.classList.toggle('away', this.phase !== 'fly');
     if (this.phase !== 'fly') {
       this.panel.show(null, '');
       this.phaseT += dt;
@@ -301,7 +308,7 @@ export class SystemMapScene extends Scene {
       const surf = m.getObjectByName('surface');
       if (surf) surf.rotation.y += dt * 0.15;
       const mk = m.getObjectByName('marker');
-      if (mk) mk.visible = !this.game.state.data.missions[p.landing.mission!];
+      if (mk) mk.visible = this.phase === 'fly' && !this.game.state.data.missions[p.landing.mission!];
     }
     this.belt.rotation.y += dt * 0.002;
     this.ship.position.set(s.x, 0, s.z);
@@ -342,6 +349,9 @@ export class SystemMapScene extends Scene {
     this.camera.position.set(target.x, target.y + zoom * Math.sin(tilt), target.z + zoom * Math.cos(tilt));
     this.camera.lookAt(target);
     this.camera.updateMatrixWorld();
+    OrbitLine.view(window.innerWidth, window.innerHeight);
+    const buf = this.game.renderer?.getDrawingBufferSize(this.px) ?? this.px;
+    this.dust.update(dt, target, zoom, buf.y);
     const st = this.game.state;
     this.markers.update(this.camera, this.planets, s, this.zoom, this.phase === 'fly', (p) => !!p.landing.mission && st.missionsDone() < 2 && !st.data.missions[p.landing.mission]);
     this.closeup.render(this.panel.current?.id, dt);

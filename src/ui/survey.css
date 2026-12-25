@@ -16,6 +16,8 @@
 .survey .land .go { display: flex; align-items: center; gap: 0.5rem; font-weight: 600; white-space: nowrap; }
 .map-comms { right: auto; left: 50%; margin-left: -13rem; width: 26rem; }
 .map-hud { position: absolute; left: var(--edge); top: 1.7rem; font-weight: 500; }
+.map-hud, .map-help { transition: opacity 0.35s; }
+.map-hud.away, .map-help.away { opacity: 0; }
 .map-hud .pips { display: flex; gap: 0.28rem; margin-top: 0.5rem; }
 .map-hud .pips i { width: 1rem; height: 0.32rem; transform: skewX(-24deg); background: rgba(200, 220, 240, 0.25); }
 .map-hud .pips i.on { background: var(--amber); }

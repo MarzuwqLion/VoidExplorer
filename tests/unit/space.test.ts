@@ -6,7 +6,8 @@ import { buildPlanetMesh } from '../../src/world/planetMesh';
 import { OrbitLine, landingRing } from '../../src/scenes/mapMarkers';
 import { MapSim } from '../../src/scenes/mapSim';
 import { PLANETS } from '../../src/data/planets';
-import { TRAIL } from '../../src/data/systemMap';
+import { MAP_DUST, MAP_LOOK, TRAIL } from '../../src/data/systemMap';
+import { DustDisc, dustProfile } from '../../src/world/dustDisc';
 
 describe('the Sojourner', () => {
   const ship = buildShip(), hull = ship.getObjectByName('hull') as THREE.Mesh, g = hull.geometry;
@@ -49,6 +50,32 @@ describe('map', () => {
         expect(near, p.id).toBeLessThan(p.orbit * 0.02);
       }
     }
+  });
+  it('orbit ribbons have two edges per step, a finite direction, and are widest at the planet', () => {
+    for (const p of PLANETS) {
+      const g = new OrbitLine(p).line.geometry, side = g.attributes.aSide, along = g.attributes.aAlong, v = new THREE.Vector3();
+      for (let i = 0; i < side.count; i++) {
+        expect(side.getX(i)).toBe(i % 2 ? 1 : -1);
+        expect(v.fromBufferAttribute(along, i).length()).toBeCloseTo(1, 4);
+      }
+    }
+    expect(MAP_LOOK.orbitWidth[1]).toBeGreaterThan(MAP_LOOK.orbitWidth[0]);
+  });
+  it('dust thins out along every flat orbit and ends softly at both rims', () => {
+    const d = dustProfile(), D = MAP_DUST, at = (r: number): number => d[Math.round(((r - D.inner) / (D.outer - D.inner)) * (d.length - 1))];
+    expect(d.every((v) => v >= 0 && v <= 1)).toBe(true);
+    expect(d[0]).toBe(0);
+    expect(d[d.length - 1]).toBe(0);
+    const mean = d.reduce((a, b) => a + b) / d.length;
+    for (const p of PLANETS) if (!p.inclination) expect(at(p.orbit), p.id).toBeLessThan(mean);
+  });
+  it('motes give way as the view pulls back, and the dust is drawn before the planets', () => {
+    const dust = new DustDisc(), motes = dust.group.getObjectByName('motes') as THREE.Points, fade = (motes.material as THREE.ShaderMaterial).uniforms.uFade;
+    dust.update(0.1, new THREE.Vector3(), 75, 720);
+    expect(fade.value).toBe(1);
+    dust.update(0.1, new THREE.Vector3(), 600, 720);
+    expect(fade.value).toBe(0);
+    expect(dust.group.getObjectByName('dust')!.renderOrder).toBeLessThan(0);
   });
   it('landing rings clear their planets', () => {
     for (const p of PLANETS.filter((x) => x.landing.viable)) {

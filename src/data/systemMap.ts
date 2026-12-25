@@ -30,6 +30,8 @@ export const MAP = {
 /** How the map looks: orbit lines, landing rings, names (pixels), ship light and engines. */
 export const MAP_LOOK = {
   orbitSteps: 180,
+  /** Line width in pixels, far behind the planet and right at it. */
+  orbitWidth: [1.7, 3.4] as [number, number],
   orbit: 0x4a78a8,
   orbitLanding: 0x4fc07c,
   landing: 0x7be38a,
@@ -53,6 +55,33 @@ export const MAP_LOOK = {
   shipKeep: 110,
   /** Sunlight for the survey card's close-up: over the viewer's left shoulder. */
   cardSun: [-60, 35, 70] as [number, number, number],
+};
+
+/**
+ * Dust between the planets: span from the star, ring sizes with their share, how clean orbits are swept and how wide
+ * (planet radii), colours by the star and far out, and brightness halving distance. Then the motes about the ship: how
+ * many by quality, the box they fill (map units), size, and the camera distances over which they fade.
+ */
+export const MAP_DUST = {
+  seed: 23,
+  steps: 1024,
+  inner: 24,
+  outer: 440,
+  rings: [[46, 0.62], [13, 0.26], [3.1, 0.12]] as [number, number][],
+  sweep: 0.82,
+  gap: 1.5,
+  fadeIn: 0.05,
+  fadeOut: 0.22,
+  near: 0xffa860,
+  far: 0x5a7cc0,
+  power: 0.27,
+  reach: 130,
+  octaves: { low: 2, medium: 4, high: 5 },
+  motes: { low: 260, medium: 520, high: 800 },
+  box: [190, 44, 190] as [number, number, number],
+  mote: 0xffdcb8,
+  moteSize: 0.42,
+  moteFar: [130, 320] as [number, number],
 };
 
 /** Engine trail particles: pool size, emission per second at full throttle, lifetime (s), point size and jitter

@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M47 Star map
+Next up: M48 Combat looks
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -238,9 +238,15 @@ Next up: M47 Star map
   - [x] shadows of vine leaves no longer come out as rows of dots on the rock
   - [x] cost at phone quality stays level (Amara 509k triangles / 162 draw calls, was 510k / 162)
   - [x] full suite green (285 unit, 36 browser, 1 skipped, preview); screenshots reviewed
-- [ ] M47 Star map
-  - [ ] the space between orbits holds dust, lit by the star and swept clear along each orbit
-  - [ ] orbit lines keep a readable width on every screen; night sides of planets are not black
-  - [ ] motes about the ship show its speed
-  - [ ] draw calls stay within budget at every quality
+- [x] M47 Star map
+  - [x] the space between orbits holds dust, lit by the star and swept clear along each orbit (unit)
+  - [x] orbit lines are ribbons 1.7 to 3.4 pixels wide on every screen; night sides of planets are not black
+  - [x] motes about the ship show its speed, and give way as the view pulls back (unit)
+  - [x] the landing title no longer shares its corner with the control hints
+  - [x] draw calls stay within budget (map 65, was 63)
+  - [x] full suite green: 288 unit, 36 browser (1 skipped), preview; screenshots reviewed
+- [ ] M48 Combat looks
+  - [ ] firefights on both planets photographed mid-shot; the weakest parts found and fixed
+  - [ ] shots, impacts and hits read clearly at phone quality
+  - [ ] draw calls stay within budget
   - [ ] full suite green; screenshots reviewed

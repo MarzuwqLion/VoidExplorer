@@ -30,7 +30,7 @@ float ringDensity(float t, float w) {
 export const PLANET_FRAG = `
 varying vec3 vP; varying vec3 vW; varying vec3 vN; varying vec3 vL; varying vec3 vC; varying vec3 vX; varying vec3 vY; varying vec3 vZ;
 uniform samplerCube uSkin, uRelief;
-uniform vec3 uC1, uC2, uSun, uSunCol, uAir, uRingN; uniform vec2 uRing;
+uniform vec3 uC1, uC2, uSun, uSunCol, uAir, uRingN, uNight; uniform vec2 uRing;
 uniform float uTime, uAirK, uRadius, uVeil, uDrift; uniform int uKind;
 ${NOISE_GLSL}
 ${RING_GLSL}
@@ -65,7 +65,7 @@ void main() {
   }
   c = mix(c, vec3(0.98, 0.98, 1.0) * mix(uC2, vec3(1.0), 0.6) * mix(vec3(0.72, 0.82, 1.0), vec3(1.0), smoothstep(0.4, 1.0, puff)) * puff, cloud);
   vec3 sun = uSunCol * mix(vec3(1.0), vec3(1.25, 0.72, 0.5), exp(-d0 * d0 * 26.0) * min(uAirK, 1.0));
-  vec3 col = c * (sun * lit * 1.25 + vec3(0.02, 0.026, 0.042));
+  vec3 col = c * (sun * lit * 1.25 + uNight * (1.0 + 1.6 * pow(1.0 - max(dot(N, V), 0.0), 2.0)));
   // Sunlight on water spreads wide and soft; ice keeps a tighter sheen.
   float shine = max(dot(n, normalize(L + V)), 0.0);
   col += sun * gloss * (1.0 - cloud) * lit * (gloss > 0.95 ? 1.1 * pow(shine, 26.0) : 0.1 * pow(shine, 9.0));
@@ -102,7 +102,8 @@ ${RING_GLSL}
 void main() {
   float t = (length(vQ) - uRing.x) / (uRing.y - uRing.x), a = ringDensity(t, fwidth(t));
   vec3 L = normalize(uSun - vW), c = vC - vW; float s = dot(c, L);
-  float lit = s > 0.0 ? smoothstep(uRadius * 0.96, uRadius * 1.04, length(c - L * s)) : 1.0;
+  // The star is wide, so the shadow's edge softens the farther it falls behind the planet.
+  float soft = 0.03 + 0.1 * clamp((s / uRadius - 1.0) * 0.8, 0.0, 1.0), lit = s > 0.0 ? smoothstep(uRadius * (1.0 - soft), uRadius * (1.0 + soft), length(c - L * s)) : 1.0;
   vec3 col = uColor * mix(vec3(0.78, 0.7, 0.62), vec3(1.12), vnoise(vec3(t * 14.0, 2.0, 5.0))) * uSunCol * (0.05 + 1.05 * lit);
   gl_FragColor = vec4(col, a * 0.9);
   #include <tonemapping_fragment>

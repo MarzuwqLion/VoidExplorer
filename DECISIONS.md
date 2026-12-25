@@ -122,3 +122,4 @@ Format: what — why — how to reverse.
 - M45 Uniforms moved to src/world/models/uniform.ts, with a panel colour per person in src/data/characters.ts. — Reverse: drop the panel colours for single-colour jackets.
 - M46 Amara's first ground layer is a new generated texture, turf (short blades seen from above), in place of soil, so meadows read as grass past the reach of the real blades at no drawing cost. — Reverse: layers in src/world/planets/amara.ts back to 'soil'.
 - M46 Vines cast no shadows, because their thin leaves came out as rows of dots at the shadow map's resolution. — Reverse: drop the last argument to LodField for vines in src/world/flora/meadow.ts.
+- M47 The star map has a dust disc and drifting motes (src/world/dustDisc.ts), a brighter sky with the star band turned to face the camera, and starlight on planets' night sides on the map only. — Reverse: drop DustDisc from src/scenes/systemMap.ts, and restore SPACE_LOOKS.map and PLANET_NIGHT.map.

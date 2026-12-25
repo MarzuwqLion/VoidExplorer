@@ -3,28 +3,52 @@ import { PLANETS, type PlanetDef } from '../data/planets';
 import { MAP, MAP_LOOK } from '../data/systemMap';
 import { h } from '../ui/screens';
 
-/** Orbit that is brightest just behind its planet and fades round the circle. */
+const ORBIT_VERT = `
+attribute float aAngle, aSide; attribute vec3 aAlong; varying float vK, vS; uniform float uAt; uniform vec2 uPx, uWide;
+void main() {
+  vK = pow(1.0 - fract((uAt - aAngle) / 6.2831853), 3.0); vS = aSide;
+  vec4 c = projectionMatrix * modelViewMatrix * vec4(position, 1.0), t = projectionMatrix * modelViewMatrix * vec4(aAlong, 0.0);
+  vec2 d = normalize((t.xy * c.w - c.xy * t.w) / uPx + 1e-9);
+  c.xy += vec2(-d.y, d.x) * aSide * mix(uWide.x, uWide.y, vK) * uPx * c.w; gl_Position = c;
+}`;
+/** Size of one screen pixel in clip space, shared by every orbit. */
+const PIXEL = { value: new THREE.Vector2(1, 1) };
+
+/** Orbit that is brightest and widest just behind its planet and fades round the circle. A ribbon, since plain lines are always one hair wide. */
 export class OrbitLine {
-  readonly line: THREE.Line;
+  readonly line: THREE.Mesh;
   private at = { value: 0 };
   private cos: number;
   constructor(p: PlanetDef) {
-    const inc = p.inclination ?? 0, n = MAP_LOOK.orbitSteps, pos = new Float32Array((n + 1) * 3), ang = new Float32Array(n + 1);
+    const inc = p.inclination ?? 0, n = MAP_LOOK.orbitSteps, pos = new Float32Array((n + 1) * 6), along = new Float32Array((n + 1) * 6), ang = new Float32Array((n + 1) * 2), side = new Float32Array((n + 1) * 2), idx: number[] = [];
     this.cos = Math.cos(inc);
     for (let i = 0; i <= n; i++) {
       const a = (i / n) * Math.PI * 2;
-      pos.set([Math.cos(a) * p.orbit, Math.sin(a) * p.orbit * Math.sin(inc), Math.sin(a) * p.orbit * Math.cos(inc)], i * 3);
-      ang[i] = a;
+      for (let k = 0; k < 2; k++) {
+        const j = i * 2 + k;
+        pos.set([Math.cos(a) * p.orbit, Math.sin(a) * p.orbit * Math.sin(inc), Math.sin(a) * p.orbit * Math.cos(inc)], j * 3);
+        along.set([-Math.sin(a), Math.cos(a) * Math.sin(inc), Math.cos(a) * Math.cos(inc)], j * 3);
+        ang[j] = a;
+        side[j] = k * 2 - 1;
+      }
+      if (i < n) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3);
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('aAngle', new THREE.BufferAttribute(ang, 1));
-    this.line = new THREE.Line(g, new THREE.ShaderMaterial({
-      uniforms: { uAt: this.at, uColor: { value: new THREE.Color(p.landing.viable ? MAP_LOOK.orbitLanding : MAP_LOOK.orbit) } },
-      vertexShader: 'attribute float aAngle; varying float vA; void main() { vA = aAngle; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'varying float vA; uniform float uAt; uniform vec3 uColor; void main() { float k = fract((uAt - vA) / 6.2831853); gl_FragColor = vec4(uColor * (0.16 + 1.25 * pow(1.0 - k, 3.0)), 1.0); }',
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    g.setAttribute('aAlong', new THREE.BufferAttribute(along, 3));
+    g.setAttribute('aSide', new THREE.BufferAttribute(side, 1));
+    g.setIndex(idx);
+    this.line = new THREE.Mesh(g, new THREE.ShaderMaterial({
+      uniforms: { uAt: this.at, uPx: PIXEL, uWide: { value: new THREE.Vector2(...MAP_LOOK.orbitWidth) }, uColor: { value: new THREE.Color(p.landing.viable ? MAP_LOOK.orbitLanding : MAP_LOOK.orbit) } },
+      vertexShader: ORBIT_VERT,
+      fragmentShader: 'varying float vK, vS; uniform vec3 uColor; void main() { gl_FragColor = vec4(uColor * (0.2 + 1.35 * vK) * smoothstep(1.0, 0.35, abs(vS)), 1.0); }',
+      side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     }));
+  }
+  /** The picture is this large, in page pixels. */
+  static view(w: number, h: number): void {
+    PIXEL.value.set(1 / w, 1 / h);
   }
   follow(p: THREE.Vector3): void {
     this.at.value = Math.atan2(p.z / this.cos, p.x);

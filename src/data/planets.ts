@@ -52,6 +52,8 @@ export const END_SHOT = { from: [3.5, -2.6, -14] as [number, number, number], to
 /** The Sojourner from outside: engine colour, and hull texture scale (it is far larger than the props the surfaces were sized for). */
 export const SHIP_LOOK = { burn: 0x8fd0ff, texture: 5 };
 
+/** Starlight on the night side, by how large the planet is seen. The map looks at night sides from above, so there it is brighter. */
+export const PLANET_NIGHT = { hero: 0x26292f, card: 0x26292f, map: 0x505664 };
 /**
  * Planets are painted once into cube maps. Pixels along each face by quality, for a world that fills the view, one on
  * the survey card and one on the map; the size from which the finest detail is painted; how far apart, in pixels,

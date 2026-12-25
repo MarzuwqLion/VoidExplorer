@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { AIR_SHELL, CLOUD_DRIFT, CLOUD_VEIL, PLANET_BAKE, SUN_LIGHT, type PlanetDef } from '../data/planets';
+import { AIR_SHELL, CLOUD_DRIFT, CLOUD_VEIL, PLANET_BAKE, PLANET_NIGHT, SUN_LIGHT, type PlanetDef } from '../data/planets';
 import { active } from '../core/quality';
 import { bakePlanet } from './planetBake';
 import { AIR_FRAG, AIR_VERT, PLANET_FRAG, PLANET_KIND, PLANET_VERT, RING_FRAG, RING_VERT } from './planetShader';
@@ -25,7 +25,7 @@ export function buildPlanetMesh(p: PlanetDef, view: PlanetView): THREE.Group {
   const skin = new THREE.ShaderMaterial({
     uniforms: {
       ...light, uSkin: { value: maps.skin }, uRelief: { value: maps.relief }, uC1: col(p.colors[1]), uC2: col(p.colors[2]), uTime: spaceTime, uVeil: { value: CLOUD_VEIL[kind] ?? 0 }, uDrift: { value: CLOUD_DRIFT },
-      uKind: { value: PLANET_KIND[kind] }, uAir: col(air.color), uAirK: { value: air.strength }, uRing: { value: ring }, uRingN: { value: ringN },
+      uKind: { value: PLANET_KIND[kind] }, uAir: col(air.color), uAirK: { value: air.strength }, uRing: { value: ring }, uRingN: { value: ringN }, uNight: col(PLANET_NIGHT[view.as]),
     },
     vertexShader: PLANET_VERT, fragmentShader: PLANET_FRAG,
   });

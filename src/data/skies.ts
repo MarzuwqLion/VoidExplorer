@@ -104,7 +104,7 @@ export interface SpaceLook {
 }
 export const SPACE_LOOKS: Record<'title' | 'map' | 'end' | 'bridge', SpaceLook> = {
   title: { deep: 0x04070f, gas: [0x1e6a86, 0x5a3a8c, 0xff9a5c], band: [0.35, 0.9, 0.28], key: 0xffb070, strength: 0.8, seed: 3.1, envDim: 0.9 },
-  map: { deep: 0x03060e, gas: [0x17506e, 0x3a2f70, 0xe07a50], band: [0.15, 0.95, -0.25], key: 0xffb070, strength: 0.42, seed: 7.4, envDim: 0.6 },
+  map: { deep: 0x050a16, gas: [0x1c6488, 0x443f84, 0xe07a50], band: [0.62, 0.4, -0.6], key: 0xffb070, strength: 0.62, seed: 7.4, envDim: 0.6 },
   end: { deep: 0x050710, gas: [0x7a3a5a, 0x2a5a8a, 0xffb46a], band: [-0.4, 0.85, 0.3], key: 0xffb070, strength: 0.8, seed: 12.6, envDim: 0.9 },
   bridge: { deep: 0x03060e, gas: [0x1a5f86, 0x37408c, 0x7a4a78], band: [0.6, 0.75, 0.2], key: 0xffb070, strength: 0.6, seed: 3.1, envDim: 0.6 },
 };
