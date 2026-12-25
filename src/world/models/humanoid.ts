@@ -4,7 +4,8 @@ import { active } from '../../core/quality';
 import { FIGURE } from '../../data/figures';
 import { FigureBuilder } from '../sculpt/figure';
 import { Sculptor } from '../sculpt/sdf';
-import { LR, bodyField, dressUniform, type Kit } from './bodyShape';
+import { dressUniform } from './uniform';
+import { LR, bodyField, type Kit } from './bodyShape';
 import { dressArmor, helmet } from './armorShape';
 import { addGear } from './gearShape';
 import { EYE, JAW_HINGE, MOUTH, sculptHead } from './headShape';
@@ -23,6 +24,8 @@ export interface HumanoidLook {
   hair: number;
   hairStyle: 'short' | 'crop' | 'bun' | 'shaved' | 'curly' | 'swept' | 'none';
   suit: number;
+  /** Yoke, collar and cuffs of a uniform. A darker shade of the suit if left out. */
+  panel?: number;
   armor: number;
   trim: number;
   /** Width multiplier for shoulders and torso. */

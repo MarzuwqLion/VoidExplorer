@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M45 Conversations staged like film
+Next up: M46 Ground cover
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -227,8 +227,14 @@ Next up: M45 Conversations staged like film
   - [x] the outer land shares every point of the map's edge and has no holes, at phone and higher quality (unit)
   - [x] cost at phone quality is about 2% up, not level: 9-10k more triangles and 3 more draw calls than M43 at six viewpoints (most 552k and 171, limit 300)
   - [x] full suite green: 282 unit, 36 browser (1 skipped), preview; screenshots reviewed
-- [ ] M45 Conversations staged like film
-  - [ ] speakers fill the frame, with the commander soft at its edge, in every bridge and planet talk
-  - [ ] faces are lit well on light and dark skin alike
-  - [ ] every shot keeps the speaker in view and on the same side (unit)
+- [x] M45 Conversations staged like film
+  - [x] a longer lens fills the frame with the speaker, with the commander soft at its edge (soft on medium and high quality; phones skip the blur)
+  - [x] crew uniforms redesigned: sloped shoulders, two-tone yoke with piping, stand collar, no more ragged edges
+  - [x] the key light is set by skin tone, so pale faces no longer burn out and dark ones are not left dim (unit)
+  - [x] every opening shot keeps the speaker large, right of centre and clear of the commander on wide and ultra-wide screens (unit)
+  - [x] full suite green: 284 unit, 36 browser (1 skipped), preview; screenshots reviewed
+- [ ] M46 Ground cover
+  - [ ] grass hides the ground beneath it instead of standing on it as single blades
+  - [ ] shadows of vine leaves no longer come out as rows of dots on the rock
+  - [ ] cost at phone quality stays level
   - [ ] full suite green; screenshots reviewed

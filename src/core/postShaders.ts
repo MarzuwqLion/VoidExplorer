@@ -119,7 +119,8 @@ void main() {
   gl_FragColor = vec4(sum / 24.0, 1.0);
 }`;
 
-/** Background blur: a disc of samples sized by distance from the focus plane. Alpha carries the blur amount. */
+/** Background blur: a disc of samples sized by distance from the focus plane. Alpha carries the blur amount. Things well in front
+ * of the focus blur too, and spill over what is behind their edges, as they do through a real lens. */
 export const DOF_FRAG = `
 uniform sampler2D tMap; uniform sampler2D tDepth; uniform float uFocus; uniform float uAmount; uniform float uAspect;
 varying vec2 vUv;
@@ -138,7 +139,16 @@ void main() {
     float s = smoothstep(0.0, 0.35, coc(uv)) + 0.02;
     sum += min(safe(texture2D(tMap, uv).rgb), vec3(6.0)) * s; w += s;
   }
-  gl_FragColor = vec4(sum / w, c);
+  vec3 far = sum / w, front = vec3(0.0);
+  float fw = 0.0;
+  for (int i = 0; i < 16; i++) {
+    float k = sqrt((float(i) + 0.5) / 16.0), a = spin + float(i) * 2.3999632;
+    vec2 uv = vUv + vec2(cos(a) / uAspect, sin(a)) * k * 0.016;
+    float z = viewZ(texture2D(tDepth, uv).x), s = smoothstep(k - 0.25, k, clamp((uFocus - z) / z * 0.7 - 0.15, 0.0, 1.0) * uAmount);
+    front += min(safe(texture2D(tMap, uv).rgb), vec3(6.0)) * s; fw += s;
+  }
+  float over = clamp(fw / 16.0 * 1.6, 0.0, 1.0);
+  gl_FragColor = vec4(mix(far, front / max(fw, 0.001), over), max(c, over));
 }`;
 
 /** Last pass: contact shadows, blur, bloom and shafts over the scene, then grade, tone map and output. */

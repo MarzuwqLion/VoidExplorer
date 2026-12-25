@@ -8,7 +8,8 @@ import { DialogueView } from '../ui/dialogueView';
 import type { DGraph, Effect } from '../data/dialogue/types';
 import type { Npc } from '../world/npc';
 import type { PlayerCmd } from '../player/controller';
-import { frame, openingShot, shotFor, type Shot, type ShotKind } from '../player/shots';
+import { frame, keyFor, openingShot, shotFor, type Shot, type ShotKind } from '../player/shots';
+import { LOOKS } from '../data/characters';
 import { DIALOGUE_LIGHT, FEEL, TALK_SHOTS } from '../data/tuning';
 
 /** Shared base for scenes where the commander walks: bridge, planets, test gym. */
@@ -32,6 +33,7 @@ export abstract class WalkScene extends Scene {
   private keyLight = new THREE.PointLight(DIALOGUE_LIGHT.keyColor, 0, DIALOGUE_LIGHT.range, 2);
   private rimLight = new THREE.PointLight(DIALOGUE_LIGHT.rimColor, 0, DIALOGUE_LIGHT.range, 2);
   private talkLight = 0;
+  private keyShare = 1;
   protected abstract armed: boolean;
   protected abstract helmet: boolean;
   protected abstract hudMode: 'bridge' | 'planet';
@@ -199,6 +201,7 @@ export abstract class WalkScene extends Scene {
     this.post.dof = (this.post.dof ?? 0) + ((subject && shot ? TALK_SHOTS.blur : 0) - (this.post.dof ?? 0)) * Math.min(1, dt * TALK_SHOTS.blurFade);
     if (who && subject && shot) {
       const head = subject;
+      this.keyShare = keyFor(this.shot === 'reverse' && this.talkingTo ? LOOKS.kade.skin : who.skin);
       const toCam = new THREE.Vector3().subVectors(shot.pos, head).setY(0).normalize();
       const side = new THREE.Vector3(-toCam.z, 0, toCam.x);
       // Of the two sides, light from the one further from the commander so the key never blows out the shoulder.
@@ -208,7 +211,7 @@ export abstract class WalkScene extends Scene {
       this.keyLight.position.copy(a.distanceToSquared(me) > b.distanceToSquared(me) ? a : b).y += L.keyUp;
       this.rimLight.position.copy(head).addScaledVector(toCam, -L.rimBack).y += L.rimUp;
     }
-    this.keyLight.intensity = L.key * this.talkLight;
+    this.keyLight.intensity = L.key * this.keyShare * this.talkLight;
     this.rimLight.intensity = L.rim * this.talkLight;
   }
 }

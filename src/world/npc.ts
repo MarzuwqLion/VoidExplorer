@@ -36,6 +36,9 @@ export class Npc {
     this.yaw = baseYaw;
     this.root.rotation.y = baseYaw;
   }
+  get skin(): number {
+    return this.look.skin;
+  }
   /** Head position in world space. */
   head(out = new THREE.Vector3()): THREE.Vector3 {
     return out.set(this.pos.x, this.pos.y + (this.seated ? 1.25 : 1.68), this.pos.z);

@@ -2,8 +2,9 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { initPhysics, PhysicsWorld } from '../../src/world/physics';
 import { WalkWorld } from '../../src/world/walkWorld';
-import { counterShot, frame, openingShot, overShoulder, shotFor, single } from '../../src/player/shots';
+import { counterShot, frame, keyFor, openingShot, overShoulder, shotFor, single } from '../../src/player/shots';
 import { Staging } from '../../src/scenes/staging';
+import { LOOKS } from '../../src/data/characters';
 import { ARRIVAL, COUNTER_SHOT, DEPARTURE, DIALOGUE_CAM, FEEL, TALK_SHOTS } from '../../src/data/tuning';
 import { buildShuttle, rigShuttle } from '../../src/world/models/shuttle';
 import type { Fx } from '../../src/world/fx';
@@ -27,6 +28,34 @@ describe('conversation shots', () => {
     expect(near.pos.distanceTo(them)).toBeLessThan(TALK_SHOTS.dist + 0.1);
     expect(near.fov).toBeLessThan(open.fov);
     ph.dispose();
+  });
+  it('fills the frame with the speaker, right of centre, and keeps the commander at its edge', () => {
+    const ph = new PhysicsWorld();
+    for (const gap of [1.4, 1.9, 2.4])
+      for (const drop of [0, 0.43])
+        for (const aspect of [16 / 9, 21 / 9]) {
+          const who = new THREE.Vector3(0, me.y - drop, -gap), shot = openingShot(me, who, ph, FEEL.dialogueFov), cam = new THREE.PerspectiveCamera(shot.fov, aspect, 0.1, 50), name = [gap, drop, aspect].join(' ');
+          cam.position.copy(shot.pos);
+          cam.lookAt(shot.look);
+          cam.updateMatrixWorld();
+          const speaker = who.clone().project(cam), commander = me.clone().project(cam), crown = who.clone().add(new THREE.Vector3(0, 0.13, 0)).project(cam);
+          // Mirrored when the camera stands on the commander's other side.
+          expect(speaker.x * shot.side, name).toBeGreaterThan(0.1);
+          expect(speaker.x * shot.side, name).toBeLessThan(0.45);
+          expect(commander.x * shot.side, name).toBeLessThan(-0.4);
+          expect(Math.abs(speaker.x - commander.x), name).toBeGreaterThan(0.55);
+          expect(speaker.y, name).toBeGreaterThan(0.05);
+          expect(crown.y, name).toBeLessThan(0.8);
+          // A head is about 0.24 m tall: at least a tenth of the picture.
+          expect((crown.y - speaker.y) / 0.13 * 0.24 / 2, name).toBeGreaterThan(0.1);
+        }
+    ph.dispose();
+  });
+  it('gives pale faces less light than dark ones, and none too little', () => {
+    const share = Object.values(LOOKS).filter((l) => l.uniform).sort((a, b) => a.skin - b.skin).map((l) => keyFor(l.skin));
+    expect(keyFor(LOOKS.okonkwo.skin)).toBeGreaterThan(keyFor(LOOKS.brandt.skin) * 1.3);
+    expect(Math.min(...share)).toBeGreaterThan(0.5);
+    expect(Math.max(...share)).toBeLessThan(1);
   });
   it('swaps to a portrait in a corner too tight to stand behind the commander', () => {
     const ph = new PhysicsWorld();

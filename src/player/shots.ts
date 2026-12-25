@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { COUNTER_SHOT, DIALOGUE_CAM, TALK_SHOTS } from '../data/tuning';
+import { COUNTER_SHOT, DIALOGUE_CAM, DIALOGUE_LIGHT, TALK_SHOTS } from '../data/tuning';
 import type { PhysicsWorld } from '../world/physics';
 
 const DEG = Math.PI / 180;
@@ -54,7 +54,7 @@ export function overShoulder(me: THREE.Vector3, them: THREE.Vector3, physics: Ph
     if (dist >= len - 1e-3 && sees) break;
   }
   if (best.pos.distanceTo(me) < D.minBack) best.pos.y += 0.15;
-  return { pos: best.pos, look: aim(best.pos, offCentre(best.pos, them, me, D.speakerDeg, D.commanderMaxDeg), them, 0.08), fov, side: best.side };
+  return { pos: best.pos, look: aim(best.pos, offCentre(best.pos, them, me, D.speakerDeg, D.commanderMaxDeg), them, D.drop), fov, side: best.side };
 }
 
 /** Closer portrait of the speaker from the same side of the line. Null when there is no room for it. */
@@ -100,4 +100,11 @@ export function counterShot(head: THREE.Vector3, yaw: number, physics: PhysicsWo
   pos.y += C.rise;
   const turn = Math.atan(C.place * Math.tan((C.fov / 2) * DEG) * aspect);
   return { pos, look: aim(pos, Math.atan2(out.x, out.z) + turn, head, C.drop), fov: C.fov, side: 1 };
+}
+
+const tone = new THREE.Color();
+/** Share of the full key light a face needs, by its skin colour. */
+export function keyFor(skin: number): number {
+  tone.set(skin);
+  return 1 / (1 + DIALOGUE_LIGHT.fair * (0.2126 * tone.r + 0.7152 * tone.g + 0.0722 * tone.b));
 }

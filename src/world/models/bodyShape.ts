@@ -33,7 +33,7 @@ export function bodyField(make: Make, look: HumanoidLook, only?: 'trunk' | 'ArmL
     for (const m of SIDES) {
       s.ell('chest', [m * 0.07 * w, 0.15, -0.055 * d], [0.078 * w, 0.066 + f.bust * 0.004, 0.056 * d + f.bust * 0.024]);
       s.cone('chest', [m * 0.098 * w, 0.165, 0.03], [m * 0.07 * w, -0.05, 0.02], 0.064 * d, 0.056 * d);
-      s.cone('chest', [m * 0.015, 0.31, 0.024], [m * 0.135 * w, 0.236, 0.01], 0.042, 0.04 * d, { k: 0.05 });
+      s.cone('chest', [m * 0.018, 0.302, 0.024], [m * 0.15 * w, 0.224, 0.01], 0.042, 0.036 * d, { k: 0.05 });
     }
     s.ell('torso', [0, 0.11, 0], [0.126 * w * f.waist, 0.19, 0.09 * d]);
     if (f.belly) s.ell('torso', [0, 0.07, -0.03], [0.128 * w, 0.12, 0.082 * d + f.belly * 0.04]);
@@ -50,8 +50,8 @@ export function bodyField(make: Make, look: HumanoidLook, only?: 'trunk' | 'ArmL
       s.ell('lowerLeg' + L, [0, -0.135, 0.022], [0.05 * d, 0.115, 0.05 * d], { k: 0.035 });
     }
     if (!only || only === `Arm${L}`) {
-      s.ell('upperArm' + L, [m * 0.004, -0.016, 0.002], [0.056 * d, 0.078, 0.062 * d], { k: 0.045 });
-      s.cone('upperArm' + L, [0, -0.03, 0], [0, -0.28, 0], 0.048 * d, 0.037 * d, { k: 0.04 });
+      s.ell('upperArm' + L, [-m * 0.004, -0.034, 0.002], [0.047 * d, 0.078, 0.055 * d], { k: 0.045 });
+      s.cone('upperArm' + L, [0, -0.03, 0], [0, -0.28, 0], 0.045 * d, 0.037 * d, { k: 0.04 });
       s.ell('upperArm' + L, [0, -0.135, -0.014], [0.042 * d, 0.085, 0.045 * d], { k: 0.03 });
       s.cone('lowerArm' + L, [0, 0, 0], [0, -0.26, 0], 0.039 * d, 0.026 * d, { k: 0.03 });
       s.ell('lowerArm' + L, [m * 0.004, -0.075, 0], [0.042 * d, 0.085, 0.045 * d], { k: 0.03 });
@@ -108,78 +108,6 @@ export function legRegion(s: Sculptor): Sculptor {
   }
   return s;
 }
-/** Trunk and sleeves, with the hem at `hem` below the hips and sleeves ending `sleeve` down the forearm. */
-function jacketRegion(s: Sculptor, hem: number, sleeve: number): Sculptor {
-  s.box('pelvis', [0, 0.1 - hem / 2, 0], [0.24, 0.1 + hem / 2, 0.24], 0.01, { k: 0 });
-  s.box('torso', [0, 0.13, 0], [0.24, 0.16, 0.24], 0.01, { k: 0 });
-  // Ends level with the middle of the collar, which hides the edge.
-  s.box('chest', [0, 0.082, 0], [0.28, 0.2, 0.24], 0.004, { k: 0 });
-  for (const m of SIDES) {
-    s.cone('upperArm' + LR(m), [0, 0.04, 0], [0, -0.28, 0], 0.13, 0.1, { k: 0 });
-    s.box('lowerArm' + LR(m), [0, 0.04 - (sleeve + 0.04) / 2, 0], [0.1, (sleeve + 0.04) / 2, 0.1], 0.008, { k: 0 });
-  }
-  return s;
-}
-
-const JACKET = 0.017;
-/** Half-length of the roll that settles the collar onto the shoulders. */
-const m1 = (n: number): number => 0.062 * n;
-/** Crew and civilian clothes: trousers, a panelled jacket, collar, piping, boots and hands. */
-export function dressUniform(k: Kit): void {
-  const { b, look, make, trunk } = k, w = look.build;
-  const has = (g: string) => !!look.gear?.includes(g as never);
-  const trousers: Finish = { color: shade(look.suit, 0.62), surf: 'cloth' }, jacket: Finish = { color: look.suit, surf: 'cloth' };
-  const panel: Finish = { color: shade(look.suit, 0.6), surf: 'cloth' }, trim: Finish = { color: look.trim, surf: 'cloth', rough: 0.6 };
-  wear(k, legRegion(make(0)), 0.011, 0.026, trousers);
-  const sleeve = has('sleeves') ? 0.03 : 0.232;
-  wear(k, jacketRegion(make(0), 0.045, sleeve), JACKET, 0.0225, jacket);
-  const h = JACKET + 0.004;
-  // Hem, belt line and cuffs hide every cut edge under a clean band.
-  fit(k, trunk, 'pelvis', around(0, Math.PI, -0.052, -0.022), { n: [30, 1], height: h, loop: true }, panel, { soft: 0.03 });
-  for (const m of SIDES) {
-    const arm = k.limb('Arm', m), L = LR(m);
-    if (has('sleeves')) fit(k, arm, 'lowerArm' + L, around(0, Math.PI, -0.05, -0.012, 0, 0.12), { n: [14, 2], height: h + 0.007, loop: true }, jacket);
-    else {
-      fit(k, arm, 'lowerArm' + L, around(0, Math.PI, -0.238, -0.196, 0, 0.12), { n: [14, 1], height: h, loop: true }, panel);
-      fit(k, arm, 'lowerArm' + L, around(0, Math.PI, -0.194, -0.187, 0, 0.12), { n: [14, 1], height: h + 0.0005, loop: true, bevel: 0.0015 }, trim);
-    }
-  }
-  collar(k, panel);
-  if (!k.far) {
-    // Shoulder yoke, chest panels, centre closure, trim lines, pocket, name tape and arm patch.
-    for (const m of SIDES) {
-      fit(k, trunk, 'chest', above(m * 0.092 * w, 0.004, 0.05 * w, 0.062), { n: [6, 7], height: h, round: 0.2 }, panel, { soft: 0.02 });
-      fit(k, trunk, 'chest', above(m * 0.105 * w, 0.004, 0.045 * w, 0.015), { n: [6, 2], height: h + 0.005, bevel: 0.002 }, { color: look.trim, surf: 'cloth' }, { soft: 0.02 });
-      fit(k, trunk, 'torso', around(m * 1.45, 0.42, (u) => -0.02 + u * m * 0.03, 0.27), { n: [5, 8], height: h, round: 0.12 }, panel, { soft: 0.03 });
-      fit(k, k.limb('Leg', m), 'upperLeg' + LR(m), around((m * Math.PI) / 2, 0.075, -0.4, -0.05, 0, 0.12), { n: [1, 9], height: 0.0135, bevel: 0.002 }, trim, { soft: 0.02 });
-      fit(k, k.limb('Arm', m), 'upperArm' + LR(m), around((m * Math.PI) / 2, 0.5, -0.115, -0.065, 0, 0.12), { n: [4, 3], height: h, round: 0.25, bevel: 0.0025 }, { color: m < 0 ? look.trim : 0x8a949e, surf: 'fabric' });
-    }
-    if (!has('vest')) {
-      fit(k, trunk, 'chest', facing(0.028 * w, 0.115, 0.02, 0.163), { n: [2, 12], height: h, bevel: 0.002 }, panel, { soft: 0.03 });
-      fit(k, trunk, 'chest', facing(0.0045 * w, 0.115, 0.0028, 0.165), { n: [1, 12], height: h + 0.0012, bevel: 0.0012 }, trim, { soft: 0.03 });
-      fit(k, trunk, 'chest', facing(-0.082 * w, 0.165, 0.032, 0.028), { n: [4, 4], height: h, round: 0.15, bevel: 0.0025 }, panel);
-      fit(k, trunk, 'chest', facing(-0.082 * w, 0.187, 0.032, 0.009), { n: [4, 1], height: h + 0.003, round: 0.1, bevel: 0.002 }, jacket);
-      fit(k, trunk, 'chest', facing(0.092 * w, 0.182, 0.027, 0.0065), { n: [4, 1], height: h, bevel: 0.0015 }, { color: 0xc9c4b6, surf: 'fabric' });
-      fit(k, trunk, 'chest', facing(0.092 * w, 0.158, 0.0095, 0.0095, 1, Math.PI / 4), { n: [2, 2], height: h, bevel: 0.0015 }, { color: 0xe0b850, surf: 'metal', rough: 0.3 });
-    }
-  }
-  belt(k, 0x241f1a, JACKET + 0.0085);
-  boots(k, { color: 0x1a1b1f, surf: 'leather' }, false);
-  if (has('sleeves')) for (const m of SIDES) b.sculpt({ solids: make(0).box('lowerArm' + LR(m), [0, has('gloves') ? -0.108 : -0.13, 0], [0.09, has('gloves') ? 0.118 : 0.14, 0.09], 0.01, { k: 0 }).solids, over: { field: k.limb('Arm', m), offset: 0.0015, edge: 0.004 } }, k.cell * 0.017, { color: look.skin, surf: 'skin' });
-  hands(k, has('gloves') ? { color: 0x2c2620, surf: 'leather' } : { color: look.skin, surf: 'skin' }, false);
-}
-
-/** Standing collar with a soft base over the shoulders, lower at the throat than at the nape. */
-function collar(k: Kit, fin: Finish): void {
-  const n = 0.6 + 0.4 * k.look.build, s = k.make(0.02);
-  s.cone('chest', [0, 0.232, 0.016], [0, 0.318, 0.012], 0.1 * n, 0.082 * n, { k: 0 });
-  s.cone('chest', [m1(n), 0.268, 0.016], [-m1(n), 0.268, 0.016], 0.034, 0.034, { k: 0.04 });
-  // Rim sloping down to the front, and a hollow for the neck.
-  s.box('chest', [0, 0.4125, 0], [0.2, 0.1, 0.2], 0.002, { cut: true, k: 0.007, rot: [0.24, 0, 0] });
-  if (!k.far) s.cone('chest', [0, 0.27, 0.012], [0, 0.42, 0.009], 0.0625 * n, 0.0665 * n, { cut: true, k: 0.006 });
-  k.b.sculpt({ solids: s.solids }, k.far ? k.cell * 0.018 : 0.0085 * Math.sqrt(k.cell), fin, { soft: 0.03 });
-}
-
 /** Belt with a buckle. */
 export function belt(k: Kit, color: number, height: number): void {
   fit(k, k.trunk, 'pelvis', around(0, Math.PI, 0.03, 0.074), { n: [30, 1], height, loop: true, bevel: 0.003 }, { color, surf: 'leather' }, { soft: 0.03 });
