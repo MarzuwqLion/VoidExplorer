@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { FX } from '../data/fx';
+import { FX, SHIELD_LOOK } from '../data/fx';
+import { HEX_GLSL } from './figureLight';
 import { puffTexture, smokeTexture } from './fxPools';
 
 const SMOKE_VERT = `
@@ -203,37 +204,44 @@ export class Sparks {
   }
 }
 
-/** A brief hexagonal energy shell around the commander when the shield takes a hit. */
+/** Patch of shield that flares where a shot lands: a few hexes on a shell round the body, never the whole of it, so the view stays clear. */
 export class ShieldBubble {
   readonly mesh: THREE.Mesh;
   private t = 0;
   private mat: THREE.ShaderMaterial;
   constructor() {
+    const S = SHIELD_LOOK;
     this.mat = new THREE.ShaderMaterial({
-      uniforms: { uAmt: { value: 0 }, uColor: { value: new THREE.Color(0x5cc8ff) } },
-      vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec3 vP; void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); vP = position; gl_Position = projectionMatrix * mv; }',
-      fragmentShader:
-        'uniform float uAmt; uniform vec3 uColor; varying vec3 vN; varying vec3 vV; varying vec3 vP; void main() { float f = pow(1.0 - abs(dot(vN, vV)), 2.2); ' +
-        'vec2 h = vec2(atan(vP.z, vP.x) * 4.0, vP.y * 7.0); vec2 g = abs(fract(h + vec2(0.0, floor(h.x) * 0.5)) - 0.5); float hex = smoothstep(0.42, 0.5, max(g.x, g.y)); ' +
-        'gl_FragColor = vec4(uColor * (f * 1.4 + hex * 0.5) * uAmt, 1.0); }',
+      uniforms: { uAmt: { value: 0 }, uColor: { value: new THREE.Color(S.color) }, uDir: { value: new THREE.Vector3(0, 0, 1) } },
+      vertexShader: 'varying vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform float uAmt; uniform vec3 uColor, uDir; varying vec3 vP;
+${HEX_GLSL}
+void main() {
+  vec3 p = normalize(vP), t = normalize(cross(uDir, vec3(0.0, 1.0, 0.001))), b = cross(t, uDir);
+  float far = acos(clamp(dot(p, uDir), -1.0, 1.0)), grow = 1.0 - uAmt, reach = ${S.patch.toFixed(2)} * (0.45 + 0.55 * sqrt(grow));
+  if (far > reach) discard;
+  float edge = hexEdge(vec2(dot(p, t), dot(p, b)) * ${S.cells.toFixed(1)}), ring = smoothstep(0.16, 0.0, abs(far - reach * 0.86)), inside = smoothstep(reach, reach * 0.3, far);
+  gl_FragColor = vec4(uColor * uAmt * smoothstep(reach, reach * 0.7, far) * (edge * (0.12 + inside * 0.42 + ring * 0.4) + inside * 0.07), 1.0);
+}`,
       transparent: true,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
+      side: THREE.DoubleSide,
     });
-    this.mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), this.mat);
-    this.mesh.scale.set(FX.shieldRadius, FX.shieldRadius * 1.35, FX.shieldRadius);
+    this.mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), this.mat);
+    this.mesh.scale.set(...S.shell);
     this.mesh.visible = false;
   }
-  hit(): void {
-    this.t = FX.shieldTime;
+  /** dir: from the body toward where the shot came from. */
+  hit(dir: THREE.Vector3): void {
+    this.t = SHIELD_LOOK.time;
+    (this.mat.uniforms.uDir.value as THREE.Vector3).copy(dir).normalize();
   }
   update(dt: number, center: THREE.Vector3): void {
     this.t = Math.max(0, this.t - dt);
     this.mesh.visible = this.t > 0;
     if (!this.mesh.visible) return;
-    this.mesh.position.copy(center);
-    const k = this.t / FX.shieldTime;
-    this.mat.uniforms.uAmt.value = k * k;
-    this.mesh.scale.setScalar(FX.shieldRadius * (1 + (1 - k) * 0.15)).y *= 1.35;
+    this.mesh.position.copy(center).y -= SHIELD_LOOK.drop;
+    this.mat.uniforms.uAmt.value = this.t / SHIELD_LOOK.time;
   }
 }

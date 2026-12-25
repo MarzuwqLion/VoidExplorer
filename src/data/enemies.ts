@@ -25,6 +25,8 @@ export const AI = {
   /** Hit flash on enemy models: peak brightness and how fast it fades (per second). */
   hitFlash: 0.55,
   hitFlashDecay: 9,
+  /** How fast the glow round an enemy's outline comes and goes (per second). */
+  foeFade: 2,
 };
 
 export interface EnemyDef {

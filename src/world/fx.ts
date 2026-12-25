@@ -121,9 +121,10 @@ export class Fx {
   downwash(p: THREE.Vector3, color: number): void {
     this.smoke.burst(p, 2, FX.wash.spread, 0.7, 1.5, 0.6, 3.6, FX.wash.alpha, color);
   }
-  /** Show the shield shell around the commander. */
-  shieldHit(): void {
-    this.shield.hit();
+  /** Flare the commander's shield on the side a shot came from. */
+  shieldHit(from: { x: number; z: number }): void {
+    // Level with the chest: shots are logged from the shooter's feet.
+    this.shield.hit(new THREE.Vector3(from.x - this.shieldCenter.x, FX.shieldTilt * Math.hypot(from.x - this.shieldCenter.x, from.z - this.shieldCenter.z), from.z - this.shieldCenter.z));
   }
   setShieldCenter(p: THREE.Vector3): void {
     this.shieldCenter.copy(p);

@@ -6,7 +6,7 @@ import { Fx } from '../world/fx';
 import { rng } from '../core/rng';
 import { WEAPONS, WEAPON_ORDER } from '../data/weapons';
 import { FEEL, SHAKE } from '../data/tuning';
-import { FX, SPLAT, HITSTOP } from '../data/fx';
+import { FX, SHIELD_LOOK, SPLAT, HITSTOP } from '../data/fx';
 import type { PlayerCmd } from '../player/controller';
 import type { Damageable } from '../ai/types';
 import type { SoundId } from '../data/sounds';
@@ -74,9 +74,12 @@ export abstract class FieldScene extends WalkScene {
       this.hud.damageFrom(ang - heading);
       this.hud.flashColor(e.shield ? 'rgba(92,200,255,0.5)' : 'rgba(255,40,30,0.55)');
       this.hitReact = 1;
-      if (e.shield) this.fx.shieldHit();
       if (g.settings.shake) world.cam.addShake(e.shield ? SHAKE.hitShield : SHAKE.hitHealth);
       const chest = world.chest();
+      if (e.shield) {
+        this.fx.shieldHit(e.from);
+        this.commander.shieldHit(new THREE.Vector3(e.from.x, chest.y, e.from.z).sub(chest).setLength(SHIELD_LOOK.shell[0] * 0.5).add(chest));
+      }
       this.fx.burst(chest, 8, e.shield ? 0x5cc8ff : 0xff4030, 2.5, 0.3, 0, 0.5);
       g.rumble(e.shield ? 0.2 : 0.6, 0.4, 120);
     });

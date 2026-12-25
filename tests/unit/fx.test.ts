@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { Fx } from '../../src/world/fx';
-import { FX } from '../../src/data/fx';
+import { FX, SHIELD_LOOK } from '../../src/data/fx';
+import { FOE_LIGHT } from '../../src/data/skies';
+import { figureShade, hostile, ripple } from '../../src/world/figureLight';
 
 describe('combat effect pools', () => {
   it('casings fall, bounce on the floor, settle and expire', () => {
@@ -39,6 +41,32 @@ describe('combat effect pools', () => {
     for (let t = 0; t < 5; t += 1 / 30) fx.update(1 / 30);
     expect(fx.rings.mesh.visible).toBe(false);
     expect(fx.smoke.points.visible).toBe(false);
+  });
+  it('the shield flares toward the shooter, only on a patch, and clears', () => {
+    const fx = new Fx(() => 0), mat = fx.shield.mesh.material as THREE.ShaderMaterial;
+    fx.setShieldCenter(new THREE.Vector3(2, 1.3, 2));
+    fx.shieldHit({ x: 2, z: -20 });
+    fx.update(1 / 60);
+    expect(fx.shield.mesh.visible).toBe(true);
+    const d = mat.uniforms.uDir.value as THREE.Vector3;
+    expect(d.length()).toBeCloseTo(1);
+    expect(d.z).toBeLessThan(-0.9);
+    expect(Math.abs(d.x)).toBeLessThan(0.01);
+    // Never more than a third of the way round, or it would cover the view.
+    expect(SHIELD_LOOK.patch).toBeLessThan(Math.PI / 3);
+    fx.update(SHIELD_LOOK.time);
+    fx.update(1 / 60);
+    expect(fx.shield.mesh.visible).toBe(false);
+  });
+  it('outline glow and shield ripples are set per figure', () => {
+    const a = figureShade(new THREE.MeshStandardMaterial()), b = figureShade(new THREE.MeshStandardMaterial());
+    hostile(a, 1);
+    ripple(a, new THREE.Vector3(1, 2, 3), 0.5);
+    expect(a.userData.foe.value).toBe(1);
+    expect(a.userData.ripple.value.toArray()).toEqual([1, 2, 3, 0.5]);
+    expect(b.userData.foe.value).toBe(0);
+    expect(b.userData.ripple.value.w).toBe(0);
+    expect(FOE_LIGHT.near).toBeLessThan(1);
   });
   it('body hits leave no marks on the target', () => {
     const fx = new Fx(() => null);

@@ -6,6 +6,7 @@ import { AI, MARKSMAN } from '../data/enemies';
 import type { GroundFn } from '../world/fx';
 import { HazardViews } from './hazardViews';
 import { h } from '../ui/screens';
+import { hostile } from '../world/figureLight';
 
 /** Visuals for enemies, projectiles, hazards and pickups, synced from the director each frame. */
 export class EnemyViews {
@@ -15,7 +16,7 @@ export class EnemyViews {
   private at = new THREE.Vector3();
   private labels = new Map<number, HTMLElement>();
   /** Hit flash per enemy: the non-glowing materials it brightens, the flash level and the last flinch seen. */
-  private flashes = new Map<number, { mats: THREE.MeshStandardMaterial[]; k: number; flinch: number }>();
+  private flashes = new Map<number, { mats: THREE.MeshStandardMaterial[]; k: number; flinch: number; foe: number }>();
 
   constructor(
     private dir: Director,
@@ -43,12 +44,15 @@ export class EnemyViews {
           const mm = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
           if (mm?.isMeshStandardMaterial && mm.emissive && mm.emissive.getHex() === 0) mats.add(mm);
         });
-        this.flashes.set(e.uid, { mats: [...mats], k: 0, flinch: 0 });
+        this.flashes.set(e.uid, { mats: [...mats], k: 0, flinch: 0, foe: 0 });
       }
       const fl = this.flashes.get(e.uid);
       if (fl) {
         if (e.alive && e.flinch > fl.flinch + 0.3) fl.k = 1;
         fl.flinch = e.flinch;
+        // The outline glow comes up as an enemy appears and drains from the dead.
+        const foe = THREE.MathUtils.clamp(fl.foe + (e.alive ? dt : -dt) * AI.foeFade, 0, 1);
+        if (foe !== fl.foe) for (const m of fl.mats) hostile(m, (fl.foe = foe));
         if (fl.k > 0) {
           fl.k = Math.max(0, fl.k - dt * AI.hitFlashDecay);
           const c = fl.k * AI.hitFlash;

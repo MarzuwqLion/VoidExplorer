@@ -91,6 +91,8 @@ export const LIGHTS: Record<'amara' | 'korr', LightLook> = {
 
 /** Edge light on figures: how tightly it hugs the outline, its share on edges facing down, and its sheen on dark parts. */
 export const FIGURE_LIGHT = { power: 2.6, below: 0.3, gloss: 0.12 };
+/** Warm edge on living enemies so they can be told from the ground: colour, strength, how tightly it hugs the outline, its share up close, and the distances (m) over which it grows to full. */
+export const FOE_LIGHT = { color: 0xff5422, strength: 1.1, power: 1.5, near: 0.22, from: 6, to: 20 };
 
 /** Deep space: base colour, three gas colours, the axis the star band wraps around, key light colour. */
 export interface SpaceLook {

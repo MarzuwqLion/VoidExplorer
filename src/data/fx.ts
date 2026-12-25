@@ -39,8 +39,8 @@ export const FX = {
   blastLight: 40,
   blastLightRange: 18,
   blastLightTime: 0.35,
-  shieldTime: 0.35,
-  shieldRadius: 0.75,
+  /** How far the shield's flare leans up from level, as a slope. */
+  shieldTilt: 0.32,
   muzzleLight: 7,
   muzzleTime: 0.05,
   /** Glowing droplet size (m). */
@@ -94,3 +94,10 @@ export const HITSTOP = { scale: 0.05, kill: 0.07, head: 0.045, boss: 0.25 };
 
 /** What the shuttle's engines blow off the landing pad. */
 export const LAND_DUST = { amara: 0xa8946c, korr: 0xb4bfd2 };
+
+/**
+ * The commander's shield taking a hit: colour, seconds it shows, half sizes of the shell round the body (m) and how far
+ * its middle sits below the chest, hexes across it, and how wide a patch flares (radians). Then the ripple over the
+ * armour: hex size (m), how far it runs (m), how thick it is (m) and how bright.
+ */
+export const SHIELD_LOOK = { color: 0x5cc8ff, time: 0.5, shell: [0.62, 1.05, 0.62] as [number, number, number], drop: 0.3, cells: 8.5, patch: 0.68, hex: 0.075, run: 1.5, wave: 0.24, glow: 1.15 };

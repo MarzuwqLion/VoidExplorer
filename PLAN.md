@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M48 Combat looks
+Next up: M49 Cliffs
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -245,8 +245,16 @@ Next up: M48 Combat looks
   - [x] the landing title no longer shares its corner with the control hints
   - [x] draw calls stay within budget (map 65, was 63)
   - [x] full suite green: 288 unit, 36 browser (1 skipped), preview; screenshots reviewed
-- [ ] M48 Combat looks
-  - [ ] firefights on both planets photographed mid-shot; the weakest parts found and fixed
-  - [ ] shots, impacts and hits read clearly at phone quality
-  - [ ] draw calls stay within budget
+- [x] M48 Combat looks
+  - [x] fights on both planets photographed at the moment of a hit, a kill and a splash; weakest parts fixed
+  - [x] the shield no longer covers the view: a patch of hexes flares on the side of the shot and ripples run over the armour (unit)
+  - [x] living enemies carry a warm outline that grows with distance and drains when they die (unit)
+  - [x] colour fringing on a hit stays at the edges of the picture and is about half as strong; acid pools are darker
+  - [x] reads clearly at phone quality and phone size
+  - [x] draw calls stay within budget (Amara 161, Korr 173)
+  - [x] full suite green: 290 unit, 36 browser (1 skipped), preview; screenshots reviewed
+- [ ] M49 Cliffs
+  - [ ] walls are split by upright cracks into blocks, with dark stains where water runs down
+  - [ ] looks right on both planets and at phone quality
+  - [ ] cost stays level
   - [ ] full suite green; screenshots reviewed

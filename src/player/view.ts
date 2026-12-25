@@ -3,7 +3,8 @@ import { buildHumanoid, applyPose, type Humanoid } from '../world/models/humanoi
 import { Speech } from '../world/speech';
 import { animateFace } from '../world/models/figureMaterial';
 import { buildWeapon } from '../world/models/weapons';
-import { dissolve } from '../world/figureLight';
+import { dissolve, ripple } from '../world/figureLight';
+import { SHIELD_LOOK } from '../data/fx';
 import { GunHold } from '../world/models/hold';
 import { commanderPose, type CommanderAnim } from './anim';
 import { LOOKS } from '../data/characters';
@@ -35,6 +36,8 @@ export class CommanderView {
   private solid = 1;
   private turn = 0;
   private hold: GunHold;
+  private shieldT = 0;
+  private shieldAt = new THREE.Vector3();
 
   constructor(
     private armed: boolean,
@@ -59,6 +62,12 @@ export class CommanderView {
     }
   }
   private held: WeaponId | null = null;
+
+  /** A shot stopped by the shield: ripples run over the armour from where it landed. */
+  shieldHit(at: THREE.Vector3): void {
+    this.shieldT = SHIELD_LOOK.time;
+    this.shieldAt.copy(at);
+  }
 
   muzzleWorld(out = new THREE.Vector3()): THREE.Vector3 {
     const w = this.held ? this.weapons[this.held] : null;
@@ -120,14 +129,21 @@ export class CommanderView {
         tilt: Math.sin(a.reload * Math.PI),
       });
     animateFace(this.rig.face, this.t, 0.5, this.speech.update(dt), LOOKS.kade.mood);
+    if (this.shieldT > 0) {
+      this.shieldT = Math.max(0, this.shieldT - dt);
+      this.materials((m) => ripple(m, this.shieldAt, this.shieldT / SHIELD_LOOK.time));
+    }
     // Dissolve when the camera is pushed up against the commander, before it can see inside the helmet.
     const [gone, whole] = CAMERA_FADE, solid = Math.min(1, Math.max(0, (headDist - gone) / (whole - gone)));
     if (solid !== this.solid) {
       this.solid = solid;
-      this.root.traverse((o) => {
-        const m = (o as THREE.Mesh).material as THREE.Material | undefined;
-        if (m) dissolve(m, solid);
-      });
+      this.materials((m) => dissolve(m, solid));
     }
+  }
+  private materials(f: (m: THREE.Material) => void): void {
+    this.root.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.Material | undefined;
+      if (m) f(m);
+    });
   }
 }

@@ -18,12 +18,12 @@ void main() {
   float r = length(vQ), a = atan(vQ.y, vQ.x), wob = fbm3(vec3(vQ * 2.3, vI.y + uTime * 0.15), 4), edge = vI.z * (0.72 + wob * 0.5) - r;
   if (edge < 0.0) discard;
   float swirl = fbm3(vec3(vQ * 4.0 + wob * 2.0, vI.y + uTime * 0.35), 4), skin = smoothstep(0.1, 0.0, edge);
-  vec3 c = mix(vec3(0.05, 0.16, 0.02), vec3(0.32, 0.62, 0.05), smoothstep(0.3, 0.72, swirl));
+  vec3 c = mix(vec3(0.02, 0.07, 0.01), vec3(0.17, 0.36, 0.03), smoothstep(0.3, 0.72, swirl));
   // Bubbles swell in a loose grid and burst into a thin ring.
   vec2 g = vQ * 6.5 + vI.y, id = floor(g), f = fract(g) - 0.5; float k = h31(vec3(id, vI.y)), b = fract(uTime * (0.45 + k * 0.7) + k * 9.0), d = length(f - (vec2(h31(vec3(id, 3.0)), h31(vec3(id, 7.0))) - 0.5) * 0.4), br = 0.3 * sqrt(b) * (0.4 + k * 0.6);
   float dome = smoothstep(br, br - 0.05, d) * step(b, 0.86), lip = smoothstep(0.05, 0.0, abs(d - br));
-  c += vec3(0.5, 0.95, 0.12) * (lip * 0.9 + dome * 0.22) + vec3(1.0) * smoothstep(0.08, 0.0, length(f - vec2(-0.07, 0.07))) * dome * 0.5;
-  c += vec3(0.62, 1.0, 0.16) * skin * 1.7 + vec3(0.4, 0.8, 0.1) * pow(swirl, 4.0) * 2.0;
+  c += vec3(0.5, 0.95, 0.12) * (lip * 0.6 + dome * 0.14) + vec3(1.0) * smoothstep(0.08, 0.0, length(f - vec2(-0.07, 0.07))) * dome * 0.5;
+  c += vec3(0.5, 0.95, 0.12) * skin * (0.35 + swirl) + vec3(0.4, 0.8, 0.1) * pow(swirl, 4.0) * 1.6;
   gl_FragColor = vec4(c, mix(0.88, 1.0, skin) * smoothstep(0.0, 0.03, edge));
 }`;
 /** Info: x = warning progress 0-1 (over 1 = landed). */

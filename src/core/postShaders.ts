@@ -185,7 +185,7 @@ void main() {
     col = acc / 8.0;
   }
   if (uHit > 0.001) {
-    vec2 off = c * uHit * 0.018;
+    vec2 off = c * uHit * 0.009 * smoothstep(0.12, 0.7, r);
     col.r = scene(vUv + off).r;
     col.b = scene(vUv - off).b;
   }

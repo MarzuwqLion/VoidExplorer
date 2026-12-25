@@ -24,7 +24,7 @@ test('combat effects: impacts, casings, marks, blast, shield shell and grade ren
     const p = sc.world.player.pos;
     const f = sc.world.cam.forward();
     sc.fx.blast(p.clone().addScaledVector(f.setY(0).normalize(), 7));
-    sc.fx.shieldHit();
+    sc.fx.shieldHit({ x: sc.world.player.pos.x, z: sc.world.player.pos.z + 5 });
   });
   await step(page, 0.12);
   await page.waitForTimeout(100);
