@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M46 Ground cover
+Next up: M47 Star map
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -233,8 +233,14 @@ Next up: M46 Ground cover
   - [x] the key light is set by skin tone, so pale faces no longer burn out and dark ones are not left dim (unit)
   - [x] every opening shot keeps the speaker large, right of centre and clear of the commander on wide and ultra-wide screens (unit)
   - [x] full suite green: 284 unit, 36 browser (1 skipped), preview; screenshots reviewed
-- [ ] M46 Ground cover
-  - [ ] grass hides the ground beneath it instead of standing on it as single blades
-  - [ ] shadows of vine leaves no longer come out as rows of dots on the rock
-  - [ ] cost at phone quality stays level
+- [x] M46 Ground cover
+  - [x] grass hides the ground beneath it: a generated turf texture under the blades, blade and ground colours closer together
+  - [x] shadows of vine leaves no longer come out as rows of dots on the rock
+  - [x] cost at phone quality stays level (Amara 509k triangles / 162 draw calls, was 510k / 162)
+  - [x] full suite green (285 unit, 36 browser, 1 skipped, preview); screenshots reviewed
+- [ ] M47 Star map
+  - [ ] the space between orbits holds dust, lit by the star and swept clear along each orbit
+  - [ ] orbit lines keep a readable width on every screen; night sides of planets are not black
+  - [ ] motes about the ship show its speed
+  - [ ] draw calls stay within budget at every quality
   - [ ] full suite green; screenshots reviewed

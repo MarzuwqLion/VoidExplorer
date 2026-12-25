@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { COVER, LOD, TREE } from '../../src/data/flora';
+import { COVER, LOD, LOD_STEP, TREE } from '../../src/data/flora';
 import { active } from '../../src/core/quality';
 import { QUALITY } from '../../src/data/quality';
 import { boulderGeometry } from '../../src/world/flora/boulder';
@@ -156,12 +156,12 @@ describe('ground cover', () => {
 });
 
 describe('detail levels', () => {
-  const field = (): { f: LodField; cam: THREE.PerspectiveCamera } => {
+  const field = (casts = true): { f: LodField; cam: THREE.PerspectiveCamera } => {
     const g = [new THREE.BoxGeometry(), new THREE.BoxGeometry(), new THREE.BoxGeometry()];
     const items = [5, 30, 90, 500].map((d) => ({ m: new THREE.Matrix4().makeTranslation(0, 0, -d), r: 1, y: 0 }));
     const cam = new THREE.PerspectiveCamera(60, 1.6, 0.1, 1000);
     cam.updateMatrixWorld();
-    return { f: new LodField(g, new THREE.MeshBasicMaterial(), items, [10, 60], 200), cam };
+    return { f: new LodField(g, new THREE.MeshBasicMaterial(), items, [10, 60], 200, casts), cam };
   };
   const counts = (f: LodField): number[] => f.group.children.map((m) => (m as THREE.InstancedMesh).count);
   it('uses the mesh for each distance and draws nothing past the view limit', () => {
@@ -176,6 +176,17 @@ describe('detail levels', () => {
     f.update(cam);
     const near = [5, 30, 90].filter((d) => d <= active.q.shadowRange + 1).length;
     expect(counts(f).reduce((a, b) => a + b)).toBe(near);
+  });
+  it('drops everything behind the camera when it throws no shadows', () => {
+    const { f, cam } = field(false);
+    cam.rotation.y = Math.PI;
+    cam.updateMatrixWorld();
+    f.update(cam);
+    // All but what stands within the margin kept for turning on the spot.
+    const close = [5, 30, 90].filter((d) => d <= 1 + LOD_STEP.pad).length;
+    expect(close).toBeLessThan(2);
+    expect(counts(f).reduce((a, b) => a + b)).toBe(close);
+    expect(f.group.children.some((m) => m.castShadow)).toBe(false);
   });
   it('has distances that grow with the mesh index on every quality level', () => {
     for (const l of Object.values(LOD)) for (const d of [l.tree, l.rock]) expect([...d].sort((a, b) => a - b)).toEqual([...d]);

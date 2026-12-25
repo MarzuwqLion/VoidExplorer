@@ -63,6 +63,25 @@ float scratches(vec2 uv) {
   }
   return s;
 }
+/** Short grass seen from above: curved blades lying every way, nearer ones over farther ones. x height, y tone. */
+vec2 turf(vec2 uv) {
+  vec2 best = vec2(0.0, 0.16);
+  for (int l = 0; l < 3; l++) {
+    float per = l == 0 ? 15.0 : l == 1 ? 19.0 : 25.0, up = float(l) * 0.2;
+    vec2 p = uv * per + float(l) * 0.37, i = floor(p), f = fract(p);
+    for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) {
+      vec2 g = vec2(float(x), float(y)), c = mod(i + g, per), r = f - g - h22(c + 2.7 * float(l));
+      float k = h21(c + 5.1 + float(l)), a = 6.2832 * h21(c + 11.3 + float(l)), len = 1.15 + 0.8 * k;
+      vec2 d = vec2(cos(a), sin(a)); float t = dot(r, d) / len;
+      if (t < 0.0 || t > 1.0) continue;
+      float s = abs(dot(r, vec2(-d.y, d.x)) - (k - 0.5) * 1.1 * t * t), w = 0.13 * (1.0 - t * t);
+      if (s > w) continue;
+      float h = up + 0.14 * k + 0.4 * sin(t * 2.4) + 0.1 * (1.0 - s / w);
+      if (h > best.x) best = vec2(h, 0.2 + up * 0.3 + 0.36 * t + 0.2 * fract(k * 7.7) - 0.1 * step(0.6, s / w));
+    }
+  }
+  return best;
+}
 /** x height, y tone, z roughness, each 0 to 1. */
 vec3 surf(vec2 uv) {
   if (uLayer == 0) {
@@ -165,6 +184,10 @@ vec3 surf(vec2 uv) {
     // Leaf: veins fanning off a midrib, mottled.
     vec2 w = uv + (vec2(fbm(uv, vec2(5.0), 3), fbm(uv + 0.3, vec2(5.0), 3)) - 0.5) * 0.08; float v = cells(w, 16.0).y, g = fbm(uv, vec2(6.0), 5);
     return vec3(smoothstep(0.0, 0.14, v) * 0.6 + g * 0.4, 0.2 + smoothstep(0.0, 0.1, v) * 0.14 + g * 0.42, 0.45 + g * 0.2);
+  }
+  if (uLayer == 19) {
+    vec2 t = turf(uv); float g = fbm(uv + 0.3, vec2(4.0), 5);
+    return vec3(t.x * 0.8 + g * 0.2, t.y + (g - 0.5) * 0.24, 0.5);
   }
   if (uLayer == 18) {
     // Cliff face from close by: chipped faces at two sizes, thin wandering cracks that come and go, and grit.

@@ -44,12 +44,13 @@ export class Meadow {
       this.bushes.push(f);
       this.group.add(f.group);
     });
-    // Vines down the cliffs: one mesh per length, tinted per curtain.
+    // Vines down the cliffs: one mesh per length, tinted per curtain. Their leaves are smaller than a point of the shadow map, so
+    // shadows of them came out as rows of dots across the rock: they throw none.
     const vines = floraMaterial(VINE.sway), base = new THREE.Color(VINE.colors[0]), tints = VINE.colors.map((c) => new THREE.Color(c)).map((c) => c.setRGB(c.r / base.r, c.g / base.g, c.b / base.b));
     VINE.lengths.forEach((len, size) => {
       const list = hung.filter((v) => v.size === size).map((v, i): LodItem => ({ m: v.m, r: len * 0.75 + 0.8, y: -len / 2, tint: tints[i % tints.length] }));
       if (!list.length) return;
-      const f = new LodField([vineGeometry(size, VINE.colors[0], low), vineGeometry(size, VINE.colors[0], true)], vines, list, [L.plant[0] * 0.6], L.view * VINE.view);
+      const f = new LodField([vineGeometry(size, VINE.colors[0], low), vineGeometry(size, VINE.colors[0], true)], vines, list, [L.plant[0] * 0.6], L.view * VINE.view, false);
       this.bushes.push(f);
       this.group.add(f.group);
     });

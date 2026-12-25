@@ -50,10 +50,10 @@ export const COVER = {
   },
   /** How far blades of one tuft spread from its middle (share of its height). */
   spread: 0.62,
-  tip: { warm: 0xe8d078, mix: 0.4, bright: 1.55 },
-  root: 0.42,
+  tip: { warm: 0xe8d078, mix: 0.3, bright: 1.4 },
+  root: 0.5,
   /** Brightness of bare soil between the blades. */
-  under: 0.5,
+  under: 0.8,
   /** Player footprint radius (m) that presses grass aside. */
   press: 1.05,
   /** Fraction of the range where grass starts to shrink away. */

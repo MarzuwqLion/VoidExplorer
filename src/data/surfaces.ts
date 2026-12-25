@@ -1,5 +1,5 @@
 /** Generated surface textures. One layer each in a shared texture array: bump, tone and roughness detail. */
-export const SURF = { rock: 0, soil: 1, gravel: 2, snow: 3, panel: 4, metal: 5, concrete: 6, bark: 7, fabric: 8, ice: 9, hide: 10, deck: 11, skin: 12, paint: 13, hair: 14, cloth: 15, leather: 16, leaf: 17, stone: 18 } as const;
+export const SURF = { rock: 0, soil: 1, gravel: 2, snow: 3, panel: 4, metal: 5, concrete: 6, bark: 7, fabric: 8, ice: 9, hide: 10, deck: 11, skin: 12, paint: 13, hair: 14, cloth: 15, leather: 16, leaf: 17, stone: 18, turf: 19 } as const;
 export type SurfId = keyof typeof SURF;
 export const SURF_COUNT = Object.keys(SURF).length;
 
@@ -32,6 +32,7 @@ export const SURFACES: Record<SurfId, SurfaceDef> = {
   cloth: { size: 0.52, bump: 0.0075, tone: 0.4, gloss: 0.12, rough: 0.86, metal: 0 },
   leather: { size: 0.3, bump: 0.0011, tone: 0.4, gloss: 0.55, rough: 0.6, metal: 0 },
   leaf: { size: 0.9, bump: 0.004, tone: 0.42, gloss: 0.4, rough: 0.62, metal: 0 },
+  turf: { size: 1.9, bump: 0.05, tone: 0.95, gloss: 0.2, rough: 0.9, metal: 0 },
   stone: { size: 2.1, bump: 0.19, tone: 0.8, gloss: 0.3, rough: 0.9, metal: 0 },
 };
 

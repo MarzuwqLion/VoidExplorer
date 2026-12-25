@@ -18,18 +18,19 @@ export class LodField {
   private dir = new THREE.Vector3();
   private centres: THREE.Vector3[];
 
-  /** geos run from the finest to the simplest; dist[i] is where geos[i] ends. Beyond view nothing is drawn. */
+  /** geos run from the finest to the simplest; dist[i] is where geos[i] ends. Beyond view nothing is drawn. casts: whether they throw shadows. */
   constructor(
     geos: THREE.BufferGeometry[],
     material: THREE.Material,
     private items: LodItem[],
     private dist: readonly number[],
     private view: number,
+    private casts = true,
   ) {
     this.meshes = geos.map((g, i) => {
       const m = new THREE.InstancedMesh(g, material, items.length);
       m.count = 0;
-      m.castShadow = i === 0 || i < geos.length - 1;
+      m.castShadow = casts && (i === 0 || i < geos.length - 1);
       m.receiveShadow = true;
       // Items are culled one by one below.
       m.frustumCulled = false;
@@ -52,7 +53,7 @@ export class LodField {
       if (d > this.view + it.r) return;
       sphere.center.copy(c);
       sphere.radius = it.r + LOD_STEP.pad;
-      if (d > shadow + it.r && !frustum.intersectsSphere(sphere)) return;
+      if ((!this.casts || d > shadow + it.r) && !frustum.intersectsSphere(sphere)) return;
       let l = 0;
       while (l < this.dist.length && d > this.dist[l]) l++;
       const m = this.meshes[Math.min(l, this.meshes.length - 1)], k = n[Math.min(l, this.meshes.length - 1)]++;
