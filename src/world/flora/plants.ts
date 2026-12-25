@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { active } from '../../core/quality';
-import { BULB_GLOW, COVER, TREE } from '../../data/flora';
+import { BULB_GLOW, COVER, TREE, VINE } from '../../data/flora';
 import { Rng } from '../../core/rng';
 import { MeshBuilder, type Finish } from '../meshBuilder';
 
@@ -137,6 +137,27 @@ export function shrubGeometry(seed: number, color: number, leaves = 260): THREE.
     side.crossVectors(dir, UP).normalize().applyAxisAngle(dir, r.range(-0.6, 0.6));
     const len = r.range(0.2, 0.32);
     b.leaf(p, dir, side, len, len * 0.55, o.clone().add(V(0, 0.4, 0)).normalize(), dark.clone().lerp(mid, lit), mid.clone().lerp(light, lit), LEAF, p.y);
+  }
+  return b.build();
+}
+
+/** A curtain of vines from a rim at the origin: x along the wall, y up it, z out of it. size picks its length, far the light version. */
+export function vineGeometry(size: number, color: number, far: boolean): THREE.BufferGeometry {
+  const L = VINE.lengths[size], W = VINE.width[size], k = far ? 1 : 0, r = new Rng(size * 71 + (color % 97)), b = new MeshBuilder(), { dark, mid, light } = ramp(color), side = V(0, 0, 0), bloom = new THREE.Color(VINE.bloom);
+  const n = VINE.strands[size][k];
+  for (let i = 0; i < n; i++) {
+    // Long in the middle of the curtain and shorter toward its ends.
+    const u = ((i + r.range(0.2, 0.8)) / n) * 2 - 1, x = (u * W) / 2, len = L * (1 - 0.5 * u * u) * r.range(0.55, 1), a = r.range(0, TAU);
+    const at = (t: number): THREE.Vector3 => V(x + Math.sin(t * 3.5 + a) * 0.09, -t * len, 0.08 + 0.05 * Math.sin(t * 5 + a * 2));
+    b.tube([V(x, 0.02, -0.5), V(x, 0.07, -0.08), ...[0.12, 0.4, 0.7, 1].map(at)], [0.022, 0.02, 0.017, 0.013, 0.009, 0.004], 3, { ...LEAF, color: dark.getHex() }, { sway: [0, 0.8] });
+    const gap = VINE.gap[k], leaves = Math.floor((len + 0.4) / gap);
+    for (let q = 0; q < leaves; q++) {
+      const t = (q * gap - 0.4) / len, p = t < 0 ? V(x, 0.07, t * len) : at(t), s = q % 2 ? 1 : -1, lit = r.range(0.1, 1) * (1 - 0.35 * Math.max(0, t)), wide = VINE.leaf[k] * r.range(0.75, 1.2) * (1 - 0.35 * Math.max(0, t));
+      const dir = V(s * r.range(0.5, 1), t < 0 ? 0.3 : -r.range(0.35, 0.95), r.range(0.15, 0.6)).normalize(), face = V(s * 0.3, 0.4, 0.85).normalize();
+      side.crossVectors(dir, face).normalize();
+      const flower = !far && r.chance(0.035);
+      b.leaf(p, dir, side, flower ? wide * 0.7 : wide, wide * 0.62, face, flower ? bloom : dark.clone().lerp(mid, lit), flower ? bloom : mid.clone().lerp(light, lit), LEAF, 0.15 + Math.max(0, t) * 0.8);
+    }
   }
   return b.build();
 }

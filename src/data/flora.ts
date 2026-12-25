@@ -55,6 +55,18 @@ export const COVER = {
   ahead: 0.5,
 };
 
+/**
+ * Vines on cliffs: the chance of a curtain at each spot along a rim and at every so many points of a ledge, lengths made
+ * (m), size range, how far below the rim they start, the room left under them, and
+ * how far out from the rock (m) they must hang free of it.
+ * Curtain: width per length, strands, gap between leaves and leaf size, each for full and low detail; colours; wind; how far
+ * off they are drawn (share of the level's view distance).
+ */
+export const VINE = {
+  rim: 0.5, ledge: 0.3, every: 4, lengths: [1.5, 2.9, 4.8], scale: [0.85, 1.25] as [number, number], lip: 0.12, clear: 1.6, stand: 0.45,
+  width: [1.3, 2.0, 2.7], strands: [[7, 4], [11, 6], [15, 7]], gap: [0.12, 0.3], leaf: [0.27, 0.46], colors: [0x3f9470, 0x5f9a4e], bloom: 0xffd9a0, sway: 0.4, view: 0.5,
+};
+
 /** Light passing through leaves: when lit from behind, and when looking toward the sun. */
 export const LEAF_LIGHT = { through: 0.55, toward: 1.1, power: 4 };
 /** Wind: metres of travel at the tips, gust size (per m), speed. */

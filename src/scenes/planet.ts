@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { GRADES } from '../data/atmosphere';
-import { Snow } from '../world/snow';
+import { Snow, snowRoofs } from '../world/snow';
 import { Ambience } from '../world/ambience';
 import { SUIT_LAMP } from '../data/ambience';
 import { buildScatter } from '../world/scatter';
+import { dressCliffs, type VineSpot } from '../world/cliffs';
 import { screeRocks } from '../world/scree';
 import { active } from '../core/quality';
 import { FieldScene } from './fieldScene';
@@ -20,7 +21,7 @@ import { PlanetLight } from '../world/planetLight';
 import { buildShuttle, rigShuttle } from '../world/models/shuttle';
 import { NAMES, speakerName, type MissionPlanet, type ResourceId } from '../data/names';
 import { PLANET_BY_ID } from '../data/planets';
-import { BOUNDARY, SNOW_ROOF, HARVEST } from '../data/tuning';
+import { BOUNDARY, HARVEST } from '../data/tuning';
 import { LAND_DUST } from '../data/fx';
 import type { Mission, PlanetLevel } from '../missions/types';
 import { createPlanet } from '../missions/registry';
@@ -85,24 +86,23 @@ export class PlanetScene extends FieldScene {
     this.lastInside.copy(world.player.pos);
     const terrain = buildTerrainMesh(level.terrain, arrays);
     this.three.add(terrain);
-    const lv = (this.view = buildLevelView([...world.level.prims, ...screeRocks(this.planet, level.terrain, world.level.prims, active.q.density)], level.rockTop ?? null, drawnGround(level.terrain)));
+    const ground = drawnGround(level.terrain, arrays), rock = (terrain.children[0] as THREE.Mesh).material as THREE.Material, vines = dressCliffs(this.three, ground, level.terrain, rock, world.level.prims, active.q.density);
+    const scree = screeRocks(this.planet, level.terrain, world.level.prims, active.q.density);
+    const lv = (this.view = buildLevelView([...world.level.prims, ...scree], level.rockTop ?? null, ground));
     this.byId = lv.byId;
     this.three.add(lv.group);
     this.light = new PlanetLight(g.renderer, this.planet, this.three, this.post);
     this.onExit(() => this.light.dispose());
-    if (level.water) this.grow(buildGroundMap(level.terrain, (terrain.children[0] as THREE.Mesh).geometry, world.level.prims, COVER.slope));
+    if (level.water) this.grow(buildGroundMap(level.terrain, (terrain.children[0] as THREE.Mesh).geometry, world.level.prims, COVER.slope), vines);
     this.camera.far = 1200;
     this.three.add(this.beam.mesh);
     // Work lights, mist, shafts, steam, motes and the flock; ground scatter and drifts.
     this.ambience = new Ambience(this.planet, this.light.sunDir, level.lamps ?? [], world.physics);
     this.three.add(this.ambience.group, buildScatter(this.planet, level.terrain, world.physics, world.level.prims));
-    if (level.snowAt) this.three.add((this.tracks = new Tracks(level.roads ?? [], drawnGround(level.terrain), level.snowAt)).group);
+    if (level.snowAt) this.three.add((this.tracks = new Tracks(level.roads ?? [], ground, level.snowAt)).group);
     if (level.weather === 'snow') {
       const nav = world.nav, terrain = level.terrain;
-      const overhead = level.prims.flatMap((p) =>
-        p.kind === 'box' && p.solid === false && (p.y ?? 0) >= SNOW_ROOF.minHeight && p.w * p.d >= SNOW_ROOF.minArea ? [{ x: p.x, z: p.z, hw: p.w / 2, hd: p.d / 2, rotY: p.rotY ?? 0, y: p.y ?? 0 }] : [],
-      );
-      this.snow = new Snow(world.physics, (x, z) => Math.max(terrain.height(x, z), nav.heightAt(x, z)), overhead);
+      this.snow = new Snow(world.physics, (x, z) => Math.max(terrain.height(x, z), nav.heightAt(x, z)), snowRoofs(level.prims));
       this.three.add(this.snow.points);
       // Suit lamp for the dusk interiors.
       this.lamp = new THREE.PointLight(SUIT_LAMP.color, SUIT_LAMP.power, SUIT_LAMP.reach, SUIT_LAMP.decay);
@@ -138,8 +138,8 @@ export class PlanetScene extends FieldScene {
   }
 
   /** Meadow and river: both read the terrain as textures. */
-  private grow(map: GroundMap): void {
-    this.meadow = new Meadow(map, this.level.terrain.height, this.world.level.prims, this.level.keepClear ?? []);
+  private grow(map: GroundMap, vines: VineSpot[]): void {
+    this.meadow = new Meadow(map, this.level.terrain.height, this.world.level.prims, this.level.keepClear ?? [], vines);
     this.three.add(this.meadow.group, buildWater(this.level.water!, map));
     this.onExit(() => disposeGroundMap(map));
   }

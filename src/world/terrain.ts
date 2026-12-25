@@ -48,9 +48,9 @@ export function terrainArrays(d: TerrainDef): { verts: Float32Array; idx: Uint32
   return { verts, idx, n };
 }
 
-/** Height of the ground as it is drawn: flat triangles between grid points, which cut below the true height on ridges. */
-export function drawnGround(d: TerrainDef): (x: number, z: number) => number {
-  const at = (i: number, j: number): number => d.height(d.min + i * d.step, d.min + j * d.step);
+/** Height of the ground as it is drawn: flat triangles between grid points, which cut below the true height on ridges. Heights already sampled can be handed in, which is far quicker. */
+export function drawnGround(d: TerrainDef, a?: { verts: Float32Array; n: number }): (x: number, z: number) => number {
+  const at = (i: number, j: number): number => (a && i >= 0 && j >= 0 && i < a.n && j < a.n ? a.verts[(j * a.n + i) * 3 + 1] : d.height(d.min + i * d.step, d.min + j * d.step));
   return (x, z) => {
     const u = (x - d.min) / d.step, v = (z - d.min) / d.step, i = Math.floor(u), j = Math.floor(v), s = u - i, t = v - j, b = at(i + 1, j), c = at(i, j + 1);
     if (s + t < 1) return at(i, j) * (1 - s - t) + b * s + c * t;

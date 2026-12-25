@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M40 Amara's cliffs
+Next up: M41 The outpost's paintwork
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -200,9 +200,14 @@ Next up: M40 Amara's cliffs
   - [x] the full beard grows up into the hair; lower lids sit in the cheek (unit)
   - [x] the star's survey card has no square edge (e2e)
   - [x] full suite green: 247 unit, 36 browser (1 skipped), preview; screenshots reviewed
-- [ ] M40 Amara's cliffs
-  - [ ] ledges of harder rock run along the canyon walls, always above head height (unit)
-  - [ ] vines hang from rims and ledges, clear of the ground (unit)
-  - [ ] the foot of the walls no longer smears into streaks
-  - [ ] draw calls and triangles stay inside the phone budget
+- [x] M40 Amara's cliffs
+  - [x] ledges of harder rock run along the canyon walls of both planets, always above the heads of anyone who can walk under them (unit, over every reachable cell; proven to fail on low ledges)
+  - [x] vines hang from Amara's rims and ledges, clear of the rock and the ground (unit)
+  - [x] the foot of the walls no longer smears into streaks
+  - [x] cost: 12 to 15 more draw calls at the busiest moments (Amara 160, Korr 172, limit 300); about 15% more triangles at phone quality
+  - [x] full suite green: 256 unit, 36 browser (1 skipped), preview; screenshots reviewed
+- [ ] M41 The outpost's paintwork
+  - [ ] stencilled signs, each on a free panel, with arrows that lead the right way (unit)
+  - [ ] worn colour bands per zone, hazard stripes, rust, frost and grime, in one draw call
+  - [ ] containers carry serial numbers
   - [ ] full suite green; screenshots reviewed

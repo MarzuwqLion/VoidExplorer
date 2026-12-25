@@ -1,7 +1,24 @@
 import * as THREE from 'three';
 import type { PhysicsWorld } from './physics';
-import { SNOW } from '../data/tuning';
+import type { Prim } from './level';
+import { SNOW, SNOW_ROOF } from '../data/tuning';
 import { puffTexture } from './fxPools';
+
+/** A flat piece above the ground: centre, half extents, yaw and underside height. */
+interface Overhead {
+  x: number;
+  z: number;
+  hw: number;
+  hd: number;
+  rotY: number;
+  y: number;
+}
+/** Roofs and decks large enough to keep snow off whatever is under them. */
+export function snowRoofs(prims: readonly Prim[]): Overhead[] {
+  return prims.flatMap((p) =>
+    p.kind === 'box' && p.solid === false && (p.y ?? 0) >= SNOW_ROOF.minHeight && p.w * p.d >= SNOW_ROOF.minArea ? [{ x: p.x, z: p.z, hw: p.w / 2, hd: p.d / 2, rotY: p.rotY ?? 0, y: p.y ?? 0 }] : [],
+  );
+}
 
 /**
  * Camera-following snowfall. Flakes under a roof are hidden: each 1 m cell around the player is probed once with an
@@ -23,7 +40,7 @@ export class Snow {
   constructor(
     private physics: PhysicsWorld,
     private floorAt: (x: number, z: number) => number,
-    private overhead: { x: number; z: number; hw: number; hd: number; rotY: number; y: number }[] = [],
+    private overhead: Overhead[] = [],
   ) {
     const n = SNOW.count;
     this.sim = new Float32Array(n * 3);

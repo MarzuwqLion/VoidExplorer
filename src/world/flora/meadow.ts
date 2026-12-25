@@ -1,22 +1,23 @@
 import * as THREE from 'three';
-import { COVER, LOD, UNDERGROWTH } from '../../data/flora';
+import { COVER, LOD, UNDERGROWTH, VINE } from '../../data/flora';
 import { active } from '../../core/quality';
 import { Rng } from '../../core/rng';
 import type { XZ } from '../../data/layouts';
+import type { VineSpot } from '../cliffs';
 import type { Prim, TreePrim } from '../level';
 import { floraMaterial } from './leafMaterial';
 import { GroundCover } from './groundCover';
 import { growAt, type GroundMap } from './groundMap';
 import { LodField, type LodItem } from './lodField';
-import { fernGeometry, flowerGeometry, meadowTuft, shrubGeometry } from './plants';
+import { fernGeometry, flowerGeometry, meadowTuft, shrubGeometry, vineGeometry } from './plants';
 
-/** Everything that grows on open ground: grass, flowers and ferns around the camera, and bushes under the trees. */
+/** Everything small that grows: grass, flowers and ferns around the camera, bushes under the trees, and vines on the cliffs. */
 export class Meadow {
   readonly group = new THREE.Group();
   private covers: GroundCover[] = [];
   private bushes: LodField[] = [];
 
-  constructor(map: GroundMap, height: (x: number, z: number) => number, prims: Prim[], avoid: XZ[]) {
+  constructor(map: GroundMap, height: (x: number, z: number) => number, prims: Prim[], avoid: XZ[], hung: VineSpot[]) {
     const q = active.q, C = COVER.amara, low = q.id === 'low';
     const add = (geo: THREE.BufferGeometry, o: { share: number; size: [number, number]; sway: number; clear: number }, seed: number, blades = false): void => {
       const c = new GroundCover(geo, map, { count: Math.round(q.grass * o.share), range: q.grassRange * (blades ? 1 : 1.2), size: o.size, sway: o.sway, clear: o.clear, seed, blades });
@@ -40,6 +41,15 @@ export class Meadow {
     items.forEach((list, i) => {
       if (!list.length) return;
       const f = new LodField([shrubGeometry(i, U.colors[i], low ? 130 : 260), shrubGeometry(i, U.colors[i], low ? 60 : 90)], mat, list, [L.plant[0] * 0.5], L.view * 0.6);
+      this.bushes.push(f);
+      this.group.add(f.group);
+    });
+    // Vines down the cliffs: one mesh per length, tinted per curtain.
+    const vines = floraMaterial(VINE.sway), base = new THREE.Color(VINE.colors[0]), tints = VINE.colors.map((c) => new THREE.Color(c)).map((c) => c.setRGB(c.r / base.r, c.g / base.g, c.b / base.b));
+    VINE.lengths.forEach((len, size) => {
+      const list = hung.filter((v) => v.size === size).map((v, i): LodItem => ({ m: v.m, r: len * 0.75 + 0.8, y: -len / 2, tint: tints[i % tints.length] }));
+      if (!list.length) return;
+      const f = new LodField([vineGeometry(size, VINE.colors[0], low), vineGeometry(size, VINE.colors[0], true)], vines, list, [L.plant[0] * 0.6], L.view * VINE.view);
       this.bushes.push(f);
       this.group.add(f.group);
     });

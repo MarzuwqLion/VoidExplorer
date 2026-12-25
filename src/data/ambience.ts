@@ -93,6 +93,22 @@ export const SCATTER = {
 /** Snow drifts against walls and ice patches on open ground (Korr). */
 export const SNOWDRESS = { driftHeight: 0.46, driftDepth: 1.4, minWall: 1.05, icePatches: 34, iceRadius: [1.2, 3.2] as [number, number], iceColor: 0xb8d4ea, driftColor: 0xe6eef8 };
 
+/**
+ * Dressing on cliff faces. Walls are searched for in steps (m) out to extent: a wall climbs at least `steep` metres per
+ * metre and `rise` in all; it is followed in steps of `probe` for up to `walk`, until it climbs less than `level` per
+ * metre. Ledges: tries per spot, chance, how far above the foot and below the rim they stay and how strongly they keep
+ * low, length, how far they stand out and how thick they are, spacing of points along one, the length of its broken
+ * blocks and of its thin ends, the room it leaves above people's heads, how sharply a wall may turn under it (cosine),
+ * how far (m) the rock may lie from its height before it ends, how far apart ledges lie (along, up), how deep they are set, the squares of land they are joined
+ * over, and the shade along the outline.
+ */
+export const CLIFF = {
+  extent: 104, step: 3.1, probe: 0.5, steep: 1.6, walk: 9, level: 0.8, rise: 4.2, clear: 1.2,
+  ledge: {
+    perSpot: 2, chance: 0.85, above: 3.4, below: 0.8, lowly: 1.5, length: [5, 26] as [number, number], stand: [0.45, 1.25] as [number, number], thick: [0.45, 1.3] as [number, number], step: 0.5,
+    block: 1.9, taper: 2.2, head: 2.5, turn: 0.35, stray: 1.4, apart: [4, 1.7] as [number, number], sunk: 0.6, patch: 74, shade: [0.8, 1.05, 1.1, 0.95, 0.6, 0.5],
+  },
+};
 /** Fallen rock at the foot of cliffs. Ground is searched in steps (m) out to extent; a foot is where it rises at least
  * `rise` within `look` on one side and stays within `level` on the other. Size range (m), how far pieces lean into the
  * cliff (share of width), room kept around level pieces (m). Colours match the levels' own rocks, so they share meshes. */

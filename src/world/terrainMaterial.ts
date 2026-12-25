@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GRAIN, SETTLED, STRATA, SURF, SURFACES, TERRAIN_BLEND, type SurfId } from '../data/surfaces';
+import { FACING, GRAIN, SETTLED, STRATA, SURF, SURFACES, TERRAIN_BLEND, type SurfId } from '../data/surfaces';
 import { COVER } from '../data/flora';
 import { SURF_SAMPLE, extendMaterial, surfaceTexture } from './surfaces';
 
@@ -37,9 +37,13 @@ vec2 strata(float y) {
       .replace('#include <color_fragment>', `#include <color_fragment>
 {
   vec3 n = normalize(vGn);
+  // The face itself. At the foot of a wall smoothed corners still say "wall" over ground that is almost flat, and textures
+  // read from the side would smear along it. Far land has faces 10 m wide, where the smooth normal looks better.
+  vec3 face = normalize(cross(dFdx(vGp), dFdy(vGp))); face *= sign(dot(face, n) + 1e-5);
+  face = normalize(mix(face, n, smoothstep(${FACING.smooth[0].toFixed(1)}, ${FACING.smooth[1].toFixed(1)}, length(vViewPosition))));
   vec4 a = surfRead(vGp.xz / uLay[0].x, uLay[0].w), b = surfRead(vGp.zx / uLay[1].x, uLay[1].w);
   // Rock follows whichever way the face points; the top is only needed on gentle ground.
-  vec3 w = pow(abs(n), vec3(5.0)); w /= w.x + w.y + w.z;
+  vec3 w = pow(abs(mix(n, face, ${FACING.share.toFixed(2)})), vec3(5.0)); w /= w.x + w.y + w.z;
   vec4 rx = surfRead(vGp.zy / uLay[2].x, uLay[2].w), ry = surfRead(vGp.xz / uLay[2].x, uLay[2].w), rz = surfRead(vGp.xy / uLay[2].x, uLay[2].w);
   vec3 rg = vec3(0.0, rx.y, rx.x) * w.x + vec3(ry.x, 0.0, ry.y) * w.y + vec3(rz.xy, 0.0) * w.z;
   vec2 rt = rx.zw * w.x + ry.zw * w.y + rz.zw * w.z;
@@ -68,7 +72,7 @@ vec2 strata(float y) {
     gGrad += chip / (1.0 + length(chip) * ${GRAIN.soften.toFixed(1)}) * grain;
     tone += (fx.z * w.x + fy.z * w.y + fz.z * w.z) * ${SURFACES.stone.tone.toFixed(2)} * grain;
   }
-  float steep = smoothstep(${STRATA.from.toFixed(2)}, ${STRATA.to.toFixed(2)}, 1.0 - n.y) * k.z;
+  float steep = smoothstep(${STRATA.from.toFixed(2)}, ${STRATA.to.toFixed(2)}, 1.0 - n.y) * smoothstep(${FACING.beds[0].toFixed(2)}, ${FACING.beds[1].toFixed(2)}, 1.0 - face.y) * k.z;
   if (steep > 0.0) {
     vec4 bend = surfRead(vec2(vGp.x + vGp.z, vGp.z - vGp.x) / ${STRATA.warpSize.toFixed(1)}, ${SURF.snow.toFixed(1)});
     vec2 a1 = strata((vGp.y + bend.z * ${STRATA.warp.toFixed(2)} + rt.x * ${STRATA.rough.toFixed(2)}) / ${STRATA.bed.toFixed(2)}), a2 = strata((vGp.y + bend.z * ${STRATA.warp.toFixed(2)} + rt.x * ${STRATA.rough.toFixed(2)}) / ${(STRATA.bed * 0.27).toFixed(3)} + 7.0);

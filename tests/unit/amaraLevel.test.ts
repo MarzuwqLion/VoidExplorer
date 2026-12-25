@@ -8,33 +8,13 @@ import type { NavGrid } from '../../src/ai/navgrid';
 import { amaraLevel } from '../../src/world/planets/amara';
 import { AMARA, type XZ } from '../../src/data/layouts';
 import { AMARA_ENCOUNTERS } from '../../src/missions/amara';
+import { flood } from './reach';
 import type { PlanetLevel } from '../../src/missions/types';
 
 let level: PlanetLevel;
 let world: WalkWorld;
 const spawn = AMARA.spawn;
 
-/** 4-connected flood fill over open nav cells, honouring the step limit. */
-function flood(nav: NavGrid, from: XZ, allow: (p: XZ) => boolean = () => true): Uint8Array {
-  const seen = new Uint8Array(nav.w * nav.h);
-  const s = nav.cellOf(from.x, from.z);
-  const q = [s];
-  seen[s] = 1;
-  while (q.length) {
-    const k = q.pop()!;
-    const i = k % nav.w, j = Math.floor(k / nav.w);
-    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const ii = i + di, jj = j + dj;
-      if (ii < 0 || jj < 0 || ii >= nav.w || jj >= nav.h) continue;
-      const nk = jj * nav.w + ii;
-      if (seen[nk] || !nav.walk[nk] || nav.closed[nk] || Math.abs(nav.height[nk] - nav.height[k]) > nav.maxStep) continue;
-      if (!allow(nav.center(nk))) continue;
-      seen[nk] = 1;
-      q.push(nk);
-    }
-  }
-  return seen;
-}
 const reaches = (nav: NavGrid, seen: Uint8Array, p: XZ): boolean => {
   const w = nav.nearestWalkable(p.x, p.z, 3);
   return !!w && seen[nav.cellOf(w.x, w.z)] === 1;
