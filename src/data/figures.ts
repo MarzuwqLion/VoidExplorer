@@ -59,3 +59,33 @@ export const BEAST = { farCell: 2.4, weakGlow: 10, liftSplay: 0.45, liftKnee: 0.
  * distance counts, how much nearness to ignore (so plain curves stay clean), and the colour a full crease goes to on skin and on the rest.
  */
 export const CREASE = { reach: [0.007, 0.018, 0.042], weight: [0.3, 0.4, 0.5], ignore: 0.12, skin: [0.5, 0.27, 0.22], other: [0.32, 0.32, 0.36] };
+
+/** Where a hand rests, in chest space for the right hand or the left as listed: palm centre (m), the way its fingers point, the way the
+ * palm faces, and where the elbow goes. x is scaled by the figure's width. */
+export interface HandRest { at: V3; fingers: V3; palm: V3; elbow: V3 }
+export type StanceId = 'pad' | 'folded' | 'hips' | 'strap' | 'behind';
+/** How people stand when nothing else is asked of them. A hand left out hangs at the side. look: head tilt down (rad) while alone.
+ * clear: how much further out the hand they talk with goes, to miss the other arm (m). */
+export const STANCES: Record<StanceId, { R?: HandRest; L?: HandRest; look?: number; clear?: V3 }> = {
+  pad: {
+    L: { at: [-0.05, -0.02, -0.27], fingers: [0.75, 0.3, -0.5], palm: [0.1, 0.82, 0.6], elbow: [-0.6, -1, 0.3] },
+    R: { at: [0.075, 0.045, -0.255], fingers: [-0.8, -0.35, -0.5], palm: [0.1, -0.85, -0.3], elbow: [0.8, -0.9, 0.3] },
+    look: 0.3,
+  },
+  folded: {
+    R: { at: [-0.152, 0.0, -0.128], fingers: [-1, -0.12, 0.55], palm: [0.5, 0, 1], elbow: [0.6, -1, -0.15] },
+    L: { at: [0.155, 0.055, -0.168], fingers: [1, 0.1, 0.6], palm: [-0.55, 0, 1], elbow: [-0.6, -1, -0.25] },
+    clear: [0.07, 0.13, -0.05],
+  },
+  hips: {
+    R: { at: [0.168, -0.225, -0.035], fingers: [-0.15, -0.35, -1], palm: [-1, 0, 0.1], elbow: [1, 0.1, 0.55] },
+    L: { at: [-0.168, -0.225, -0.035], fingers: [0.15, -0.35, -1], palm: [1, 0, 0.1], elbow: [-1, 0.1, 0.55] },
+  },
+  strap: { L: { at: [-0.055, 0.105, -0.155], fingers: [0.85, 0.5, -0.1], palm: [0.15, 0, 1], elbow: [-0.7, -1, -0.1] } },
+  behind: {
+    R: { at: [0.015, -0.17, 0.17], fingers: [-0.9, -0.4, 0], palm: [0, 0.2, 1], elbow: [1, -0.2, 0.7] },
+    L: { at: [-0.015, -0.185, 0.2], fingers: [0.9, -0.4, 0], palm: [0, 0.2, 1], elbow: [-1, -0.2, 0.7] },
+  },
+};
+/** The free hand while speaking: its rest, how far it moves (m) and how fast (rad/s) on each axis. */
+export const TALK_HAND = { rest: { at: [0.17, -0.01, -0.29], fingers: [-0.3, 0.25, -1], palm: [-0.55, 0.8, 0.1], elbow: [0.7, -1, 0.35] } as HandRest, sway: [0.035, 0.05, 0.03] as V3, rate: [1.7, 2.6, 1.3] as V3 };

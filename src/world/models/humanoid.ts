@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { castLight } from '../sculpt/shadowMesh';
 import { active } from '../../core/quality';
-import { FIGURE } from '../../data/figures';
+import { FIGURE, type StanceId } from '../../data/figures';
 import { FigureBuilder } from '../sculpt/figure';
 import { Sculptor } from '../sculpt/sdf';
 import { dressUniform } from './uniform';
@@ -60,6 +60,8 @@ export interface HumanoidLook {
   cloth?: number;
   antenna?: boolean;
   roundVisor?: number;
+  /** How they stand when idle. */
+  stance?: StanceId;
 }
 
 export interface Humanoid {

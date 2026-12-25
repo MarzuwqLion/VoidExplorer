@@ -12,8 +12,8 @@ const qA = new THREE.Quaternion(), qB = new THREE.Quaternion(), qGun = new THREE
 const GRIP_R = new THREE.Quaternion().setFromAxisAngle(X, Math.PI / 2 + 0.25);
 const GRIP_L = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(-0.83, 0, 0.56).normalize(), new THREE.Vector3(0.56, 0, 0.83).normalize()));
 
-/** Bend one arm so the palm lands on a point. Everything is solved in chest space, whatever the chest is doing. */
-function reach(h: Humanoid, m: 1 | -1, at: THREE.Vector3, hand: THREE.Quaternion): void {
+/** Bend one arm so the palm lands on a point. Everything is solved in chest space, whatever the chest is doing. e: elbow direction. */
+export function reach(h: Humanoid, m: 1 | -1, at: THREE.Vector3, hand: THREE.Quaternion, e: readonly [number, number, number] = m > 0 ? HOLD.elbowR : HOLD.elbowL): void {
   const L = m > 0 ? 'R' : 'L';
   const sh = h.joints[`shoulder${L}`], ua = h.joints[`upperArm${L}`], la = h.joints[`lowerArm${L}`], hd = h.joints[`hand${L}`];
   palm.set(-m * HOLD.palm[0], -HOLD.palm[1], 0).applyQuaternion(hand);
@@ -24,7 +24,6 @@ function reach(h: Humanoid, m: 1 | -1, at: THREE.Vector3, hand: THREE.Quaternion
   const d = Math.min(Math.max(dir.length(), 0.12), (UP + FORE) * 0.995);
   dir.normalize();
   const bend = Math.PI - Math.acos(Math.max(-1, Math.min(1, (UP * UP + FORE * FORE - d * d) / (2 * UP * FORE))));
-  const e = m > 0 ? HOLD.elbowR : HOLD.elbowL;
   pole.set(e[0], e[1], e[2]).addScaledVector(dir, -(e[0] * dir.x + e[1] * dir.y + e[2] * dir.z)).normalize();
   // Rest frame of the bent arm: v runs shoulder to wrist, p points at the elbow. Rotate that frame onto dir and pole.
   const vy = -UP - FORE * Math.cos(bend), vz = -FORE * Math.sin(bend), l = Math.hypot(vy, vz);

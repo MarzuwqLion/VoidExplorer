@@ -67,7 +67,12 @@ const crate = (soft: boolean): Build => (k, { w, h, d, color }) => {
     for (const x of [-0.27, 0.27]) k.box({ ...body, color: shade(color, 0.86) }, x * w, h / 2, (z * (d - 0.07)) / 2, 0.09, h - 0.24, 0.05, 0.015);
     k.box(STEEL, 0, h * 0.74, (z * (d - 0.02)) / 2, 0.24, 0.12, 0.06, 0.02).box(AMBER, 0, h * 0.42, (z * (d - 0.075)) / 2, w * 0.36, 0.16, 0.03, 0.01);
   }
-  for (const x of [-1, 1]) k.pipe(RUBBER, [[(x * w) / 2, h * 0.55, -0.16], [(x * (w + 0.1)) / 2, h * 0.5, 0], [(x * w) / 2, h * 0.55, 0.16]], 0.02);
+  // A plate set into each end with a straight grip across it.
+  for (const x of [-1, 1]) {
+    const e = (x * (w - 0.08)) / 2;
+    k.box(guard, e, h * 0.6, 0, 0.03, 0.22, 0.46, 0.012).box(RUBBER, e + x * 0.05, h * 0.6, 0, 0.032, 0.04, 0.3, 0.014);
+    for (const z of [-0.14, 0.14]) k.box(STEEL, e + x * 0.025, h * 0.6, z, 0.06, 0.055, 0.035, 0.01);
+  }
   k.box(guard, 0, h - 0.01, 0, w * 0.62, 0.05, d * 0.62, 0.02).box(soft ? AMBER : CYAN, w * 0.2, h * 0.86, d / 2 - 0.02, 0.1, 0.05, 0.03, 0.008);
 };
 

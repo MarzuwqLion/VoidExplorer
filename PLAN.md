@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M51 Body language
+Next up: M52 Deadwood and drifts
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -266,8 +266,15 @@ Next up: M51 Body language
   - [x] cost: 48.6k triangles per figure on average (48.2k before), every figure within its limit; 13 looks build in 3.9 s against 3.3 s here
   - [x] scrap pipe on Korr no longer looks like a stray boot
   - [x] full suite green: 293 unit, 36 browser (1 skipped), preview; draw calls Amara 163, Korr 176; screenshots reviewed
-- [ ] M51 Body language
-  - [ ] each crew member and settler has a stance of their own, with hands resting where they belong
-  - [ ] a hand comes free to gesture while they speak, without passing through the other arm
-  - [ ] lantern plants and harvest plants have form: ribs, a lit heart, arching leaves
+- [x] M51 Body language
+  - [x] crew and settlers have stances of their own: reading a datapad, arms folded, hands on hips, holding a satchel strap (unit)
+  - [x] a hand comes free to gesture while they speak, clear of the other arm (unit)
+  - [x] lantern plants and harvest plants have form: ribbed pods with a lit heart on bent stems, a rosette of arching leaves
+  - [x] crates have straight grips instead of curved ones that looked like smiles
+  - [x] full suite green: 301 unit, 36 browser (1 skipped), preview; draw calls Amara 165, Korr 175; screenshots reviewed
+- [ ] M52 Deadwood and drifts
+  - [ ] fallen trunks look broken, not extruded: bark ridges, hollow root end, splintered top, moss, bracket fungi with form
+  - [ ] snow banks wrap round objects in one piece, deeper in the shelter of the wind, with no cut ends
+  - [ ] drifts melt into the ground stone by stone, like the rest of the snow
+  - [ ] phones draw far fewer drift triangles than before
   - [ ] full suite green; screenshots reviewed

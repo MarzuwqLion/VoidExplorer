@@ -129,3 +129,4 @@ Format: what — why — how to reverse.
 - M49 The sky is one screen-sized triangle at a fixed depth instead of a box round the camera, whose cut faces could land in front of the ground. — Reverse: cubeDome in src/world/sky.ts.
 - M50 Crease shade is measured from the sculpt while the mesh is made and multiplied into the vertex colours, so it costs nothing to draw and works on phones, which have no ambient occlusion pass. — Reverse: set the CREASE weights in src/data/figures.ts to 0.
 - M50 Park and Varga have slightly deeper skin colours than before, because the old ones lost all form in Amara's sun. — Reverse: skin in src/data/characters.ts.
+- M51 Stances place the hands with the same arm solver that holds weapons, from positions in src/data/figures.ts, so they fit every build and keep breathing with the chest. Seated people keep the old pose. — Reverse: remove `stance` from a look in src/data/characters.ts.

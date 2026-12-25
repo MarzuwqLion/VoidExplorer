@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { buildHumanoid, applyPose, type Humanoid, type HumanoidLook } from './models/humanoid';
 import { animateFace } from './models/figureMaterial';
+import { takeStance } from './models/stance';
+import { STANCES } from '../data/figures';
 import { idlePose } from '../player/anim';
 import { FACE } from '../data/tuning';
 import { Speech } from './speech';
@@ -63,6 +65,11 @@ export class Npc {
     this.talking += ((this.face ? 1 : 0) - this.talking) * Math.min(1, dt * 3);
     this.gesture += ((this.speech.speaking ? 1 : 0) - this.gesture) * Math.min(1, dt * 3);
     applyPose(this.rig, idlePose(this.t, this.seed, this.gesture, this.seated));
+    const stance = this.seated ? undefined : this.look.stance;
+    if (stance) {
+      takeStance(this.rig, stance, this.look.build, this.t + this.seed, this.gesture);
+      this.rig.head.rotation.x -= (STANCES[stance].look ?? 0) * (1 - this.talking);
+    }
     if (this.face && this.talking > 0.01) {
       // The head leads the body round and tilts toward the commander's eye line.
       const hd = this.head();

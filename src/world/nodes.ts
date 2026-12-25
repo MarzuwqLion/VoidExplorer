@@ -2,9 +2,11 @@ import * as THREE from 'three';
 import { active } from '../core/quality';
 import type { NodeDef } from '../data/layouts';
 import { NAMES } from '../data/names';
+import { BULB } from '../data/flora';
 import { HARVEST } from '../data/tuning';
 import { Rng } from '../core/rng';
 import { glow } from './materials';
+import { archLeaf, podGeometry } from './flora/plants';
 import { rockGeometry } from './flora/rocks';
 import type { Finish } from './meshBuilder';
 import { Kit } from './models/kit';
@@ -38,14 +40,20 @@ export function buildNodeView(n: NodeDef): THREE.Group {
       crystal({ color: 0xc4d4ea, surf: 'metal', rough: 0.18, metal: 0.95, glow: i % 3 === 0 ? 0.7 : 0.12 }, Math.cos(a) * d, Math.sin(a) * d, r.range(0.34, 0.75) * (1.2 - d), r.range(0.05, 0.1), d * 0.9);
     }
   } else if (n.type === 'biomass') {
-    for (let i = 0; i < 9; i++) {
-      const a = (i / 9) * Math.PI * 2, d = new THREE.Vector3(Math.cos(a), r.range(0.3, 0.8), Math.sin(a)).normalize(), L = r.range(0.6, 0.95);
-      k.leaf(new THREE.Vector3(0, 0.02, 0), d, new THREE.Vector3(-Math.sin(a), 0, Math.cos(a)), L, L * 0.4, new THREE.Vector3(d.x * 0.5, 0.85, d.z * 0.5).normalize(), new THREE.Color(0x24604a), new THREE.Color(0x8fce58), { color: 0xffffff, surf: 'leaf' }, 0, 0.3);
+    const low = active.q.id === 'low', base = new THREE.Color(0x24604a), tip = new THREE.Color(0x8fce58);
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 4 + r.range(-0.15, 0.15), inner = i > 7, L = inner ? r.range(0.4, 0.55) : r.range(0.65, 0.95);
+      archLeaf(k, new THREE.Vector3(Math.cos(a), 0, Math.sin(a)), L, L * 0.28, inner ? 1.5 : 0.7, base, tip, low ? 3 : 6, true);
     }
-    for (let i = 0; i < 5; i++) {
-      const a = i * 2.4, h = i ? r.range(0.45, 0.8) : 0.95, o = i ? 0.26 : 0.04, x = Math.cos(a) * o, z = Math.sin(a) * o;
-      k.pipe({ color: 0x3c7a4c, surf: 'leaf' }, [[0, 0, 0], [x * 0.5, h * 0.6, z * 0.5], [x, h, z]], 0.03, { sides: 6 }).ball(glowing(i ? c : 0xf4e070, 0.75), x, h + 0.09, z, 0.13, [1, 1.25, 1]);
-      for (let j = 0; j < 4; j++) k.at(new THREE.ConeGeometry(0.05, 0.2, 5), { color: 0x4f8a48, surf: 'leaf' }, x + Math.cos(j * 1.57) * 0.09, h + 0.02, z + Math.sin(j * 1.57) * 0.09, Math.sin(j * 1.57) * 0.6, 0, -Math.cos(j * 1.57) * 0.6);
+    // Ripe pods hang from bent stems, the ripest from the tallest.
+    for (let i = 0; i < 6; i++) {
+      const a = i * 2.4 + 0.4, h = i ? r.range(0.55, 0.95) : 1.15, o = i ? r.range(0.26, 0.4) : 0.16, x = Math.cos(a), z = Math.sin(a), s = i ? r.range(0.085, 0.115) : 0.13;
+      k.pipe({ color: 0x3c7a4c, surf: 'leaf' }, [[0, 0, 0], [x * o * 0.2, h * 0.6, z * o * 0.2], [x * o * 0.65, h * 1.03, z * o * 0.65], [x * o, h * 0.94, z * o]], 0.022, { sides: low ? 4 : 6 });
+      k.at(podGeometry(s, low ? 6 : 9), { color: i ? c : 0xf4e070, surf: 'leaf', rough: 0.45, glow: BULB.node }, x * o, h * 0.94 - s * 1.25, z * o);
+      for (let j = 0; j < 6; j++) {
+        const b = (j / 6) * Math.PI * 2, d = new THREE.Vector3(Math.cos(b) * 0.95, -0.55, Math.sin(b) * 0.95).normalize();
+        k.leaf(new THREE.Vector3(x * o, h * 0.95, z * o), d, new THREE.Vector3(-Math.sin(b), 0, Math.cos(b)), s * 1.5, s * 0.8, new THREE.Vector3(d.x, 0.5, d.z).normalize(), tip, base, { color: 0xffffff, surf: 'leaf' }, 0);
+      }
     }
   } else {
     stone(0x3e3a48, 4, 0.36);

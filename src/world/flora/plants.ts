@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { active } from '../../core/quality';
-import { BULB_GLOW, COVER, TREE, VINE } from '../../data/flora';
+import { BULB, COVER, TREE, VINE } from '../../data/flora';
 import { Rng } from '../../core/rng';
 import { MeshBuilder, type Finish } from '../meshBuilder';
 
@@ -162,13 +162,47 @@ export function vineGeometry(size: number, color: number, far: boolean): THREE.B
   return b.build();
 }
 
-/** Glowing lantern plant, one unit tall: broad basal leaves and bent stems, each holding a lit bulb. */
+/** A long folded leaf that rises from its base and arches over: rows of three points, the middle one sunk into the fold. both: for materials that
+ * only draw front faces. */
+export function archLeaf(b: MeshBuilder, dir: THREE.Vector3, len: number, wid: number, rise: number, c0: THREE.Color, c1: THREE.Color, rows: number, both = false): void {
+  const side = V(0, 0, 0).crossVectors(UP, dir).normalize(), n = V(dir.x * 0.4, 0.9, dir.z * 0.4).normalize(), c = new THREE.Color();
+  let last: number[] = [];
+  for (let i = 0; i <= rows; i++) {
+    const t = i / rows, w = wid * 0.5 * Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.88)) ** 0.7, p = dir.clone().multiplyScalar(len * t).setY(rise * len * (1.9 * t - 1.7 * t * t));
+    const row = [-1, 0, 1].map((e) => b.vertex(p.clone().addScaledVector(side, e * w).add(V(0, e ? w * 0.35 : 0, 0)), n, c.copy(c0).lerp(c1, Math.min(1, t * 0.8 + (e ? 0.2 : 0))), LEAF, 0.3 * t));
+    if (i)
+      for (const k of [0, 1]) {
+        b.tri(last[k], row[k], last[k + 1]);
+        b.tri(last[k + 1], row[k], row[k + 1]);
+        if (!both) continue;
+        b.tri(last[k], last[k + 1], row[k]);
+        b.tri(last[k + 1], row[k + 1], row[k]);
+      }
+    last = row;
+  }
+}
+
+/** A papery pod hanging from its top, `s` across: six ribs, pinched at the tip, brightest low down where its light sits. Vertex colours tint the finish. */
+export function podGeometry(s: number, rows: number): THREE.BufferGeometry {
+  const g = new THREE.SphereGeometry(1, 12, rows), p = g.attributes.position as THREE.BufferAttribute, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i), t = (y + 1) / 2, rib = i % 13 % 2 === 0, body = Math.exp(-(((t - 0.36) / 0.3) ** 2)), k = s * (1 + 0.16 * (t - 0.5)) * (rib ? 0.88 : 1);
+    p.setXYZ(i, p.getX(i) * k, (y - (t < 0.12 ? 0.18 : 0)) * s * 1.4, p.getZ(i) * k);
+    const lit = (rib ? BULB.rib : 1) * (BULB.edge + (1 - BULB.edge) * body);
+    // Hot at the heart, deeper in colour toward both ends.
+    col.set([lit, lit * (0.86 + 0.14 * body), lit * (0.62 + 0.38 * body)], i * 3);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+/** Glowing lantern plant, one unit tall: a rosette of arching leaves and bent stems, each hung with a lit pod. */
 export function lanternGeometry(seed: number, glow: number): THREE.BufferGeometry {
-  const r = new Rng(seed * 101 + 7), b = new MeshBuilder(), leaf = ramp(new THREE.Color(0x2b8f7e).lerp(new THREE.Color(glow), 0.12).getHex()), side = V(0, 0, 0);
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * TAU + r.range(-0.2, 0.2), dir = V(Math.cos(a), r.range(0.35, 0.9), Math.sin(a)).normalize(), L = r.range(0.4, 0.62);
-    side.crossVectors(dir, UP).normalize();
-    b.leaf(V(0, 0, 0), dir, side, L, L * 0.42, V(dir.x * 0.5, 0.85, dir.z * 0.5).normalize(), leaf.dark, leaf.light, LEAF, 0.35, 0.35);
+  const r = new Rng(seed * 101 + 7), b = new MeshBuilder(), leaf = ramp(new THREE.Color(0x2b8f7e).lerp(new THREE.Color(glow), 0.12).getHex()), side = V(0, 0, 0), low = active.q.id === 'low';
+  for (let i = 0; i < 11; i++) {
+    const a = (i / 11) * TAU * 2 + r.range(-0.2, 0.2), inner = i > 6, L = inner ? r.range(0.26, 0.36) : r.range(0.42, 0.62);
+    archLeaf(b, V(Math.cos(a), 0, Math.sin(a)), L, L * 0.3, inner ? 1.5 : 0.75, leaf.dark, leaf.light, low ? 3 : 5);
   }
   const stems = r.int(2, 4);
   for (let i = 0; i < stems; i++) {
@@ -176,12 +210,11 @@ export function lanternGeometry(seed: number, glow: number): THREE.BufferGeometr
     const pts = curve([V(0, 0, 0), V(Math.cos(a) * o * 0.25, h * 0.6, Math.sin(a) * o * 0.25), V(Math.cos(a) * o * 0.7, h * 1.04, Math.sin(a) * o * 0.7), end], 6);
     b.tube(pts, pts.map((_, k) => 0.02 - k * 0.0018), 5, { color: 0x2f6a5c, surf: 'leaf' }, { tip: glow, sway: [0, 0.8] });
     const s = r.range(0.07, 0.115);
-    const bulb = new THREE.SphereGeometry(s, 10, 8).scale(1, 1.35, 1);
-    b.add(bulb, { color: glow, surf: 'skin', rough: 0.35, glow: BULB_GLOW }, new THREE.Matrix4().makeTranslation(end.x, end.y - s * 1.2, end.z), 0.8);
+    b.add(podGeometry(s, low ? 6 : 9), { color: glow, surf: 'leaf', rough: 0.5, glow: BULB.glow }, new THREE.Matrix4().makeTranslation(end.x, end.y - s * 1.2, end.z), 0.8);
     // Sepals hugging the bulb.
-    for (let k = 0; k < 4; k++) {
-      const aa = (k / 4) * TAU, dir = V(Math.cos(aa) * 0.8, -0.75, Math.sin(aa) * 0.8).normalize();
-      b.leaf(V(end.x, end.y + s * 0.15, end.z), dir, side.crossVectors(dir, UP).normalize(), s * 2, s * 1.1, V(Math.cos(aa), 0.4, Math.sin(aa)).normalize(), leaf.mid, leaf.dark, LEAF, 0.8);
+    for (let k = 0; k < 6; k++) {
+      const aa = ((k + 0.5) / 6) * TAU, dir = V(Math.cos(aa) * 0.95, -0.55, Math.sin(aa) * 0.95).normalize();
+      b.leaf(V(end.x, end.y + s * 0.15, end.z), dir, side.crossVectors(dir, UP).normalize(), s * 1.5, s * 0.8, V(Math.cos(aa), 0.4, Math.sin(aa)).normalize(), leaf.mid, leaf.dark, LEAF, 0.8);
     }
   }
   return b.build();

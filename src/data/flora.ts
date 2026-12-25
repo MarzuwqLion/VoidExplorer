@@ -78,8 +78,8 @@ export const VINE = {
 export const LEAF_LIGHT = { through: 0.55, toward: 1.1, power: 4 };
 /** Wind: metres of travel at the tips, gust size (per m), speed. */
 export const WIND = { lean: 0.35, gust: 0.045, speed: 1.15, flutter: 0.35 };
-/** Brightness of glowing bulbs and pods. */
-export const BULB_GLOW = 3.4;
+/** Glowing pods: brightness on wild plants and on plants to harvest, how much of it is left at the ends of a pod, and along its ribs. */
+export const BULB = { glow: 2.1, node: 1.3, edge: 0.3, rib: 0.42 };
 
 /** River: colours, ripple sizes (m), ripple height and how fast it calms with distance, flow speed (m/s), and the depth at which the bed disappears (m). */
 export const WATER = { deep: 0x0d4a58, shallow: 0x4f9c92, foam: 0xe8f2ea, rough: 0.07, ripple: [5.5, 3.1], height: 0.11, calm: 0.0012, flow: 0.55, clear: 1.7 };
