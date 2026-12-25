@@ -18,6 +18,7 @@ import type { TouchMode } from '../data/touch';
 import type { Scene } from '../scenes/scene';
 import { initPhysics } from '../world/physics';
 import { installShaderFixes } from '../world/shaderFixes';
+import { setFigureLight } from '../world/figureLight';
 import { installHaze, setHaze } from '../world/haze';
 import { initSurfaces } from '../world/surfaces';
 
@@ -284,6 +285,7 @@ export class Game {
       this.scene = null;
       this.ui.popAll();
       setHaze(null);
+      setFigureLight(null);
       this.scaler.rest();
       const s = f(this);
       this.scene = s;

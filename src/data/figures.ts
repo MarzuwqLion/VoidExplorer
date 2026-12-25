@@ -51,5 +51,5 @@ export const STOW: Record<'pistol' | 'smg' | 'rifle', { at: V3; rot: V3 }> = {
 };
 
 /** Creature and machine rigs: far-mesh cell multiplier, the glow level that marks weak spots, leg folding per unit of lift
- * (rad), and the Alpha's size relative to a stalker. */
-export const BEAST = { farCell: 2.4, weakGlow: 10, liftSplay: 0.45, liftKnee: 0.35, alphaScale: 2.85 } as const;
+ * (rad), and the Alpha's size and the size of her scales relative to a stalker. */
+export const BEAST = { farCell: 2.4, weakGlow: 10, liftSplay: 0.45, liftKnee: 0.35, alphaScale: 2.85, alphaHide: 2.2 } as const;

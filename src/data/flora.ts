@@ -22,7 +22,13 @@ export const TREE = {
 };
 
 /** Boulders: cutting planes, how sharp their edges are, surface noise, layers and their depth, share hidden below ground (boulders, pillars), how far (m) one may stretch down a slope, subdivision per mesh, moss colour, and how level a face must be to hold moss or snow. */
-export const ROCK = { variants: 6, planes: 15, blend: 0.014, noise: 0.045, beds: 5.5, bedDepth: 0.028, buried: 0.34, pillarBuried: 0.52, reach: 1.4, detail: [13, 6, 2], lowDetail: [7, 3, 2], moss: 0x5d8f52, mossFrom: 0.62, snowFrom: 0.42 };
+export const ROCK = { variants: 6, planes: 15, blend: 0.014, noise: 0.045, beds: 5.5, bedDepth: 0.028, buried: 0.34, pillarBuried: 0.52, reach: 1.4, detail: [13, 6, 2], lowDetail: [7, 3, 2], moss: 0x4c6b34 };
+/** Moss and snow on rocks: how level a face must be, how much the stone's grain, the cover's own texture and large patches
+ * break its edge, its tone contrast, and how fully it hides the rock. */
+export const ROCK_TOP = {
+  moss: { from: 0.7, to: 1.0, grain: 0.7, fray: 0.7, patch: 0.9, tone: 1.4, hides: 0.75 },
+  snow: { from: 0.5, to: 0.62, grain: 0.35, fray: 0.45, patch: 0.5, tone: 0.32, hides: 1 },
+};
 
 /** Grass and flowers that follow the camera. Share of the quality level's grass count, size range (m), and how the wind bends it. */
 export const COVER = {

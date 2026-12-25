@@ -38,6 +38,8 @@ export interface LightLook {
   ground: number;
   fog: { color: number; near: number; far: number };
   haze: { glow: number; density: number; falloff: number; base: number };
+  /** Light on people and creatures: colour, strength at their edges and in their shade. */
+  figure: { color: number; rim: number; fill: number };
   shafts: number;
   ao: number;
   exposure: number;
@@ -79,13 +81,16 @@ export const SKIES: Record<'amara' | 'korr', SkyLook> = {
 export const LIGHTS: Record<'amara' | 'korr', LightLook> = {
   amara: {
     sun: 4.6, sunColor: 0xffc68a, env: 0.85, hemi: 0.28, hemiSky: 0xbfe2dc, ground: 0x6a6a48,
-    fog: { color: 0xd9bb90, near: 30, far: 360 }, haze: { glow: 0.55, density: 0.0035, falloff: 0.09, base: 0 }, shafts: 0.55, ao: 0.9, exposure: 1.0,
+    fog: { color: 0xd9bb90, near: 30, far: 360 }, haze: { glow: 0.55, density: 0.0035, falloff: 0.09, base: 0 }, figure: { color: 0xcfe6ee, rim: 1.2, fill: 0.34 }, shafts: 0.55, ao: 0.9, exposure: 1.0,
   },
   korr: {
     sun: 3.4, sunColor: 0xffb48e, env: 1.15, hemi: 0.5, hemiSky: 0xb4cdf0, ground: 0x8294ae,
-    fog: { color: 0x60738f, near: 20, far: 270 }, haze: { glow: 0.5, density: 0.006, falloff: 0.08, base: 0 }, shafts: 0.45, ao: 0.95, exposure: 1.05,
+    fog: { color: 0x60738f, near: 20, far: 270 }, haze: { glow: 0.5, density: 0.006, falloff: 0.08, base: 0 }, figure: { color: 0xbcd4ff, rim: 1.15, fill: 0.38 }, shafts: 0.45, ao: 0.95, exposure: 1.05,
   },
 };
+
+/** Edge light on figures: how tightly it hugs the outline, its share on edges facing down, and its sheen on dark parts. */
+export const FIGURE_LIGHT = { power: 2.6, below: 0.3, gloss: 0.12 };
 
 /** Deep space: base colour, three gas colours, the axis the star band wraps around, key light colour. */
 export interface SpaceLook {

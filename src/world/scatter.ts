@@ -72,7 +72,7 @@ export function buildScatter(planet: 'amara' | 'korr', terrain: TerrainDef, phys
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3(), col = new THREE.Color();
 
   if (S.pebbles) {
-    const mesh = new THREE.InstancedMesh(rockGeometry(3, PEBBLE.detail, null).scale(1.9, 1.1, 1.9), surface('rock', { space: 'world', vertexColors: true }), S.pebbles);
+    const mesh = new THREE.InstancedMesh(rockGeometry(3, PEBBLE.detail).scale(1.9, 1.1, 1.9), surface('rock', { space: 'world', vertexColors: true }), S.pebbles);
     let n = 0;
     for (let tries = 0; tries < S.pebbles * 6 && n < S.pebbles; tries++) {
       const x = (rng.next() * 2 - 1) * E, z = (rng.next() * 2 - 1) * E;

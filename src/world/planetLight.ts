@@ -3,6 +3,7 @@ import { LIGHTS, SKIES } from '../data/skies';
 import type { MissionPlanet } from '../data/names';
 import { active } from '../core/quality';
 import type { PostState } from '../core/pipeline';
+import { setFigureLight } from './figureLight';
 import { setHaze } from './haze';
 import { buildSkyRig, type SkyRig } from './sky';
 
@@ -24,6 +25,7 @@ export class PlanetLight {
     scene.environmentIntensity = L.env;
     scene.fog = new THREE.Fog(L.fog.color, L.fog.near, L.fog.far);
     setHaze({ sun: this.sunDir, color: L.sunColor, ...L.haze });
+    setFigureLight(L.figure);
     Object.assign(post, { ao: L.ao, sun: this.sunDir, shafts: L.shafts });
     this.sun = new THREE.DirectionalLight(L.sunColor, L.sun);
     this.sun.castShadow = true;

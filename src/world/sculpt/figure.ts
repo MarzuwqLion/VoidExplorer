@@ -75,14 +75,14 @@ export class FigureBuilder {
    * Fit a plate or strap to a field. map returns a ray in the bone's frame. soft spreads the weights over nearby bones
    * so straps and belts bend with the body; without it the piece is rigid.
    */
-  fit(field: Field, bone: string, map: (u: number, v: number) => { o: Vec3; d: Vec3 }, shape: PatchShape, fin: Finish, o: { soft?: number; reach?: number; face?: FaceWeights } = {}): this {
+  fit(field: Field, bone: string, map: (u: number, v: number) => { o: Vec3; d: Vec3 }, shape: PatchShape, fin: Finish, o: { soft?: number; reach?: number; max?: number; face?: FaceWeights } = {}): this {
     const m = this.bones[this.names.get(bone)!], rot = new THREE.Matrix3().setFromMatrix4(m);
     const mid = map(0, 0), c = new THREE.Vector3(...mid.o).applyMatrix4(m);
     const near = nearby(field, c.x, c.y, c.z, o.reach ?? 0.32);
     const p = patch(near, (u, v) => {
       const r = map(u, v);
       return { o: new THREE.Vector3(...r.o).applyMatrix4(m), d: new THREE.Vector3(...r.d).applyMatrix3(rot) };
-    }, shape);
+    }, shape, o.max);
     return this.piece(p, fin, o.soft ? (v) => boneWeights(near, v.x, v.y, v.z, o.soft!) : this.pinned(bone), o.face);
   }
 

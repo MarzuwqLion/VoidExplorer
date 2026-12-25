@@ -81,9 +81,18 @@ vec3 surf(vec2 uv) {
     return vec3(a * 0.6 + b * 0.18 + pebble * 0.22 + straw * 0.08, 0.2 + a * 0.55 + pebble * 0.16 + straw * 0.12, 0.6 - pebble * 0.25);
   }
   if (uLayer == 2) {
-    vec3 c = cells(uv, 13.0), d = cells(uv + 0.4, 34.0); float f = fbm(uv, vec2(6.0), 6);
-    float s1 = smoothstep(0.02, 0.24, c.y) * step(0.45, c.z), s2 = smoothstep(0.0, 0.25, d.y);
-    return vec3(max(s1 * (0.55 + 0.4 * c.z), s2 * 0.34 * (0.5 + d.z)) + f * 0.16, 0.2 + mix(s2 * 0.24 * (0.5 + d.z), 0.2 + 0.4 * c.z, s1) + f * 0.22, 0.62 - s1 * 0.22);
+    // Trodden dirt with stones of three sizes sunk into it, thick in places and bare in others.
+    vec2 w = uv + (vec2(fbm(uv, vec2(9.0), 4), fbm(uv + 0.4, vec2(9.0), 4)) - 0.5) * 0.06;
+    float f = fbm(uv, vec2(5.0), 8), much = fbm(uv + 0.23, vec2(3.0), 3) - 0.5, h = 0.16 + f * 0.26, t = 0.16 + f * 0.34, g = 0.72;
+    for (int i = 0; i < 3; i++) {
+      float per = i == 0 ? 46.0 : i == 1 ? 21.0 : 9.0, keep = i == 0 ? 0.42 : i == 1 ? 0.56 : 0.74, tall = i == 0 ? 0.16 : i == 1 ? 0.3 : 0.44;
+      vec3 c = cells(w + float(i) * 0.31, per);
+      float r = 0.24 + 0.24 * fract(c.z * 7.3), d = min(c.y * 1.5, r - c.x), s = smoothstep(0.0, 0.06, d) * step(keep - much * 0.9, c.z);
+      h = mix(h, 0.2 + f * 0.12 + tall * sqrt(clamp(d / r, 0.0, 1.0)), s);
+      t = mix(t * (1.0 - 0.35 * smoothstep(-0.12, 0.0, d) * step(keep - much * 0.9, c.z)), 0.3 + 0.3 * fract(c.z * 13.7) + f * 0.14, s);
+      g = mix(g, 0.5, s);
+    }
+    return vec3(h, t, g);
   }
   if (uLayer == 3) {
     float dune = ridged(uv + fbm(uv, vec2(2.0), 3) * 0.2, vec2(3.0, 5.0), 3), f = fbm(uv, vec2(24.0), 5), g = n2(uv * 160.0, vec2(160.0));

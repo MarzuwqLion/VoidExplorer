@@ -194,7 +194,7 @@ export function surface(id: SurfId, o: SurfOpts = {}): THREE.MeshStandardMateria
   const defs = '#define SURF_' + space.toUpperCase() + '\n' + (o.perVertex ? '#define SURF_ATTR\n' : '');
   const uSurf = { value: new THREE.Vector4(s.size * (o.scale ?? 1), s.bump * (o.bump ?? 1), s.tone * (o.tone ?? 1), s.gloss) };
   return extendMaterial(m, 'surf:' + space + (o.perVertex ? ':v' : ''), (sh) => {
-    Object.assign(sh.uniforms, { uSurfTex: surfaceTexture, uSurf, uSurfLayer: { value: SURF[id] }, uSurfTable: { value: table }, uWear: wear });
+    Object.assign(sh.uniforms, { uSurfTex: surfaceTexture, uSurf, uSurfLayer: { value: SURF[id] }, uSurfTable: { value: o.scale ? table.map((t) => new THREE.Vector4(t.x * o.scale!, t.y * o.scale!, t.z, t.w)) : table }, uWear: wear });
     sh.vertexShader = defs + sh.vertexShader.replace('#include <common>', '#include <common>\n' + PARS_VERT).replace('#include <project_vertex>', MAIN_VERT);
     sh.fragmentShader =
       defs +

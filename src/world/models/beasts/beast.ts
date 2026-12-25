@@ -3,6 +3,7 @@ import { active } from '../../../core/quality';
 import { BEAST } from '../../../data/figures';
 import { FigureBuilder } from '../../sculpt/figure';
 import { Sculptor } from '../../sculpt/sdf';
+import { figureShade } from '../../figureLight';
 import { extendMaterial, surface } from '../../surfaces';
 
 /** name, parent (null hangs from the root), and offset from the parent in the rest pose. */
@@ -27,8 +28,8 @@ export interface Beast {
 const cache = new Map<string, THREE.BufferGeometry>();
 
 /** One material per beast, so fades, hit flashes and glows stay its own. */
-function beastMaterial(pulse: THREE.Vector2): THREE.MeshStandardMaterial {
-  const m = surface('hide', { space: 'local', perVertex: true, vertexColors: true }), w = BEAST.weakGlow.toFixed(1);
+function beastMaterial(pulse: THREE.Vector2, scale = 1): THREE.MeshStandardMaterial {
+  const m = figureShade(surface('hide', { space: 'local', perVertex: true, vertexColors: true, scale })), w = BEAST.weakGlow.toFixed(1);
   return extendMaterial(m, 'beast', (s) => {
     s.uniforms.uPulse = { value: pulse };
     s.fragmentShader = s.fragmentShader
@@ -41,7 +42,7 @@ function beastMaterial(pulse: THREE.Vector2): THREE.MeshStandardMaterial {
  * A sculpted skin over a skeleton that is not human. rest poses the bones before sculpting (legs apart, jaw shut); the
  * same pose is the bind pose. Geometry is made once per key, detail level and quality.
  */
-export function buildBeast(key: string, defs: readonly BoneDef[], rest: (b: Record<string, THREE.Bone>) => void, sculpt: (j: SculptJob) => void, bounds: { y: number; r: number }): Beast {
+export function buildBeast(key: string, defs: readonly BoneDef[], rest: (b: Record<string, THREE.Bone>) => void, sculpt: (j: SculptJob) => void, bounds: { y: number; r: number; scale?: number }): Beast {
   const root = new THREE.Group(), bones: Record<string, THREE.Bone> = {}, names = new Map<string, number>(), list: THREE.Bone[] = [];
   for (const [name, parent, x, y, z] of defs) {
     const b = new THREE.Bone();
@@ -68,7 +69,7 @@ export function buildBeast(key: string, defs: readonly BoneDef[], rest: (b: Reco
     return g;
   };
   const near = geometry(false), pulse = new THREE.Vector2(1, 0);
-  const mesh = new THREE.SkinnedMesh(near, beastMaterial(pulse));
+  const mesh = new THREE.SkinnedMesh(near, beastMaterial(pulse, bounds.scale));
   mesh.name = 'beast';
   mesh.castShadow = mesh.receiveShadow = true;
   root.add(mesh);

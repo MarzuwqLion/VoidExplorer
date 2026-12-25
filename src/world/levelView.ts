@@ -10,7 +10,7 @@ import { surface, type SurfSpace } from './surfaces';
 import { LodField, type LodItem } from './flora/lodField';
 import { floraMaterial } from './flora/leafMaterial';
 import { lanternGeometry, treeGeometry } from './flora/plants';
-import { rockGeometry, type RockTop } from './flora/rocks';
+import { rockGeometry, rockMaterial, type RockTop } from './flora/rocks';
 import { buildModel, buildStairs, kitMaterial } from './models/registry';
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -140,7 +140,7 @@ export function buildLevelView(prims: Prim[], top: RockTop | null = null, ground
 /** Rock pillars are cut like boulders; everything else is a plain drum. */
 function cylinder(p: CylPrim, top: RockTop | null): THREE.Mesh {
   if (p.mat === 'rock') {
-    const g = rockGeometry(Math.round(hash2(Math.round(p.x), Math.round(p.z), 5) * 90) + 7, ROCK.detail[0], top, ROCK.pillarBuried, p.color), m = new THREE.Mesh(g, surface('rock', { color: p.color, space: 'world', vertexColors: true }));
+    const g = rockGeometry(Math.round(hash2(Math.round(p.x), Math.round(p.z), 5) * 90) + 7, ROCK.detail[0], ROCK.pillarBuried), m = new THREE.Mesh(g, rockMaterial(p.color, top));
     m.scale.set(p.r * 2.3, p.h * 1.08, p.r * 2.3);
     m.position.set(p.x, p.y ?? 0, p.z);
     m.castShadow = m.receiveShadow = true;
@@ -165,7 +165,7 @@ function rocks(list: RockPrim[], top: RockTop | null, ground: ((x: number, z: nu
   return group(list, (p) => p.color + ':' + (p.seed % (ROCK.variants / 2))).map((l) => {
     const p0 = l[0], seed = (p0.seed % (ROCK.variants / 2)) + (p0.color % 7) * 10 + 1;
     const items = l.map((p): LodItem => ({ m: place(p.x, (p.y ?? 0) - 0.05 - drop(p), p.z, p.rotY ?? 0, p.w * 1.04, p.h * 1.1 + drop(p), p.d * 1.04), r: Math.hypot(p.w, p.h, p.d) / 2, y: p.h / 2, tint: new THREE.Color().setScalar(0.88 + 0.26 * hash2(Math.round(p.x * 7), Math.round(p.z * 7), 3)) }));
-    return new LodField(detail.map((d) => rockGeometry(seed, d, top, ROCK.buried, p0.color)), surface('rock', { color: p0.color, space: 'world', vertexColors: true }), items, level().rock, level().view);
+    return new LodField(detail.map((d) => rockGeometry(seed, d)), rockMaterial(p0.color, top), items, level().rock, level().view);
   });
 }
 

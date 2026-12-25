@@ -19,7 +19,7 @@ export function buildNodeView(n: NodeDef): THREE.Group {
   const stone = (color: number, count: number, size: number): void => {
     for (let i = 0; i < count; i++) {
       const a = (i / count) * Math.PI * 2 + r.range(-0.3, 0.3), d = i ? size * 0.75 : 0, s = size * (i ? r.range(0.55, 0.85) : 1.15);
-      k.at(rockGeometry(r.int(1, 40), 4, null).scale(s * 1.2, s, s * 1.2), { color, surf: 'rock' }, Math.cos(a) * d, -0.04, Math.sin(a) * d, 0, r.range(0, 6), 0);
+      k.at(rockGeometry(r.int(1, 40), 4).scale(s * 1.2, s, s * 1.2), { color, surf: 'rock' }, Math.cos(a) * d, -0.04, Math.sin(a) * d, 0, r.range(0, 6), 0);
     }
   };
   /** Six-sided prism with a pointed tip, leaning outward. */

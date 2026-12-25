@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { hash2, valueNoise } from '../../../core/rng';
 import type { Finish } from '../../sculpt/figure';
-import { evaluate, gradient, type Vec3 } from '../../sculpt/sdf';
 import { horn, legBones, legReach, type BoneDef, type SculptJob } from './beast';
 
 const LEN: [number, number] = [0.36, 0.4];
@@ -16,7 +15,7 @@ export function spitterBones(): BoneDef[] {
 }
 
 const HIDE = new THREE.Color(0x6e6044), DARK = new THREE.Color(0x2c2619), BELLY = new THREE.Color(0xb09a6c), MOSS = new THREE.Color(0x66703a), GLOW = new THREE.Color(0xffa028);
-const PLATE: Finish = { color: 0xd8ccac, surf: 'hide', rough: 0.55 }, CLAW: Finish = { color: 0x201c17, surf: 'leather', rough: 0.35 }, GUM: Finish = { color: 0x6e2c22, surf: 'skin', rough: 0.25 };
+const PLATE: Finish = { color: 0xc2b391, surf: 'hide', rough: 0.5 }, OLD: Finish = { color: 0x9c8d6c, surf: 'hide', rough: 0.6 }, CLAW: Finish = { color: 0x201c17, surf: 'leather', rough: 0.35 }, GUM: Finish = { color: 0x6e2c22, surf: 'skin', rough: 0.25 };
 
 /** Squat artillery beast: barrel body on pillar legs, overlapping back plates, a wide mouth over a throat sac. */
 export function sculptSpitter(j: SculptJob): void {
@@ -46,34 +45,19 @@ export function sculptSpitter(j: SculptJob): void {
       return spot * 0.7;
     },
   });
-  const body = { solids: m.solids.filter((s) => s.bone === 0) }, at = (x: number, y: number, z: number): [number, number, number] => [x, y + SPITTER_RIG.h, z], neck = { solids: m.solids.filter((s) => s.bone === 1) };
-  // Back plates: bone scutes in staggered rows, each tucked under the one in front and lifted at its trailing edge.
-  const plates = j.make(0), ridge = j.make(0), eu = new THREE.Euler(), up = new THREE.Vector3(0, 1, 0), qa = new THREE.Quaternion(), out = new Float64Array(3);
-  for (let i = 0; i < 7; i++) {
-    const z = 0.56 - i * 0.155, n = i % 2 ? 4 : 5, size = 1 - Math.abs(i - 3) * 0.05;
+  const body = { solids: m.solids.filter((s) => s.bone === 0) }, neck = { solids: m.solids.filter((s) => s.bone === 1) };
+  // Back plates: shingles in staggered rows from the shoulders to the rump, each lifting its rear edge over the next.
+  for (let i = 0; i < 8; i++) {
+    const n = i % 2 ? 4 : 3, z = -0.44 + i * 0.128, wide = 0.3 - Math.abs(i - 3) * 0.012;
     for (let k = 0; k < n; k++) {
-      const a = (k - (n - 1) / 2) * 0.46, edge = Math.abs(a) / 0.92, dir = [Math.sin(a), Math.cos(a)];
-      // March in from outside to the hide.
-      let r = 1;
-      for (let s = 0; s < 40; s++) r -= evaluate(body, ...at(dir[0] * r, dir[1] * r, z)) * 0.8;
-      const p = at(dir[0] * (r + 0.004), dir[1] * (r + 0.004), z);
-      gradient(body, ...p, 0.01, out);
-      qa.setFromUnitVectors(up, new THREE.Vector3(out[0], out[1], out[2])).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.3, 0, 0)));
-      eu.setFromQuaternion(qa);
-      const rot: Vec3 = [eu.x, eu.y, eu.z], w = 0.118 * size * (1 - edge * 0.22), c: Vec3 = [p[0], p[1] - SPITTER_RIG.h, p[2]];
-      plates.ell('body', c, [w, 0.034, 0.125 * size], { k: 0, rot });
-      const l = new THREE.Vector3(0, 0.022, 0.02).applyQuaternion(qa);
-      ridge.ell('body', [c[0] + l.x, c[1] + l.y, c[2] + l.z], [0.016, 0.022, 0.095 * size], { k: 0, rot });
+      const a = (k - (n - 1) / 2) * 0.56, edge = Math.abs(a) / 0.84, long = 0.2 - 0.045 * edge, wild = hash2(i, k, 21);
+      j.b.fit(body, 'body', (u, t) => {
+        // The rear edge comes to a blunt point.
+        const b = a + u * wide * (1 - 0.25 * Math.max(0, t) ** 2), s = (t * 0.5 + 0.5) * (1 - 0.28 * u * u);
+        return { o: [Math.sin(b) * 0.72, 0.02 + Math.cos(b) * 0.72, z + s * long], d: [-Math.sin(b), -Math.cos(b), 0] };
+      }, { nu: j.far ? 4 : 10, nv: j.far ? 2 : 7, height: 0.016, round: 0.22, bevel: 0.012, relief: (u, t) => (0.034 + 0.02 * wild) * (t * 0.5 + 0.5) ** 1.4 * (1 - 0.35 * edge) + 0.02 * Math.max(0, 1 - Math.abs(u) * 2.6) * (0.4 + 0.6 * (t * 0.5 + 0.5)) }, wild > 0.62 ? OLD : PLATE, { reach: 0.8 });
     }
   }
-  j.b.sculpt({ solids: [...plates.solids, ...ridge.solids.map((s) => ({ ...s, k: 0.03 }))] }, 0.0235 * j.cell, PLATE, {
-    rigid: 'body',
-    frame: 'body',
-    paint: (q, n, c) => {
-      const g = valueNoise(q.x * 14, q.z * 14 + q.y * 9, 31);
-      c.multiplyScalar(0.62 + 0.4 * THREE.MathUtils.clamp(n.y + 0.35, 0, 1) + (g - 0.5) * 0.3);
-    },
-  });
   // Brow shield.
   j.b.fit(neck, 'neck', (u, t) => ({ o: [u * 0.19, 0.6, -0.17 + t * 0.15], d: [0, -1, 0] }), { nu: j.far ? 5 : 12, nv: j.far ? 3 : 8, height: 0.02, round: 0.6, bevel: 0.012, relief: (u, t) => 0.03 * (t * 0.5 + 0.5) + 0.02 * Math.exp(-u * u * 20) }, PLATE, { reach: 0.7 });
   // Lower jaw, mouth lining, tusks and four small eyes.

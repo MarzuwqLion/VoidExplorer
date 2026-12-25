@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { WeaponId } from '../../data/names';
 import { FigureBuilder, type Finish } from '../sculpt/figure';
+import { figureShade } from '../figureLight';
 import { surface } from '../surfaces';
 import { rbox, shade, tube } from './shapes';
 
@@ -33,7 +34,7 @@ class GunKit {
   build(name: string, marks: { muzzle: Pt; grip: Pt; fore: Pt }): THREE.Group {
     const g = new THREE.Group();
     g.name = name;
-    const mesh = new THREE.Mesh(this.b.build(false), surface('paint', { space: 'local', perVertex: true, vertexColors: true }));
+    const mesh = new THREE.Mesh(this.b.build(false), figureShade(surface('paint', { space: 'local', perVertex: true, vertexColors: true })));
     mesh.name = 'gun';
     mesh.castShadow = mesh.receiveShadow = true;
     g.add(mesh);

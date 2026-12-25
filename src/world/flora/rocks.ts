@@ -1,22 +1,42 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { ROCK } from '../../data/flora';
+import { ROCK, ROCK_TOP } from '../../data/flora';
+import { SURF, SURFACES } from '../../data/surfaces';
 import { Rng, hash2, valueNoise } from '../../core/rng';
+import { extendMaterial, surface } from '../surfaces';
 
 /** Smooth 3D-ish noise from three slices. */
 const noise3 = (x: number, y: number, z: number, s: number): number => (valueNoise(x, y, s) + valueNoise(y + 7.3, z, s + 1) + valueNoise(z + 3.1, x, s + 2)) / 3 - 0.5;
 
-/** What settles on rocks. A stain tints the rock (moss); a cover hides it (snow). */
+/** What settles on rocks: moss, or a cover of snow. */
 export interface RockTop {
   color: number;
   cover?: boolean;
 }
 
+/** Rock with moss or snow lying wherever a face looks up, broken up by the grain of the stone. */
+export function rockMaterial(color: number, top: RockTop | null): THREE.MeshStandardMaterial {
+  const m = surface('rock', { color, space: 'world', vertexColors: true });
+  if (!top) return m;
+  const S = SURFACES[top.cover ? 'snow' : 'soil'], T = top.cover ? ROCK_TOP.snow : ROCK_TOP.moss, lay = { value: new THREE.Color(top.color) };
+  return extendMaterial(m, top.cover ? 'snowed' : 'mossed', (s) => {
+    s.uniforms.uTop = lay;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', 'uniform vec3 uTop;\n#include <common>').replace(
+      'float roughnessFactor = clamp(roughness + surfT.y,',
+      `vec4 topT = surfRead(vSurfP.zx / ${S.size.toFixed(2)}, ${SURF[top.cover ? 'snow' : 'soil'].toFixed(1)});
+float topK = smoothstep(${T.from.toFixed(2)}, ${T.to.toFixed(2)}, normalize(vSurfN).y + surfT.x * ${T.grain.toFixed(2)} + topT.z * ${T.fray.toFixed(2)} + surfMacro * ${T.patch.toFixed(2)});
+diffuseColor.rgb = mix(diffuseColor.rgb, uTop * (1.0 + topT.z * ${T.tone.toFixed(2)}), topK * ${T.hides.toFixed(2)});
+surfGrad = mix(surfGrad, vec3(topT.y, 0.0, topT.x) * ${(S.bump / S.size).toFixed(5)}, topK * ${T.hides.toFixed(2)});
+float roughnessFactor = clamp(mix(roughness, ${S.rough.toFixed(2)}, topK) + surfT.y,`,
+    );
+  });
+}
+
 /**
  * A boulder about one unit across, sunk into the ground at y = 0 so its widest part meets the soil: a ball cut by random
- * planes, so it has broad broken faces, with worn rock layers and noise. Vertex colour carries moss or snow on top and shade underneath, relative to the rock.
+ * planes, so it has broad broken faces, with worn rock layers and noise. Vertex colour carries the shade underneath; rockMaterial lays moss or snow on top.
  */
-export function rockGeometry(seed: number, detail: number, top: RockTop | null, buried = ROCK.buried, base = 0xffffff): THREE.BufferGeometry {
+export function rockGeometry(seed: number, detail: number, buried = ROCK.buried): THREE.BufferGeometry {
   const r = new Rng(seed * 977 + 13);
   const planes: { n: THREE.Vector3; h: number }[] = [];
   for (let i = 0; i < ROCK.planes; i++) {
@@ -50,20 +70,11 @@ export function rockGeometry(seed: number, detail: number, top: RockTop | null, 
   const b = g.boundingBox!, size = b.getSize(new THREE.Vector3()), mid = b.getCenter(new THREE.Vector3());
   for (let i = 0; i < pos.count; i++) pos.setXYZ(i, (pos.getX(i) - mid.x) / size.x, ((pos.getY(i) - b.min.y) / size.y - buried) / (1 - buried), (pos.getZ(i) - mid.z) / size.z);
   g.computeVertexNormals();
-  const nor = g.attributes.normal as THREE.BufferAttribute, col = new Float32Array(pos.count * 3);
-  const lay = top && new THREE.Color(top.color), under = new THREE.Color(base);
-  // Vertex colour multiplies the rock's own, so a cover has to cancel it.
-  if (lay && top.cover) lay.setRGB(lay.r / under.r, lay.g / under.g, lay.b / under.b);
-  const from = top?.cover ? ROCK.snowFrom : ROCK.mossFrom;
+  const col = new Float32Array(pos.count * 3);
   for (let i = 0; i < pos.count; i++) {
     const y = pos.getY(i), n = noise3(pos.getX(i) * 3.1, y * 3.1, pos.getZ(i) * 3.1, seed + 31);
     const k = (0.5 + 0.5 * Math.min(1, Math.max(0, y / 0.45))) * (0.95 + n * 0.5);
-    const c = new THREE.Color(k, k, k);
-    if (lay) {
-      const m = Math.min(1, Math.max(0, (nor.getY(i) + n * 1.1 - from) / 0.2)), shade = top!.cover ? 0.85 + 0.15 * k : k;
-      c.lerp(new THREE.Color(lay.r * shade, lay.g * shade, lay.b * shade), m);
-    }
-    col.set([c.r, c.g, c.b], i * 3);
+    col.set([k, k, k], i * 3);
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.computeBoundingSphere();
@@ -72,7 +83,7 @@ export function rockGeometry(seed: number, detail: number, top: RockTop | null, 
 
 /** The same boulder floating free, centred on the origin. */
 export function asteroid(seed: number, detail: number): THREE.BufferGeometry {
-  const g = rockGeometry(seed, detail, null, 0).translate(0, -0.5, 0);
+  const g = rockGeometry(seed, detail, 0).translate(0, -0.5, 0);
   g.deleteAttribute('color');
   return g;
 }

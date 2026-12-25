@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { extendMaterial } from '../surfaces';
+import { BEAST } from '../../data/figures';
+import { sculptAlpha } from './beasts/alphaShape';
 import { buildBeast, makeLeg, poseLeg } from './beasts/beast';
 import { SPITTER_LEGS, SPITTER_RIG, sacGeometry, sculptSpitter, spitterBones } from './beasts/spitterShape';
 import { LEG_IDS, sculptStalker, stalkerBones, stalkerPlan } from './beasts/stalkerShape';
@@ -37,7 +39,7 @@ const BASE_SWING = [0.42, 0, -0.42];
 /** Six-legged pack hunter: the stalker, or (alpha) a 3.5 m pack leader with crown, plated shoulders and weak flank patches. */
 export function buildCreature(alpha: boolean): EnemyVisual {
   const plan = stalkerPlan(alpha), S = plan.s, H = plan.h, r = 0.62 * S;
-  const beast = buildBeast(alpha ? 'alpha' : 'stalker', stalkerBones(plan), (b) => LEG_IDS.forEach((id) => poseLeg(makeLeg(b, id, id[1] === 'L' ? -1 : 1, plan.len, plan.splay, plan.bend), 0, 0)), (j) => sculptStalker(j, plan), { y: H, r: 1.35 * S });
+  const beast = buildBeast(alpha ? 'alpha' : 'stalker', stalkerBones(plan), (b) => LEG_IDS.forEach((id) => poseLeg(makeLeg(b, id, id[1] === 'L' ? -1 : 1, plan.len, plan.splay, plan.bend), 0, 0)), (j) => (alpha ? sculptAlpha : sculptStalker)(j, plan), { y: H, r: 1.35 * S, scale: alpha ? BEAST.alphaHide : 1 });
   const { root, bones: b, pulse } = beast;
   const legs = LEG_IDS.map((id) => makeLeg(b, id, id[1] === 'L' ? -1 : 1, plan.len, plan.splay, plan.bend));
   // Tripod gait: neighbouring legs step in turn.

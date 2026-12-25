@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M30 People, creatures and ground up close
+Next up: M31 The view players have
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -141,8 +141,15 @@ Next up: M30 People, creatures and ground up close
 
 ## Further polish (owner request: keep iterating)
 
-- [ ] M30 People, creatures and ground up close
-  - [ ] edge and fill light so figures stand out against the sun; Corps armour in slate, readable from behind
-  - [ ] path stones no longer repeat like scales; snow on boulders has crisp edges
-  - [ ] Alpha and spitter bodies reworked
+- [x] M30 People, creatures and ground up close
+  - [x] edge and fill light so figures stand out against the sun; Corps armour in slate, readable from behind
+  - [x] path stones no longer repeat like scales; snow and moss on boulders drawn per pixel
+  - [x] the Alpha has a sculpt of her own (54k triangles, weak spots unmoved); spitter plates overlap like shingles
+  - [x] unit tests 202 of 202; full browser suite 35 of 35, preview build 1 of 1, served code checked against disk; at most 151 draw calls
+  - [x] screenshots reviewed: commander, paths, boulders, Alpha, spitter
+- [ ] M31 The view players have
+  - [ ] the commander from behind: rear armour, nape guard, position lights, holster
+  - [ ] the commander dissolves when the camera is pushed up close, instead of showing the inside of the helmet
+  - [ ] wispy smoke, steam and dust; worn ground on Amara is earth, not teal gravel
+  - [ ] fewer triangles on low quality
   - [ ] full suite green; screenshots reviewed

@@ -100,3 +100,5 @@ Format: what — why — how to reverse.
 - M29 Conversations cut like a film: over the shoulder first, a portrait as they go on, the commander when they answer, always from one side. In a tight corner the shot becomes a portrait. — Reverse: `shotFor` in src/player/shots.ts, `TALK_SHOTS` in src/data/tuning.ts.
 - Landing opens with a short camera move over the shuttle and extraction ends with its lift-off. Both only move the picture; acting hurries the landing along, and tests skip both. — Reverse: src/scenes/staging.ts, `ARRIVAL` and `DEPARTURE` in src/data/tuning.ts.
 - Snow on Korr lies by the steepness of each face, not blended between corners, which drew white spikes up the cliffs. — Reverse: `SETTLED.face` in src/data/surfaces.ts.
+- M30 People and creatures get a little extra sky light at their edges and in their shade on planets, so they stay readable with the sun behind them. — Reverse: `figure` in src/data/skies.ts.
+- The Alpha no longer shares the stalker's sculpt: high knees, dark plates with glowing seams, a horned bone mask. Skeleton, hit boxes and weak spots are the same. — Reverse: `sculptAlpha` in src/world/models/beasts/alphaShape.ts.

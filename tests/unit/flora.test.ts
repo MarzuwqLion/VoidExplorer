@@ -36,7 +36,7 @@ describe('plants and rocks', () => {
   it('boulders stay inside the box they collide as, with their widest part near the soil', () => {
     for (let seed = 1; seed < 9; seed++)
       for (const d of ROCK.detail) {
-        const g = rockGeometry(seed, d, { color: ROCK.moss }), b = box(g);
+        const g = rockGeometry(seed, d), b = box(g);
         expect(clean(g)).toBe(true);
         expect(b.max.y).toBeCloseTo(1, 1);
         expect(b.min.y).toBeLessThan(-0.3);

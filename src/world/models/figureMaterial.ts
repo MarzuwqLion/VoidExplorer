@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { FACE } from '../../data/tuning';
 import { FIGURE } from '../../data/figures';
+import { figureShade } from '../figureLight';
 import { extendMaterial, surface } from '../surfaces';
 
 /** Parts glowing harder than this are warning lamps. */
@@ -13,7 +14,7 @@ export interface Face {
 
 /** One material for a whole character. Each figure owns its copy, so fades and hit flashes stay its own. */
 export function figureMaterial(pivots: { eye: THREE.Vector3; jaw: THREE.Vector3 } | null): { material: THREE.MeshStandardMaterial; face: Face | null; pulse: { value: number } } {
-  const material = surface('fabric', { space: 'local', perVertex: true, vertexColors: true });
+  const material = figureShade(surface('fabric', { space: 'local', perVertex: true, vertexColors: true }));
   // Warning lamps (glow above LAMP_GLOW) follow the pulse; everything else glows steadily.
   const pulse = { value: 1 };
   extendMaterial(material, 'pulse', (s) => {
