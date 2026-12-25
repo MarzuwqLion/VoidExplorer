@@ -105,10 +105,10 @@ function mix(x: number, z: number, h: number, slope: number): [number, number, n
 }
 
 /** The high desert beyond the mine: stepped mesas and buttes over a snowfield. */
-function outer(x: number, z: number, edge: number, far: number): number {
+function outer(x: number, z: number, near: number, far: number): number {
   const n = fbm(x * 0.007 - 5, z * 0.007 + 8, SEED + 41, 4), mesa = ss(0.47, 0.52, n) * 24 + ss(0.56, 0.6, n) * 28 + ss(0.65, 0.68, n) * 22;
-  const land = 22 + mesa * ss(24, 120, far) + 7 * fbm(x * 0.03, z * 0.03, SEED + 42, 3) + far * 0.04, k = ss(0, 26, far);
-  return edge + (land - edge) * k;
+  const land = 22 + mesa * ss(24, 120, far) + 7 * fbm(x * 0.03, z * 0.03, SEED + 42, 3) + far * 0.04, k = ss(8, 50, far);
+  return near + (land - near) * k;
 }
 
 /** Korr, mission "Cold Seam": a frozen canyon from the mesa LZ (south-west) to the mine's loading dock (north-east). */

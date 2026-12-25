@@ -126,8 +126,10 @@ export const SUIT_LAMP = { color: 0xdce8ff, power: 1.6, reach: 12, decay: 0.8, u
 
 /** The ground is drawn in this many squares a side. */
 export const TERRAIN_PATCHES = 5;
-/** Spacing (m) of the coarse land beyond the playable square; must divide its size. */
-export const SKIRT_STEP = 10;
+/** Land beyond the playable square: distances (m) of the rows that carry the real ground outward, their spacing along the
+ * edge (and on phones), and the grid step from there to the horizon. The rows must include every whole step, or the two would not meet,
+ * and start close together: rock ledges are little more than a metre deep. */
+export const OUTER_LAND = { rows: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 17, 20, 30, 40, 50], along: 2, alongLow: 4, step: 10 };
 /** Terrain shading: crease darkening from the height field's curvature and fine colour variation. */
 export const TERRAIN_SHADE = { crease: 0.22, ridge: 0.08, variation: 0.1, variationScale: 0.35 };
 

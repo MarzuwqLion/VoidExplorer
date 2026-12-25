@@ -152,13 +152,13 @@ function height(x: number, z: number): number {
 }
 
 /** Beyond the play area: a lake with islets to the west, stepped mesas everywhere else. */
-function outer(x: number, z: number, edge: number, far: number): number {
+function outer(x: number, z: number, near: number, far: number): number {
   const n = fbm(x * 0.006 + 11, z * 0.006 - 3, SEED + 31, 4), mesa = ss(0.46, 0.52, n) * 26 + ss(0.56, 0.61, n) * 24 + ss(0.66, 0.7, n) * 20;
   const land = 12 + mesa * ss(20, 110, far) + 6 * fbm(x * 0.03, z * 0.03, SEED + 32, 3) + far * 0.05;
   // The lake opens westward and narrows to north and south.
   const lake = ss(-104, -118, x) * (1 - ss(150, 215, Math.abs(z + 20) - (-110 - x) * 0.25)) * (1 - ss(-285, -335, x + 34 * (n - 0.5)));
   const bed = -5 + 13 * ss(0.6, 0.72, fbm(x * 0.021 + 4, z * 0.021, SEED + 33, 3)) * ss(-150, -175, x);
-  return lerp(edge, lerp(land, bed, lake), ss(0, 42, far));
+  return lerp(near, lerp(land, bed, lake), ss(4, 50, far));
 }
 
 const COL = {

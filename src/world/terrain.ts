@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { SKIRT_STEP, TERRAIN_PATCHES, TERRAIN_SHADE } from '../data/ambience';
+import { outerLand } from './outerLand';
+import { TERRAIN_PATCHES, TERRAIN_SHADE } from '../data/ambience';
 import { COVER } from '../data/flora';
 import { active } from '../core/quality';
 import { valueNoise } from '../core/rng';
@@ -24,8 +25,8 @@ export interface TerrainDef {
   snow?: number;
   /** Extra visual ring beyond the playable area (m). */
   skirt?: number;
-  /** Height of the land beyond the square, given the height at its edge and the distance from it. */
-  outer?: (x: number, z: number, edge: number, far: number) => number;
+  /** Height of the land beyond the square, given what `height` says there and the distance from the square. */
+  outer?: (x: number, z: number, near: number, far: number) => number;
 }
 
 /** Sample a height function into a grid. Returns trimesh arrays for physics. */
@@ -58,7 +59,7 @@ export function drawnGround(d: TerrainDef, a?: { verts: Float32Array; n: number 
   };
 }
 
-/** Visual terrain mesh with vertex colors, plus a coarser skirt out to the horizon. */
+/** Visual terrain mesh with vertex colors, plus coarser land out to the horizon. */
 export function buildTerrainMesh(d: TerrainDef, arrays = terrainArrays(d)): THREE.Group {
   const g = new THREE.Group();
   const geo = new THREE.BufferGeometry();
@@ -66,6 +67,7 @@ export function buildTerrainMesh(d: TerrainDef, arrays = terrainArrays(d)): THRE
   geo.setIndex(new THREE.BufferAttribute(arrays.idx, 1));
   geo.computeVertexNormals();
   const nor = geo.attributes.normal as THREE.BufferAttribute;
+  if (d.skirt) edgeNormals(d, nor, arrays.n);
   const col = new Float32Array(arrays.verts.length), mix = new Float32Array(arrays.verts.length);
   const n = arrays.n, T = TERRAIN_SHADE;
   for (let i = 0; i < arrays.verts.length / 3; i++) {
@@ -90,11 +92,25 @@ export function buildTerrainMesh(d: TerrainDef, arrays = terrainArrays(d)): THRE
     g.add(mesh);
   }
   if (d.skirt) {
-    const skirt = new THREE.Mesh(skirtGeometry(d, d.skirt), m);
-    skirt.receiveShadow = true;
-    g.add(skirt);
+    for (const side of outerLand(d, d.skirt, geo)) {
+      const mesh = new THREE.Mesh(side, m);
+      mesh.receiveShadow = true;
+      mesh.name = 'outer';
+      g.add(mesh);
+    }
   }
   return g;
+}
+
+/** Points on the map's edge only have faces on one side. Judge them by the ground on both, since land goes on out there. */
+function edgeNormals(d: TerrainDef, nor: THREE.BufferAttribute, n: number): void {
+  const e = d.step, v = new THREE.Vector3();
+  const set = (i: number, j: number): void => {
+    const x = d.min + i * e, z = d.min + j * e;
+    v.set(d.height(x - e, z) - d.height(x + e, z), 2 * e, d.height(x, z - e) - d.height(x, z + e)).normalize();
+    nor.setXYZ(j * n + i, v.x, v.y, v.z);
+  };
+  for (let k = 0; k < n; k++) for (const [i, j] of [[k, 0], [k, n - 1], [0, k], [n - 1, k]]) set(i, j);
 }
 
 /** The ground cut into squares over one shared set of points, so squares out of view cost nothing. */
@@ -119,35 +135,4 @@ function patches(geo: THREE.BufferGeometry, n: number): THREE.BufferGeometry[] {
       out.push(g);
     }
   return out;
-}
-
-/** Coarse land from the edge of the playable square to the horizon, joined to it without a gap. */
-function skirtGeometry(d: TerrainDef, reach: number): THREE.BufferGeometry {
-  const S = SKIRT_STEP, n = Math.round((d.max - d.min + reach * 2) / S), at = (i: number): number => d.min - reach + i * S;
-  const pos: number[] = [], col: number[] = [], mix: number[] = [], idx: number[] = [], edge = (v: number): number => Math.max(d.min, Math.min(d.max, v));
-  const lift = (x: number, z: number): number => {
-    const cx = edge(x), cz = edge(z), far = Math.hypot(x - cx, z - cz), h = d.height(cx, cz);
-    return far === 0 ? h : d.outer ? d.outer(x, z, h, far) : h + Math.max(0, far - 4) * 0.15;
-  };
-  for (let j = 0; j <= n; j++)
-    for (let i = 0; i <= n; i++) {
-      const x = at(i), z = at(j), y = lift(x, z), slope = 1 - S / Math.hypot((lift(x + S / 2, z) - lift(x - S / 2, z)), (lift(x, z + S / 2) - lift(x, z - S / 2)), S);
-      const c = d.color(x, z, y, slope);
-      pos.push(x, y, z);
-      col.push(c.r, c.g, c.b);
-      mix.push(...d.mix(x, z, y, slope));
-      if (i === n || j === n) continue;
-      const mx = x + S / 2, mz = z + S / 2;
-      // Leave out the square the detailed terrain covers.
-      if (mx > d.min && mx < d.max && mz > d.min && mz < d.max) continue;
-      const a = j * (n + 1) + i, b = a + 1, e = a + n + 1;
-      idx.push(a, e, b, b, e, e + 1);
-    }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.setAttribute('aMix', new THREE.Float32BufferAttribute(mix, 3));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
 }

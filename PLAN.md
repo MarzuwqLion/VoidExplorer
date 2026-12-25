@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M44 The land beyond
+Next up: M45 Conversations staged like film
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -222,8 +222,13 @@ Next up: M44 The land beyond
   - [x] fans turn and the press strikes, with sparks and a thud that fades with distance (unit)
   - [x] rims and rivets too fine to see are left out on phones; the four machines still add about 4% to the hall's triangles there and 4 draw calls (122, limit 300), other places are level or slightly lighter
   - [x] full suite green: 266 unit, 36 browser (1 skipped), preview; screenshots reviewed
-- [ ] M44 The land beyond
-  - [ ] cliffs carry on past the edge of the map instead of ending in a ramp, with no gaps to the sky
-  - [ ] the outer land shares every point of the map's edge and has no holes (unit)
-  - [ ] cost at phone quality stays level
+- [x] M44 The land beyond
+  - [x] cliffs carry on past the edge of the map instead of ending in a ramp, with no gaps to the sky
+  - [x] the outer land shares every point of the map's edge and has no holes, at phone and higher quality (unit)
+  - [x] cost at phone quality is about 2% up, not level: 9-10k more triangles and 3 more draw calls than M43 at six viewpoints (most 552k and 171, limit 300)
+  - [x] full suite green: 282 unit, 36 browser (1 skipped), preview; screenshots reviewed
+- [ ] M45 Conversations staged like film
+  - [ ] speakers fill the frame, with the commander soft at its edge, in every bridge and planet talk
+  - [ ] faces are lit well on light and dark skin alike
+  - [ ] every shot keeps the speaker in view and on the same side (unit)
   - [ ] full suite green; screenshots reviewed
