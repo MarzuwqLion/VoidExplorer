@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M36 A yard that gets used
+Next up: M37 Faces that speak
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -178,8 +178,14 @@ Next up: M36 A yard that gets used
   - [x] bones in the Den are shaped like bones and lie in the ground
   - [x] light shafts have soft edges
   - [x] full suite green (228 unit, 35 browser, 1 skipped by design); screenshots reviewed
-- [ ] M36 A yard that gets used
-  - [ ] wheel ruts run between the gates and the dock, and gravel shows where trucks wore the snow through
-  - [ ] the commander leaves footprints in snow, and only in snow
-  - [ ] distant people and all figure shadows use lighter meshes; low quality draws under 430k triangles in the Grove and at the Station
+- [x] M36 A yard that gets used
+  - [x] wheel ruts run between the gates and the dock, and gravel shows where trucks wore the snow through
+  - [x] the commander leaves footprints in snow, and only in snow
+  - [x] distant people and all figure shadows use lighter meshes; low quality draws under 430k triangles in the Grove (420k) and at the Station (368k)
+  - [x] contact shadows no longer stripe flat ground
+  - [x] full suite green (236 unit, 35 browser, 1 skipped by design); screenshots reviewed
+- [ ] M37 Faces that speak
+  - [ ] mouths follow the words of each line, with teeth and tongue, and close when the line is said
+  - [ ] eyes dart and settle; every crew member has a resting expression
+  - [ ] figures stay within the triangle budget
   - [ ] full suite green; screenshots reviewed

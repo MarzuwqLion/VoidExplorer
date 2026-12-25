@@ -1,3 +1,4 @@
+import { addShadowIndex } from './shadowMesh';
 import * as THREE from 'three';
 import type { Finish } from '../meshBuilder';
 import { SURF, SURFACES } from '../../data/surfaces';
@@ -149,6 +150,7 @@ export class FigureBuilder {
       g.setAttribute('skinWeight', f32(this.bw, 4));
     }
     g.setIndex(new THREE.BufferAttribute(this.pos.length / 3 > 65535 ? Uint32Array.from(this.idx) : Uint16Array.from(this.idx), 1));
+    addShadowIndex(g);
     g.computeBoundingSphere();
     return g;
   }

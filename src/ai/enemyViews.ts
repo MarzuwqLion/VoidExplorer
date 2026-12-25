@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { active } from '../core/quality';
 import { buildEnemyVisual, type EnemyVisual } from '../world/models/enemyModels';
 import type { Director } from './director';
 import { AI, MARKSMAN } from '../data/enemies';
@@ -56,7 +57,7 @@ export class EnemyViews {
       }
       v.root.position.lerpVectors(e.prevPos, e.pos, alpha);
       // The distant mesh is lighter but still animates.
-      v.setFar(e.alive && camera.position.distanceTo(v.root.position) > AI.farMesh);
+      v.setFar(e.alive && camera.position.distanceTo(v.root.position) > active.q.figureNear);
       let dy = e.yaw - e.prevYaw;
       while (dy > Math.PI) dy -= Math.PI * 2;
       while (dy < -Math.PI) dy += Math.PI * 2;

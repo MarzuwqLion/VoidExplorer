@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { PlanetLevel } from '../../missions/types';
 import { KORR } from '../../data/layouts';
 import { fbm } from '../../core/rng';
+import { KORR_ROADS, WORN } from '../../data/tracks';
 import { SEED, RAMP, MESA, CANYON, BASIN, LOOKOUT_CAP, ALLEY, DOOR_POCKET, ALCOVES, FLATS, segDist, polyDist, canyonHw, korrProps } from './korrProps';
 
 const P = KORR.places;
@@ -86,6 +87,8 @@ const C = {
 };
 /** Drifted snow against bare gravel. */
 const drift = (x: number, z: number): number => ss(0.42, 0.6, fbm(x * 0.05 + 3, z * 0.05, SEED + 9, 3) + 0.12 * (fbm(x * 0.4, z * 0.4, SEED + 11, 2) - 0.5));
+/** How far trucks have worn the snow through, 0 to 1. */
+const worn = (x: number, z: number): number => 1 - ss(WORN.half, WORN.half + WORN.edge, Math.min(...KORR_ROADS.map((r) => polyDist(x, z, r))) + 1.6 * (fbm(x * 0.3, z * 0.3, SEED + 13, 2) - 0.5));
 /** The bare ground; the terrain material lays the snow over it. */
 function color(x: number, z: number, h: number, slope: number): THREE.Color {
   const n = fbm(x * 0.08, z * 0.08, SEED + 7, 3);
@@ -96,7 +99,7 @@ function color(x: number, z: number, h: number, slope: number): THREE.Color {
 /** How much bare gravel, snow and rock shows. */
 function mix(x: number, z: number, h: number, slope: number): [number, number, number] {
   const rock = ss(0.18, 0.34, slope);
-  const snow = h > 2.5 ? 1 : drift(x, z);
+  const snow = h > 2.5 ? 1 : drift(x, z) * (1 - WORN.share * worn(x, z));
   return [(1 - snow) * (1 - rock), snow * (1 - rock), rock];
 }
 
@@ -120,6 +123,8 @@ export function korrLevel(): PlanetLevel {
     footstep: 'footstep_snow',
     inside: (x, z) => Math.abs(x) < 108 && Math.abs(z) < 108 && regionDist(x, z) < 3,
     weather: 'snow',
+    roads: KORR_ROADS,
+    snowAt: (x, z) => mix(x, z, height(x, z), 0)[1],
     rockTop: { color: SNOW, cover: true },
     lamps: KORR.lamps,
   };

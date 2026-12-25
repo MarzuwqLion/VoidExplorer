@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { castLight } from '../sculpt/shadowMesh';
 import { active } from '../../core/quality';
 import { FIGURE } from '../../data/figures';
 import { FigureBuilder } from '../sculpt/figure';
@@ -140,6 +141,7 @@ export function buildHumanoid(look: HumanoidLook): Humanoid {
   const mesh = new THREE.SkinnedMesh(near, material);
   mesh.name = 'figure';
   mesh.castShadow = mesh.receiveShadow = true;
+  castLight(mesh);
   body.add(mesh);
   mesh.bind(new THREE.Skeleton(bones, bind.map((m) => m.clone().invert())), new THREE.Matrix4());
   mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, FIGURE.boundsY, 0), FIGURE.boundsR);

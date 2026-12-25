@@ -14,6 +14,7 @@ import { buildGroundMap, disposeGroundMap, type GroundMap } from '../world/flora
 import { Meadow } from '../world/flora/meadow';
 import { buildWater } from '../world/water';
 import { COVER } from '../data/flora';
+import { Tracks } from '../world/tracks';
 import { terrainArrays, buildTerrainMesh, drawnGround } from '../world/terrain';
 import { PlanetLight } from '../world/planetLight';
 import { buildShuttle, rigShuttle } from '../world/models/shuttle';
@@ -56,6 +57,7 @@ export class PlanetScene extends FieldScene {
   private beam = new ScanBeam();
   private beacon: THREE.Mesh | null = null;
   private snow: Snow | null = null;
+  private tracks: Tracks | null = null;
   private ambience!: Ambience;
   private lamp: THREE.PointLight | null = null;
   boss: Enemy | null = null;
@@ -94,6 +96,7 @@ export class PlanetScene extends FieldScene {
     // Work lights, mist, shafts, steam, motes and the flock; ground scatter and drifts.
     this.ambience = new Ambience(this.planet, this.light.sunDir, level.lamps ?? [], world.physics);
     this.three.add(this.ambience.group, buildScatter(this.planet, level.terrain, world.physics, world.level.prims));
+    if (level.snowAt) this.three.add((this.tracks = new Tracks(level.roads ?? [], drawnGround(level.terrain), level.snowAt)).group);
     if (level.weather === 'snow') {
       const nav = world.nav, terrain = level.terrain;
       const overhead = level.prims.flatMap((p) =>
@@ -392,6 +395,7 @@ export class PlanetScene extends FieldScene {
     this.ambience.update(frameDt, p);
     if (this.snow) this.snow.wind = this.ambience.wind;
     this.snow?.update(frameDt, p);
+    this.tracks?.prints.walk(p, this.world.player.grounded && this.world.player.state === 'move');
   }
 
   /** Top-down layout map rendered to a data URL (no WebGL needed). */

@@ -28,7 +28,7 @@ function posed(v: EnemyVisual, step = 7): THREE.Vector3[] {
   }
   return out;
 }
-const triangles = (v: EnemyVisual): number => skins(v).reduce((n, m) => n + m.geometry.index!.count / 3, 0);
+const triangles = (v: EnemyVisual): number => skins(v).reduce((n, m) => n + m.geometry.drawRange.count / 3, 0);
 
 describe('creatures and the Foreman', () => {
   for (const type of Object.keys(BUDGET) as EnemyType[]) {

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { castLight } from '../sculpt/shadowMesh';
 import type { WeaponId } from '../../data/names';
 import { FigureBuilder, type Finish } from '../sculpt/figure';
 import { figureShade } from '../figureLight';
@@ -37,6 +38,7 @@ class GunKit {
     const mesh = new THREE.Mesh(this.b.build(false), figureShade(surface('paint', { space: 'local', perVertex: true, vertexColors: true })));
     mesh.name = 'gun';
     mesh.castShadow = mesh.receiveShadow = true;
+    castLight(mesh);
     g.add(mesh);
     for (const [k, [z, y]] of Object.entries(marks)) {
       const o = new THREE.Object3D();

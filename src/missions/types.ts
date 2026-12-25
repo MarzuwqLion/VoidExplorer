@@ -26,6 +26,9 @@ export interface PlanetLevel {
   keepClear?: XZ[];
   /** Snow or dust particles. */
   weather?: 'snow' | 'pollen';
+  /** Roads that wheels have worn into the snow, and how much snow lies at a point, 0 to 1. */
+  roads?: XZ[][];
+  snowAt?: (x: number, z: number) => number;
   /** Fixed work lights (interiors). */
   lamps?: { x: number; y: number; z: number; color: number; intensity: number; range: number }[];
 }

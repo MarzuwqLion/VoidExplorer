@@ -24,6 +24,9 @@ export class Npc {
     private seed = 1,
   ) {
     this.rig = buildHumanoid(look);
+    // Sculpt the light mesh now rather than in the middle of play.
+    this.rig.setFar(true);
+    this.rig.setFar(false);
     this.root = this.rig.root;
     this.root.position.copy(pos);
     this.yaw = baseYaw;
@@ -42,6 +45,7 @@ export class Npc {
     this.t += dt;
     this.root.visible = !eye || eye.distanceToSquared(this.pos) < active.q.people ** 2;
     if (!this.root.visible) return;
+    if (eye) this.rig.setFar(eye.distanceToSquared(this.pos) > active.q.figureNear ** 2);
     const want = this.face ? Math.atan2(-(this.face.x - this.pos.x), -(this.face.z - this.pos.z)) : this.baseYaw;
     let d = want - this.yaw;
     while (d > Math.PI) d -= Math.PI * 2;

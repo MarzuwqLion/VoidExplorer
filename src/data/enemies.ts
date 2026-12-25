@@ -25,8 +25,6 @@ export const AI = {
   /** Hit flash on enemy models: peak brightness and how fast it fades (per second). */
   hitFlash: 0.55,
   hitFlashDecay: 9,
-  /** Beyond this camera distance (m) enemies use their lighter mesh. */
-  farMesh: 18,
 };
 
 export interface EnemyDef {

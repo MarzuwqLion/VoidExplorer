@@ -55,7 +55,8 @@ describe('character rigs', () => {
         const n = m.geometry.attributes.normal.array as ArrayLike<number>;
         expect(Array.prototype.every.call(p, Number.isFinite), name + ' positions').toBe(true);
         expect(Array.prototype.every.call(n, Number.isFinite), name + ' normals').toBe(true);
-        tris += (m.geometry.index?.count ?? p.length / 3) / 3;
+        const drawn = m.geometry.drawRange.count;
+        tris += (Number.isFinite(drawn) ? drawn : (m.geometry.index?.count ?? p.length / 3)) / 3;
       }
       expect(tris, name + ' triangles').toBeLessThan(48000);
       expect(list.some((m) => (m.material as THREE.MeshStandardMaterial).flatShading === false)).toBe(true);
@@ -71,11 +72,11 @@ describe('character rigs', () => {
   }
   it('distant figures use a mesh under a third of the size on the same skeleton', () => {
     const h = buildHumanoid(LOOKS.rifleman);
-    const near = h.mesh.geometry.index!.count;
+    const near = h.mesh.geometry.drawRange.count;
     h.setFar(true);
-    expect(h.mesh.geometry.index!.count).toBeLessThan(near / 3);
+    expect(h.mesh.geometry.drawRange.count).toBeLessThan(near / 3);
     h.setFar(false);
-    expect(h.mesh.geometry.index!.count).toBe(near);
+    expect(h.mesh.geometry.drawRange.count).toBe(near);
   });
   it('both hands stay on the weapon in every stance', () => {
     const palm = (h: Humanoid, side: 1 | -1): THREE.Vector3 => {

@@ -15,7 +15,13 @@ export const aoFrag = (samples: number): string => `
 uniform sampler2D tDepth; uniform vec2 uTexel; uniform vec2 uProj; uniform float uRadius; uniform float uFade;
 varying vec2 vUv;
 ${LINEAR_Z}
-vec3 viewPos(vec2 uv) { float z = viewZ(texture2D(tDepth, uv).x); return vec3((uv * 2.0 - 1.0) * uProj * z, -z); }
+// Place each depth at the centre of the pixel it was drawn for. Using the asked-for spot instead tilts flat ground seen at a
+// low angle, which then shades itself in stripes.
+vec3 viewPos(vec2 uv) {
+  ivec2 size = textureSize(tDepth, 0), at = clamp(ivec2(uv * vec2(size)), ivec2(0), size - 1);
+  float z = viewZ(texelFetch(tDepth, at, 0).x);
+  return vec3(((vec2(at) + 0.5) / vec2(size) * 2.0 - 1.0) * uProj * z, -z);
+}
 void main() {
   float d = texture2D(tDepth, vUv).x;
   if (d > 0.99999) { gl_FragColor = vec4(1.0); return; }

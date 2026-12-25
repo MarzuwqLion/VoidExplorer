@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { castLight } from '../../sculpt/shadowMesh';
 import { active } from '../../../core/quality';
 import { BEAST } from '../../../data/figures';
 import { FigureBuilder } from '../../sculpt/figure';
@@ -72,6 +73,7 @@ export function buildBeast(key: string, defs: readonly BoneDef[], rest: (b: Reco
   const mesh = new THREE.SkinnedMesh(near, beastMaterial(pulse, bounds.scale));
   mesh.name = 'beast';
   mesh.castShadow = mesh.receiveShadow = true;
+  castLight(mesh);
   root.add(mesh);
   mesh.bind(new THREE.Skeleton(list, bind.map((m) => m.clone().invert())), new THREE.Matrix4());
   mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, bounds.y, 0), bounds.r);
