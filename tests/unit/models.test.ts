@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { buildEnemyVisual } from '../../src/world/models/enemyModels';
-import { optimizeModel } from '../../src/world/models/optimize';
 import { applyPose, buildHumanoid, type Humanoid } from '../../src/world/models/humanoid';
 import { buildWeapon } from '../../src/world/models/weapons';
 import { GunHold } from '../../src/world/models/hold';
@@ -22,14 +21,11 @@ function vertexColours(root: THREE.Object3D): Set<string> {
   return out;
 }
 
-describe('model optimisation', () => {
-  it('keeps raider suit colours when a model is optimised twice', () => {
+describe('raider colours', () => {
+  it('carries the suit colours on the mesh', () => {
     const v = buildEnemyVisual('rifleman');
-    const before = vertexColours(v.root);
-    optimizeModel(v.root);
     const after = vertexColours(v.root);
-    expect(before.size).toBeGreaterThan(2);
-    expect(after).toEqual(before);
+    expect(after.size).toBeGreaterThan(2);
     // Rust-orange armour survives, not flattened to white.
     const armor = new THREE.Color(0xb0562a);
     const key = [armor.r, armor.g, armor.b].map((x) => x.toFixed(3)).join(',');

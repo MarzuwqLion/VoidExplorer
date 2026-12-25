@@ -12,6 +12,8 @@ import { NAMES } from '../data/names';
 import { INTRO_CARD } from '../data/dialogue/intro';
 import { TRANSITIONS } from '../data/tuning';
 import { buildShip } from '../world/models/ship';
+import { buildPlanetMesh } from '../world/planetMesh';
+import { PLANET_BY_ID, TITLE_SHOT as SHOT } from '../data/planets';
 
 /** Title screen with the intro card. */
 export class TitleScene extends Scene {
@@ -22,6 +24,7 @@ export class TitleScene extends Scene {
   private t = 0;
   private introT = -1;
   private ship = buildShip();
+  private world = new THREE.Group();
 
   enter(): void {
     const g = this.game;
@@ -33,19 +36,23 @@ export class TitleScene extends Scene {
     this.onExit(() => space.dispose());
     this.three.add(space.dome);
     this.three.environment = space.env;
-    const sun = new THREE.DirectionalLight(0xffc080, 2.6);
-    sun.position.set(-560, 260, -700).normalize();
+    // The garden world below, lit from beyond its edge.
+    const world = this.world, def = PLANET_BY_ID[SHOT.planet];
+    world.add(buildPlanetMesh(def, star.position));
+    world.scale.setScalar(SHOT.radius / def.size);
+    world.position.set(...SHOT.at);
+    this.three.add(world);
+    const sun = new THREE.DirectionalLight(0xffc080, 3.2);
+    sun.position.copy(star.position).normalize();
     this.three.add(sun);
     const fill = new THREE.DirectionalLight(0x8fb0e0, 1.2);
     fill.position.set(1, 0.5, 1);
     this.three.add(fill);
     this.ship.scale.setScalar(0.08);
-    this.ship.position.set(7, -3, -26);
-    this.ship.rotation.y = 0.5;
     this.three.add(this.ship);
     this.camera.fov = 55;
     this.camera.position.set(0, 0, 0);
-    this.camera.lookAt(-6, 1, -40);
+    this.camera.lookAt(0, 0, -40);
     this.game.audio.setAmbient('space_drone');
     const saved = hasSave();
     this.menu = new MenuScreen(
@@ -106,9 +113,11 @@ export class TitleScene extends Scene {
   render(_a: number, dt: number): void {
     spaceTime.value += dt;
     const k = this.introT >= 0 ? Math.min(1, this.introT / TRANSITIONS.introCard) : 0;
-    this.ship.position.z = -24 - k * 60 - Math.sin(this.t * 0.3) * 0.3;
-    this.ship.position.x = 6 - k * 8;
-    this.ship.rotation.z = Math.sin(this.t * 0.4) * 0.03;
+    // Leaving the intro, the ship pulls away along its heading.
+    const s = SHOT.ship, run = k * k * SHOT.run, sin = Math.sin(s.yaw), cos = Math.cos(s.yaw);
+    this.ship.position.set(s.x - sin * run, s.y + Math.sin(this.t * 0.3) * 0.12, s.z - cos * run);
+    this.ship.rotation.set(s.pitch, s.yaw, s.roll + Math.sin(this.t * 0.4) * 0.02);
+    this.world.rotation.y += dt * SHOT.spin;
     this.camera.rotation.y += Math.sin(this.t * 0.1) * 0.00005 * dt;
   }
 }

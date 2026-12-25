@@ -41,6 +41,37 @@ export const FX = {
   shieldRadius: 0.75,
   muzzleLight: 7,
   muzzleTime: 0.05,
+  /** Glowing droplet size (m). */
+  partSize: 0.17,
+  maxTracers: 64,
+  /** Tracer streak: half width (m) and share of the path it covers. */
+  tracerWidth: 0.022,
+  tracerLength: 0.45,
+  maxFireballs: 5,
+  fireballLife: 0.85,
+  fireballSize: 2.1,
+} as const;
+
+/** Acid, mortar warnings, laser sights and dropped ammunition. Sizes in metres. */
+export const HAZARD_LOOK = {
+  maxLobs: 16,
+  maxMortars: 12,
+  maxPicks: 24,
+  maxLasers: 12,
+  lobSize: 0.25,
+  /** Blobs per lob (the shot and the drips behind it) and the share of the flight between them. */
+  drops: 5,
+  dropGap: 0.035,
+  acid: 0x9aff40,
+  warnGain: 1.5,
+  wallHeight: 2.2,
+  laser: 0xff2814,
+  laserWidth: 0.011,
+  dotSize: 0.22,
+  marker: 0xffa53c,
+  markerHeight: 1.5,
+  /** Height of ground effects above the ground. */
+  lift: 0.05,
 } as const;
 
 /** Splatter colour left where each enemy type falls. */

@@ -32,6 +32,33 @@ export function puffTexture(): THREE.Texture | null {
   });
 }
 
+/** Muzzle flash: a white-hot core throwing uneven petals of flame. */
+export function flashTexture(): THREE.Texture | null {
+  return canvasTexture(128, (g, s) => {
+    const c = s / 2, blob = (r: number, inner: string, outer: string): void => {
+      const grd = g.createRadialGradient(0, 0, 0, 0, 0, r);
+      grd.addColorStop(0, inner);
+      grd.addColorStop(1, outer);
+      g.fillStyle = grd;
+    };
+    g.translate(c, c);
+    g.globalCompositeOperation = 'lighter';
+    for (const [a, len, w] of [[0, 0.98, 0.13], [1.18, 0.8, 0.12], [2.5, 0.95, 0.13], [3.62, 0.72, 0.11], [5.0, 0.88, 0.12], [0.6, 0.5, 0.08], [4.3, 0.55, 0.08]]) {
+      g.save();
+      g.rotate(a);
+      blob(c * len, 'rgba(255,225,160,0.95)', 'rgba(255,110,20,0)');
+      g.beginPath();
+      g.moveTo(0, -c * w * 0.6);
+      g.quadraticCurveTo(c * len * 0.45, -c * w * 1.6, c * len, 0);
+      g.quadraticCurveTo(c * len * 0.45, c * w * 1.6, 0, c * w * 0.6);
+      g.fill();
+      g.restore();
+    }
+    blob(c * 0.62, 'rgba(255,250,235,1)', 'rgba(255,150,50,0)');
+    g.fillRect(-c, -c, s, s);
+  });
+}
+
 /** Irregular blot with a dark core: bullet holes, scorch marks and splatter all tint it. */
 function blotTexture(): THREE.Texture | null {
   return canvasTexture(128, (g, s) => {
@@ -228,14 +255,19 @@ export class Decals {
   }
 }
 
-/** Expanding ground shockwave rings, additive. One draw call. */
+/** Expanding shockwave domes, additive. One draw call. */
 export class Rings {
   readonly mesh: THREE.InstancedMesh;
   private items: { p: THREE.Vector3; t: number; r: number; c: THREE.Color }[] = [];
   private next = 0;
   constructor(max: number = FX.maxRings) {
-    const geo = new THREE.RingGeometry(0.82, 1, 48).rotateX(-Math.PI / 2);
-    const mat = new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    // A low dome of pressure: only its grazing edge shows, so it reads as a wave and never as a flat hoop cut by the ground.
+    const geo = new THREE.SphereGeometry(1, 48, 14, 0, Math.PI * 2, 0, Math.PI * 0.62);
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec3 vC; varying float vY; void main() { vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vN = normalize(position); vY = position.y; vV = normalize(cameraPosition - w.xyz); vC = instanceColor; gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: 'varying vec3 vN; varying vec3 vV; varying vec3 vC; varying float vY; void main() { float f = 1.0 - abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(vC * (pow(f, 5.0) * 0.8 + pow(f, 18.0) * 1.2) * smoothstep(1.0, 0.15, vY), 1.0); }',
+      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.FrontSide,
+    });
     this.mesh = new THREE.InstancedMesh(geo, mat, max);
     this.mesh.frustumCulled = false;
     this.mesh.visible = false;
@@ -259,7 +291,7 @@ export class Rings {
       it.t -= dt;
       const k = 1 - Math.max(0, it.t) / FX.ringLife;
       const s = it.r * (0.15 + 0.85 * Math.sqrt(k));
-      this.mesh.setMatrixAt(i, it.t > 0 ? tmpM.compose(it.p, tmpQ.identity(), tmpS.set(s, 1, s)) : ZERO);
+      this.mesh.setMatrixAt(i, it.t > 0 ? tmpM.compose(it.p, tmpQ.identity(), tmpS.set(s, s * 0.55, s)) : ZERO);
       this.mesh.setColorAt(i, it.c.clone().multiplyScalar(Math.max(0, 1 - k) * 1.6));
       any = true;
     });

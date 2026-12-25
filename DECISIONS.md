@@ -81,3 +81,7 @@ Format: what — why — how to reverse.
 - Merged models draw their newest (outermost) parts first, which cut the bridge's drawing time by 10-20% in the software renderer used for tests. — Reverse: index order in src/world/meshBuilder.ts.
 - The map compiles the survey card's planet shader while loading instead of on first approach, which used to freeze the game for a moment. — Reverse: `warm` in the map's close-up setup.
 - Browser tests draw at most every 2.5 s between scripted steps (was 0.7 s): the new scenes take longer than 0.7 s in software, so every step was waiting for a frame. Screenshots still force a fresh frame. — Reverse: `__drawGap` in tests/e2e/helpers.ts.
+- M25 Creatures and the Foreman are sculpted, skinned bodies. Far away they switch to a lighter mesh on the same skeleton, so they keep moving; the old baked far poses are gone. — Reverse: `setFar` in src/world/models/enemyModels.ts.
+- Tracers, lasers, fireballs and warning discs are drawn as shader beams and domes in shared batches, so a busy fight adds few draw calls. — Reverse: src/world/beams.ts and src/world/fireballs.ts.
+- Ammo crates rest on the ground under a light marker instead of floating and spinning. — Reverse: src/ai/hazardViews.ts.
+- Removed src/world/models/optimize.ts, which nothing used once models were built merged. — Reverse: restore it from git history.

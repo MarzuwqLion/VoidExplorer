@@ -22,6 +22,13 @@ export interface Mortar {
   t: number;
 }
 
+/** Where a lob is at share k (0-1) of its flight. */
+export function lobAt(l: Lob, k: number, out: THREE.Vector3): THREE.Vector3 {
+  out.lerpVectors(l.from, l.to, k);
+  out.y += Math.sin(k * Math.PI) * Math.max(4, l.from.distanceTo(l.to) * 0.35);
+  return out;
+}
+
 /** Acid lobs, acid pools and mortar strikes. */
 export class Projectiles {
   lobs: Lob[] = [];
@@ -40,8 +47,7 @@ export class Projectiles {
     for (const l of this.lobs) {
       l.t += dt;
       const k = Math.min(1, l.t / l.dur);
-      l.pos.lerpVectors(l.from, l.to, k);
-      l.pos.y += Math.sin(k * Math.PI) * Math.max(4, l.from.distanceTo(l.to) * 0.35);
+      lobAt(l, k, l.pos);
       if (k >= 1) {
         cb.splash(l.to);
         this.pools.push({ x: l.to.x, y: l.to.y, z: l.to.z, r: SPITTER.radius, t: 0 });

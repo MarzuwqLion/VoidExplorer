@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M25 Weapons, creatures, Foreman and combat effects.
+Next up: M26 Space: planets, sun, nebula, ship, title, map and end screen.
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -111,8 +111,11 @@ Next up: M25 Weapons, creatures, Foreman and combat effects.
   - [x] unit tests: the walkable room is clear, screens sit on their stations, every model is used
   - [x] draw calls 112 at most; the browser test talks to every crew member and buys an upgrade
   - [x] screenshots reviewed: room, viewport, map table, science station, armory; planets close up on the map
-- [ ] M25 Weapons, creatures, Foreman and combat effects
-  - [ ] distant creatures and the Foreman animate instead of sliding in a frozen pose
+- [x] M25 Weapons, creatures, Foreman and combat effects
+  - [x] distant creatures and the Foreman animate instead of sliding in a frozen pose
+  - [x] unit tests: triangle budgets, feet on the floor, weak spots match their hit boxes, lobbed shots land on target
+  - [x] draw calls 191 at most; every enemy type fights and dies in the browser test
+  - [x] screenshots reviewed: each creature, the Foreman, acid, mortar, laser, explosions
 - [ ] M26 Space: planets, sun, nebula, ship, title, map and end screen
 - [ ] M27 Interface: type scale, icons, HUD, menus, dialogue, upgrade terminal
 - [ ] M28 Phones: touch controls, small-screen layout, low quality level inside its budget

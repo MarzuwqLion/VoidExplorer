@@ -8,7 +8,7 @@ import { makeStarfield } from '../world/space';
 import { makeStar, spaceTime } from '../world/star';
 import { NAMES } from '../data/names';
 import { UPGRADE_ORDER } from '../data/upgrades';
-import { PLANET_BY_ID } from '../data/planets';
+import { END_SHOT, PLANET_BY_ID } from '../data/planets';
 import { buildShip } from '../world/models/ship';
 
 function fmtTime(s: number): string {
@@ -21,6 +21,7 @@ export class EndScene extends Scene {
   readonly id = 'end' as const;
   grade = GRADES.title;
   private t = 0;
+  private goal = new THREE.Vector3();
   /** The Sojourner leaving for the next system, behind the stats. */
   private ship = buildShip();
   enter(): void {
@@ -40,7 +41,7 @@ export class EndScene extends Scene {
     fill.position.set(-1, 0.5, 1);
     this.three.add(fill);
     this.ship.scale.setScalar(0.08);
-    this.ship.rotation.y = Math.atan2(-star.position.x, -star.position.z);
+    this.ship.rotation.y = Math.atan2(END_SHOT.from[0] - END_SHOT.to[0], END_SHOT.from[2] - END_SHOT.to[2]);
     this.three.add(this.ship);
     this.camera.position.set(0, 0, 0);
     this.camera.lookAt(0, 0, -1);
@@ -91,9 +92,9 @@ export class EndScene extends Scene {
     // Menus pause the simulation here, so the backdrop runs on frame time.
     this.t += dt;
     this.camera.rotation.y = Math.sin(this.t * 0.05) * 0.05;
-    // Drift from lower left toward the star, shrinking into the distance.
-    const k = Math.min(1, this.t / 40);
-    this.ship.position.set(-20 + k * 70, -8 + k * 22, -30 - k * 90);
+    // Drift toward the star, shrinking into the distance.
+    const k = Math.min(1, this.t / 60), e = END_SHOT;
+    this.ship.position.set(...e.from).lerp(this.goal.set(...e.to), k);
     this.ship.rotation.z = Math.sin(this.t * 0.4) * 0.03;
   }
 }

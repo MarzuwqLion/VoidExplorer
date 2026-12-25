@@ -24,7 +24,7 @@ export const SURFACES: Record<SurfId, SurfaceDef> = {
   bark: { size: 1.3, bump: 0.035, tone: 0.75, gloss: 0.2, rough: 0.9, metal: 0 },
   fabric: { size: 0.16, bump: 0.0011, tone: 0.3, gloss: 0.15, rough: 0.92, metal: 0 },
   ice: { size: 3, bump: 0.012, tone: 0.45, gloss: 0.5, rough: 0.16, metal: 0 },
-  hide: { size: 0.5, bump: 0.007, tone: 0.55, gloss: 0.5, rough: 0.6, metal: 0 },
+  hide: { size: 0.34, bump: 0.0042, tone: 0.5, gloss: 0.5, rough: 0.6, metal: 0 },
   deck: { size: 2.4, bump: 0.012, tone: 0.45, gloss: 0.6, rough: 0.5, metal: 0.5 },
   skin: { size: 0.075, bump: 0.00009, tone: 0.1, gloss: 0.3, rough: 0.5, metal: 0 },
   paint: { size: 0.6, bump: 0.0012, tone: 0.32, gloss: 0.6, rough: 0.48, metal: 0.25 },

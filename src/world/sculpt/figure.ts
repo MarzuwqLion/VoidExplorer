@@ -39,9 +39,9 @@ export class FigureBuilder {
 
   /**
    * Add a sculpted layer. rigid pins every vertex to one bone (armour); otherwise weights come from the solids nearby.
-   * paint can tint a vertex and face can hand it to the face controls; both get the point in the frame of `frame`.
+   * paint can tint a vertex and return its glow, and face can hand it to the face controls; both get the point in the frame of `frame`.
    */
-  sculpt(f: Field, cell: number, fin: Finish, o: { rigid?: string; soft?: number; frame?: string; paint?: (p: THREE.Vector3, n: THREE.Vector3, c: THREE.Color) => void; face?: (p: THREE.Vector3) => FaceWeights } = {}): this {
+  sculpt(f: Field, cell: number, fin: Finish, o: { rigid?: string; soft?: number; frame?: string; paint?: (p: THREE.Vector3, n: THREE.Vector3, c: THREE.Color) => number | void; face?: (p: THREE.Vector3) => FaceWeights } = {}): this {
     const m = sculptMesh(f, cell);
     const base = this.pos.length / 3;
     const p = new THREE.Vector3(), n = new THREE.Vector3(), q = new THREE.Vector3(), c = new THREE.Color();
@@ -52,9 +52,9 @@ export class FigureBuilder {
       n.fromArray(m.nor, i);
       c.set(fin.color);
       if (inv) q.copy(p).applyMatrix4(inv);
-      o.paint?.(inv ? q : p, n, c);
+      const glow = o.paint?.(inv ? q : p, n, c);
       const [bi, bw] = rigid >= 0 ? [[rigid, 0, 0, 0], [1, 0, 0, 0]] : boneWeights(f, p.x, p.y, p.z, o.soft ?? 0.022);
-      this.push(p, n, c, fin, bi, bw, o.face?.(inv ? q : p));
+      this.push(p, n, c, typeof glow === 'number' ? { ...fin, glow } : fin, bi, bw, o.face?.(inv ? q : p));
     }
     for (const i of m.idx) this.idx.push(base + i);
     return this;
@@ -111,6 +111,25 @@ export class FigureBuilder {
     }
     if (geo.index) for (let i = 0; i < geo.index.count; i++) this.idx.push(base + geo.index.getX(i));
     else for (let i = 0; i < gp.count; i++) this.idx.push(base + i);
+    geo.dispose();
+    return this;
+  }
+
+  /** Add a finished kit mesh (it carries its own colours and surfaces), fixed to a bone and given in that bone's frame. */
+  merge(geo: THREE.BufferGeometry, bone: string): this {
+    const b = this.names.get(bone)!, a = geo.attributes, base = this.pos.length / 3, p = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(this.bones[b]);
+    for (let i = 0; i < a.position.count; i++) {
+      p.fromBufferAttribute(a.position as THREE.BufferAttribute, i).applyMatrix4(this.bones[b]);
+      this.pos.push(p.x, p.y, p.z);
+      p.fromBufferAttribute(a.normal as THREE.BufferAttribute, i).applyMatrix3(nm).normalize();
+      this.nor.push(p.x, p.y, p.z);
+      for (let k = 0; k < 3; k++) this.col.push(a.color.getComponent(i, k));
+      for (let k = 0; k < 4; k++) this.surf.push(a.aSurf.getComponent(i, k));
+      this.face.push(0, 0, 0);
+      this.bi.push(b, 0, 0, 0);
+      this.bw.push(1, 0, 0, 0);
+    }
+    for (let i = 0; i < geo.index!.count; i++) this.idx.push(base + geo.index!.getX(i));
     geo.dispose();
     return this;
   }

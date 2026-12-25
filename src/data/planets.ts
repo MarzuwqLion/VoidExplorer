@@ -31,6 +31,13 @@ export interface PlanetDef {
   feature?: 'cracks' | 'craters' | 'clouds' | 'garden' | 'canyons' | 'dust' | 'bands' | 'ice' | 'storm' | 'glossy' | 'basin';
 }
 
+/** Title screen: which world lies below, how big and where it sits, and how the ship flies over it. */
+export const TITLE_SHOT = { planet: 'amara', radius: 230, at: [150, -262, -420] as [number, number, number], spin: 0.004, run: 90, ship: { x: 4.2, y: -0.6, z: -17, yaw: 0.72, pitch: 0.06, roll: -0.14 } };
+/** End screen: the ship's path toward the star. */
+export const END_SHOT = { from: [3.5, -2.6, -14] as [number, number, number], to: [52, 14, -86] as [number, number, number] };
+/** The Sojourner from outside: engine colour, and hull texture scale (it is far larger than the props the surfaces were sized for). */
+export const SHIP_LOOK = { burn: 0x8fd0ff, texture: 5 };
+
 /** Sunlight on planets, the radius of the air shell relative to the planet, and the star's colours, brightness and corona size. */
 export const SUN_LIGHT = 0xffe6c8;
 export const AIR_SHELL = 1.09;

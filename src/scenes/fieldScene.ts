@@ -29,12 +29,14 @@ export abstract class FieldScene extends WalkScene {
   checkpoint = new THREE.Vector3();
   checkpointYaw = 0;
   private heartT = 0;
+  /** Height of whatever solid is under a point. */
+  private groundBelow = (x: number, y: number, z: number): number | null => this.world.physics.ray({ x, y: y + 0.3, z }, { x: 0, y: -1, z: 0 }, 40)?.point.y ?? null;
 
   protected setupField(world: WalkWorld): void {
     this.setupWalk(world);
     const g = this.game;
     this.combat = new Combat(world, rng, { shieldMax: g.state.shieldMax, medkitMax: g.state.medkitMax, magMul: g.state.magMultiplier }, g.state.data.stats);
-    this.fx = new Fx((x, y, z) => world.physics.ray({ x, y: y + 0.3, z }, { x: 0, y: -1, z: 0 }, 40)?.point.y ?? null);
+    this.fx = new Fx(this.groundBelow);
     this.three.add(this.fx.group);
     this.checkpoint.copy(world.player.pos);
     this.checkpointYaw = world.cam.yaw;
@@ -84,7 +86,7 @@ export abstract class FieldScene extends WalkScene {
     c.onRespawn = () => this.respawn();
     this.combat.god = g.debug.god;
     const d = (this.director = new Director(world, c, rng));
-    this.enemyViews = new EnemyViews(d, g.ui.world);
+    this.enemyViews = new EnemyViews(d, g.ui.world, this.groundBelow);
     this.three.add(this.enemyViews.group);
     this.overlay = new DebugOverlay(world, () => d.cover);
     this.three.add(this.overlay.group);
