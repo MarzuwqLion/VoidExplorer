@@ -7,6 +7,10 @@ export interface Grade {
   contrast: number;
   vignette: number;
   grain: number;
+  /** Bloom strength and threshold, and exposure; defaults in POST. */
+  bloom?: number;
+  threshold?: number;
+  exposure?: number;
 }
 
 export const GRADES = {
@@ -19,5 +23,6 @@ export const GRADES = {
 } satisfies Record<string, Grade>;
 export type GradeId = keyof typeof GRADES;
 
-/** Screen effects driven by play: sprint edge blur and hit colour fringing strengths. */
-export const POST = { runBlur: 1, hitFringe: 1 };
+/** Screen effects: sprint edge blur, hit colour fringing, contact shadow radius (m) and the distance it fades by (m),
+ * and bloom strength, threshold and spread per step. */
+export const POST = { runBlur: 1, hitFringe: 1, aoRadius: 0.75, aoFade: 60, bloom: 0.07, threshold: 1.1, bloomSpread: 0.85 };

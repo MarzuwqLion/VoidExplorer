@@ -154,20 +154,26 @@ function color(x: number, z: number, h: number, slope: number): THREE.Color {
   return c;
 }
 
+/** How much soil, gravel and rock shows. */
+function mix(x: number, z: number, h: number, slope: number): [number, number, number] {
+  const rock = ss(0.16, 0.3, slope);
+  const n = fbm(x * 0.05, z * 0.05, SEED + 21, 3);
+  const tr = Math.min(along(x, z, returnPath).d - 0.6, along(x, z, trail).d - 0.3 - 1.2 * n);
+  const bank = x < riverX(z) + 4 ? ss(0.5, -0.5, h) : 0;
+  const bare = Math.max(bank, 1 - ss(-0.2, 1.4, tr), 0.75 * ss(0.62, 0.74, n));
+  return [(1 - bare) * (1 - rock), bare * (1 - rock), rock];
+}
+
 /** Amara, mission "Landfall": meadow, Grove, Ravine, Ridge and Den carved from teal-gold highland. */
 export function amaraLevel(): PlanetLevel {
   const inside = (x: number, z: number): boolean => x > riverX(z) + 2 && x < 104 && z > -104 && z < 104;
   return {
     id: 'amara',
-    terrain: { min: -110, max: 110, step: 1, height, color, skirt: 300 },
+    terrain: { min: -110, max: 110, step: 1, height, color, layers: ['soil', 'gravel', 'rock'], mix, skirt: 300 },
     navGround: (x, z) => (inside(x, z) ? height(x, z) : null),
     prims: amaraProps({ ground: height, gateTunnel: gateSpot(A.tunnel[0], A.tunnel[1], 4), gateDen: gateSpot({ x: returnPath[0][0], z: returnPath[0][1] }, { x: returnPath[1][0], z: returnPath[1][1] }, 3.5) }),
     spawn: { ...A.spawn },
     shuttle: { ...A.shuttle },
-    sky: { top: 0x2c6c9c, horizon: 0xf4c27a, sunDir: new THREE.Vector3(-0.6, 0.18, -0.5), sunColor: 0xffa24a, sunSize: 0.006 },
-    fog: { color: 0xe6b880, near: 70, far: 420 },
-    light: { hemiSky: 0xbfe2dc, hemiGround: 0x6a5640, hemi: 1.2, sun: 2.6, sunColor: 0xffc27a },
-    skyPlanets: [{ color: 0xeadbb4, ring: 0xd89a58, dir: new THREE.Vector3(0.45, 0.42, -0.75), size: 70 }],
     ambient: 'amara_wind',
     footstep: 'footstep_grass',
     inside,

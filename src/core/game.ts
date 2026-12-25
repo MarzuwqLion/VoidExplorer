@@ -1,34 +1,22 @@
 import * as THREE from 'three';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
-
-/** Replaces NaN or infinite pixels with black so one bad pixel cannot be blurred across the frame by bloom. */
-const NAN_GUARD = {
-  uniforms: { tDiffuse: { value: null } },
-  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader:
-    'uniform sampler2D tDiffuse; varying vec2 vUv; void main() { vec4 c = texture2D(tDiffuse, vUv); ' +
-    'bvec4 bad = bvec4(isnan(c.r) || isinf(c.r), isnan(c.g) || isinf(c.g), isnan(c.b) || isinf(c.b), isnan(c.a) || isinf(c.a)); ' +
-    'gl_FragColor = any(bad) ? vec4(0.0, 0.0, 0.0, 1.0) : max(c, vec4(0.0)); }',
-};
 import { FixedLoop } from './loop';
 import { Input } from './input';
 import { GameState, type SceneId } from './state';
 import { AudioEngine } from './audio';
 import { Emitter } from './events';
 import { loadSettings, saveSettings, saveGame, type Settings } from './save';
-import { SIM, RENDER, TRANSITIONS, BLOOM } from '../data/tuning';
+import { SIM, TRANSITIONS } from '../data/tuning';
 import { HITSTOP } from '../data/fx';
-import { GradePass } from './post';
+import { Pipeline } from './pipeline';
+import { ResolutionScaler, active, readDevice, resolveQuality, type DeviceInfo } from './quality';
 import { UI } from '../ui/ui';
 import { openPause } from '../ui/menus';
 import { MenuList } from '../ui/screens';
 import type { Scene } from '../scenes/scene';
 import { initPhysics } from '../world/physics';
 import { installShaderFixes } from '../world/shaderFixes';
+import { installHaze, setHaze } from '../world/haze';
+import { initSurfaces } from '../world/surfaces';
 
 export type SceneFactory = (game: Game) => Scene;
 export interface GameEvents extends Record<string, unknown> {
@@ -38,10 +26,9 @@ export interface GameEvents extends Record<string, unknown> {
 /** Owns the renderer, input, state, audio, UI and the current scene. */
 export class Game {
   readonly renderer: THREE.WebGLRenderer | null;
-  private composer: EffectComposer | null = null;
-  private renderPass: RenderPass | null = null;
-  bloom: UnrealBloomPass | null = null;
-  private grade = new GradePass();
+  private pipeline: Pipeline | null = null;
+  private device: DeviceInfo;
+  private scaler = new ResolutionScaler();
   readonly ui: UI;
   readonly input = new Input();
   readonly state = new GameState();
@@ -74,10 +61,10 @@ export class Game {
     uiRoot: HTMLElement,
   ) {
     installShaderFixes();
+    installHaze();
     let r: THREE.WebGLRenderer | null = null;
     try {
-      r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-      r.setPixelRatio(Math.min(window.devicePixelRatio || 1, RENDER.maxPixelRatio));
+      r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
       r.toneMapping = THREE.ACESFilmicToneMapping;
       r.toneMappingExposure = 1.0;
       r.outputColorSpace = THREE.SRGBColorSpace;
@@ -90,15 +77,9 @@ export class Game {
     this.renderer = r;
     if (r) {
       r.info.autoReset = false;
-      this.composer = new EffectComposer(r);
-      this.renderPass = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera());
-      this.composer.addPass(this.renderPass);
-      this.composer.addPass(new ShaderPass(NAN_GUARD));
-      this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), BLOOM.strength, BLOOM.radius, BLOOM.threshold);
-      this.composer.addPass(this.bloom);
-      this.composer.addPass(this.grade.pass);
-      this.composer.addPass(new OutputPass());
+      this.pipeline = new Pipeline(r);
     }
+    this.device = readDevice(r?.getContext() ?? null);
     this.ui = new UI(uiRoot);
     this.loop = new FixedLoop(SIM.hz, (dt) => this.tick(dt), SIM.maxStepsPerFrame);
     this.applySettings();
@@ -162,9 +143,14 @@ export class Game {
 
   resize(): void {
     const w = window.innerWidth, h = window.innerHeight;
-    this.renderer?.setSize(w, h, false);
-    this.composer?.setSize(w, h);
-    this.composer?.setPixelRatio(Math.min(window.devicePixelRatio || 1, RENDER.maxPixelRatio));
+    if (this.renderer && this.pipeline) {
+      const ratio = Math.min(window.devicePixelRatio || 1, active.q.maxPixelRatio);
+      this.renderer.setPixelRatio(ratio);
+      this.renderer.setSize(w, h, false);
+      // The scene may render smaller than the canvas; the last pass scales it up.
+      const k = ratio * (active.auto ? this.scaler.scale : 1);
+      this.pipeline.setSize(w * k, h * k, active.q);
+    }
     if (this.scene) {
       this.scene.camera.aspect = w / h;
       this.scene.camera.updateProjectionMatrix();
@@ -176,6 +162,11 @@ export class Game {
     this.input.settings.mouseSens = s.mouseSens;
     this.input.settings.padSens = s.padSens;
     this.input.settings.invertY = s.invertY;
+    const before = active.q;
+    resolveQuality(s.quality, this.device, new URLSearchParams(location.search).get('quality'));
+    if (this.renderer) initSurfaces(this.renderer, active.q);
+    if (before !== active.q) this.scaler = new ResolutionScaler();
+    this.resize();
     this.audio.setVolumes({ master: s.master, effects: s.effects, ambient: s.ambient, music: s.music });
     saveSettings(s);
   }
@@ -218,6 +209,7 @@ export class Game {
     this.hitStopT = Math.max(0, this.hitStopT - dt);
     const alpha = this.loop.advance(dt * slow);
     this.renderNow(alpha, dt * slow);
+    if (active.auto && this.pipeline && !document.hidden && this.scaler.frame(dt, active.q.minScale)) this.resize();
     this.onFrame?.(dt);
     requestAnimationFrame(this.frame);
   };
@@ -227,12 +219,8 @@ export class Game {
     this.scene.render(alpha, dt * this.loop.timeScale);
     if (this.renderer) {
       this.renderer.info.reset();
-      if (this.composer && this.renderPass && this.settings.bloom) {
-        this.renderPass.scene = this.scene.three;
-        this.renderPass.camera = this.scene.camera;
-        this.grade.apply(this.scene.grade, this.scene.post, dt, window.innerWidth, window.innerHeight);
-        this.composer.render();
-      } else this.renderer.render(this.scene.three, this.scene.camera);
+      this.renderer.toneMappingExposure = this.scene.grade.exposure ?? 1;
+      this.pipeline?.render(this.scene.three, this.scene.camera, this.scene.grade, this.scene.post, this.settings.bloom, dt);
       this.drawCalls = this.renderer.info.render.calls;
     }
   }
@@ -251,6 +239,8 @@ export class Game {
       this.scene?.exit();
       this.scene = null;
       this.ui.popAll();
+      setHaze(null);
+      this.scaler.rest();
       const s = f(this);
       this.scene = s;
       this.sceneId = id;

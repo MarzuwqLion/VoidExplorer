@@ -1,4 +1,5 @@
 import type { GameState } from './state';
+import type { QualitySetting } from '../data/quality';
 
 const KEY = 'sojourner.save.v1';
 const SETTINGS_KEY = 'sojourner.settings.v1';
@@ -34,6 +35,7 @@ export interface Settings {
   music: number;
   shake: boolean;
   bloom: boolean;
+  quality: QualitySetting;
 }
 export const DEFAULT_SETTINGS: Settings = {
   mouseSens: 1,
@@ -45,6 +47,7 @@ export const DEFAULT_SETTINGS: Settings = {
   music: 0.6,
   shake: true,
   bloom: true,
+  quality: 'auto',
 };
 export function loadSettings(): Settings {
   try {

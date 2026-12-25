@@ -1,4 +1,5 @@
-import * as THREE from 'three';
+import type * as THREE from 'three';
+import { extendMaterial } from './surfaces';
 
 /** Shared clock for every swaying material (seconds). */
 export const swayTime = { value: 0 };
@@ -8,7 +9,7 @@ export const swayTime = { value: 0 };
  * position; heightWeighted keeps the base still and moves the tips.
  */
 export function addSway(mat: THREE.Material, amount: number, heightWeighted: boolean): void {
-  mat.onBeforeCompile = (shader) => {
+  extendMaterial(mat, 'sway:' + heightWeighted, (shader) => {
     shader.uniforms.uSwayTime = swayTime;
     shader.uniforms.uSwayAmt = { value: amount };
     shader.vertexShader =
@@ -26,6 +27,5 @@ float sw = sin(uSwayTime * 1.7 + swayP.x * 0.31 + swayP.y * 0.23) + 0.45 * sin(u
 transformed.x += sw * uSwayAmt * swayW;
 transformed.z += sw * uSwayAmt * 0.6 * swayW;`,
       );
-  };
-  mat.customProgramCacheKey = () => 'sway:' + amount + ':' + heightWeighted;
+  });
 }

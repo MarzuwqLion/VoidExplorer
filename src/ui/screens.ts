@@ -30,6 +30,8 @@ export interface MenuItem {
   slider?: { get: () => number; set: (v: number) => void; min: number; max: number; step: number; fmt?: (v: number) => string };
   /** Toggle row. */
   toggle?: { get: () => boolean; set: (v: boolean) => void };
+  /** Row that steps through named options. */
+  choice?: { get: () => string; set: (v: string) => void; options: [value: string, label: string][] };
   id?: string;
 }
 
@@ -83,6 +85,15 @@ export class MenuList {
         });
         refresh();
         this.refreshers.push(refresh);
+      } else if (it.choice) {
+        const c = it.choice;
+        b.classList.add('row');
+        h('span', '', it.label, b);
+        const val = h('span', 'val', '', b);
+        const refresh = () => (val.textContent = c.options.find((o) => o[0] === c.get())?.[1] ?? '');
+        b.addEventListener('click', () => this.stepChoice(it, 1));
+        refresh();
+        this.refreshers.push(refresh);
       } else {
         b.textContent = it.label;
         b.addEventListener('click', () => !it.disabled && it.action?.());
@@ -105,6 +116,12 @@ export class MenuList {
       if (!this.items[j].disabled) return this.select(j);
     }
   }
+  private stepChoice(it: MenuItem, d: number): void {
+    const c = it.choice!, n = c.options.length;
+    const i = c.options.findIndex((o) => o[0] === c.get());
+    c.set(c.options[(i + d + n) % n][0]);
+    this.refreshers.forEach((f) => f());
+  }
   update(input: Input): void {
     if (input.pressed('menuUp')) this.moveSel(-1);
     if (input.pressed('menuDown')) this.moveSel(1);
@@ -115,8 +132,10 @@ export class MenuList {
       s.set(Math.min(s.max, Math.max(s.min, s.get() + d)));
       this.refreshers.forEach((f) => f());
     }
+    if (it?.choice && (input.pressed('menuLeft') || input.pressed('menuRight'))) this.stepChoice(it, input.pressed('menuRight') ? 1 : -1);
     if (input.pressed('confirm') && it && !it.disabled) {
       input.consume('confirm');
+      if (it.choice) return this.stepChoice(it, 1);
       if (it.toggle) {
         it.toggle.set(!it.toggle.get());
         this.refreshers.forEach((f) => f());

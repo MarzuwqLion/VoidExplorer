@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { SPACE_LOOKS } from '../data/skies';
+import { buildSpaceRig } from '../world/sky';
 import { GRADES } from '../data/atmosphere';
 import { Scene } from './scene';
 import { MapSim } from './mapSim';
@@ -55,10 +57,13 @@ export class SystemMapScene extends Scene {
       this.sim.z = st.ship.z;
       this.sim.heading = st.ship.heading;
     }
-    this.three.background = new THREE.Color(0x02050d);
+    const space = buildSpaceRig(g.renderer, SPACE_LOOKS.map, new THREE.Vector3(0, 0, -1));
+    this.onExit(() => space.dispose());
+    this.three.add(space.dome);
+    this.three.environment = space.env;
+    this.three.environmentIntensity = 0.5;
     this.three.add(makeStarfield(3000, 2500, 3));
     this.three.add(makeStar(STAR.radius));
-    this.three.add(new THREE.AmbientLight(0x8090b0, 0.35));
     const sunLight = new THREE.PointLight(0xffd0a0, 3.2, 0, 0);
     this.three.add(sunLight);
     const orbitMat = new THREE.LineBasicMaterial({ color: 0x3a5a7a, transparent: true, opacity: 0.45 });

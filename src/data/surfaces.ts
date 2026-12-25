@@ -1,0 +1,43 @@
+/** Generated surface textures. One layer each in a shared texture array: bump, tone and roughness detail. */
+export const SURF = { rock: 0, soil: 1, gravel: 2, snow: 3, panel: 4, metal: 5, concrete: 6, bark: 7, fabric: 8, ice: 9, hide: 10, deck: 11, skin: 12, paint: 13 } as const;
+export type SurfId = keyof typeof SURF;
+export const SURF_COUNT = Object.keys(SURF).length;
+
+export interface SurfaceDef {
+  /** Metres covered by one repeat of the texture. */
+  size: number;
+  /** Bump height, tone contrast and roughness contrast. */
+  bump: number;
+  tone: number;
+  gloss: number;
+  rough: number;
+  metal: number;
+}
+export const SURFACES: Record<SurfId, SurfaceDef> = {
+  rock: { size: 3.6, bump: 0.075, tone: 0.75, gloss: 0.35, rough: 0.88, metal: 0 },
+  soil: { size: 2.4, bump: 0.045, tone: 0.7, gloss: 0.25, rough: 0.95, metal: 0 },
+  gravel: { size: 1.6, bump: 0.03, tone: 0.7, gloss: 0.3, rough: 0.92, metal: 0 },
+  snow: { size: 3.2, bump: 0.035, tone: 0.16, gloss: 0.4, rough: 0.72, metal: 0 },
+  panel: { size: 3, bump: 0.018, tone: 0.5, gloss: 0.6, rough: 0.55, metal: 0.55 },
+  metal: { size: 1.4, bump: 0.005, tone: 0.42, gloss: 0.65, rough: 0.46, metal: 0.75 },
+  concrete: { size: 2.6, bump: 0.012, tone: 0.45, gloss: 0.3, rough: 0.9, metal: 0 },
+  bark: { size: 1.3, bump: 0.035, tone: 0.75, gloss: 0.2, rough: 0.9, metal: 0 },
+  fabric: { size: 0.16, bump: 0.0011, tone: 0.3, gloss: 0.15, rough: 0.92, metal: 0 },
+  ice: { size: 3, bump: 0.012, tone: 0.45, gloss: 0.5, rough: 0.16, metal: 0 },
+  hide: { size: 0.5, bump: 0.007, tone: 0.55, gloss: 0.5, rough: 0.6, metal: 0 },
+  deck: { size: 2.4, bump: 0.012, tone: 0.45, gloss: 0.6, rough: 0.5, metal: 0.5 },
+  skin: { size: 0.12, bump: 0.00035, tone: 0.12, gloss: 0.25, rough: 0.56, metal: 0 },
+  paint: { size: 0.6, bump: 0.0012, tone: 0.32, gloss: 0.6, rough: 0.48, metal: 0.25 },
+};
+
+/** Wear on boxes: width of the worn edge (m), its strength, and how high grime climbs from the base (m) and how dark. */
+export const WEAR = { edge: 0.05, strength: 0.55, grimeHeight: 0.7, grime: 0.4 };
+/** Large-scale tone variation that hides texture repeats: scale relative to the detail and strength. */
+export const MACRO = { scale: 0.137, strength: 0.5 };
+
+/** Brightness of glowing level pieces (light strips, lamps). */
+export const LEVEL_GLOW = 2.6;
+
+/** Ground blending: how much texture height decides a border, its softness, the large-scale tone variation, and how fast
+ * bumps fade with distance squared so far ground does not shimmer. */
+export const TERRAIN_BLEND = { contrast: 0.7, depth: 0.25, macro: 0.031, macroStrength: 1.1, bumpFade: 0.0006 };

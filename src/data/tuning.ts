@@ -187,9 +187,6 @@ export const TRANSITIONS = { landing: 4, takeoff: 3, fade: 0.4, introCard: 9 };
 /** Rendering budget. */
 export const RENDER = { maxPixelRatio: 1.5, shadowMapSize: 2048, maxDrawCalls: 300, maxActiveEnemies: 12 };
 
-/** Bloom post-processing. */
-export const BLOOM = { strength: 0.45, radius: 0.35, threshold: 0.82 };
-
 /** Over-the-shoulder dialogue shot: distance behind the commander's head and to the side (m), lift (m), where the
  * speaker sits right of centre (deg), how far left of centre the commander may sit (deg), collision probe radius (m). */
 export const DIALOGUE_CAM = { back: 1.0, side: 0.95, rise: 0.02, speakerDeg: 7, commanderMaxDeg: 26, probe: 0.2, minBack: 0.55 };

@@ -7,7 +7,7 @@ import { FieldScene } from './fieldScene';
 import { WalkWorld, type Interactable } from '../world/walkWorld';
 import { buildLevelView } from '../world/levelView';
 import { terrainArrays, buildTerrainMesh } from '../world/terrain';
-import { buildSky, skyPlanet } from '../world/sky';
+import { PlanetLight } from '../world/planetLight';
 import { buildShuttle } from '../world/models/ship';
 import { NAMES, speakerName, type MissionPlanet, type ResourceId } from '../data/names';
 import { PLANET_BY_ID } from '../data/planets';
@@ -33,7 +33,7 @@ export class PlanetScene extends FieldScene {
   planet!: MissionPlanet;
   level!: PlanetLevel;
   mission!: Mission;
-  private sun!: THREE.DirectionalLight;
+  private light!: PlanetLight;
   private outsideT = 0;
   private lastInside = new THREE.Vector3();
   private leaving = false;
@@ -74,24 +74,12 @@ export class PlanetScene extends FieldScene {
     const lv = buildLevelView(world.level.prims);
     this.byId = lv.byId;
     this.three.add(lv.group);
-    this.three.add(buildSky(level.sky));
-    for (const sp of level.skyPlanets ?? []) this.three.add(skyPlanet(sp.color, sp.ring, sp.dir, sp.size));
-    this.three.fog = new THREE.Fog(level.fog.color, level.fog.near, level.fog.far);
-    this.three.add(new THREE.HemisphereLight(level.light.hemiSky, level.light.hemiGround, level.light.hemi));
-    this.sun = new THREE.DirectionalLight(level.light.sunColor, level.light.sun);
-    this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(2048, 2048);
-    const sc = this.sun.shadow.camera;
-    sc.left = sc.bottom = -45;
-    sc.right = sc.top = 45;
-    sc.near = 1;
-    sc.far = 200;
-    this.sun.shadow.bias = -0.0005;
-    this.three.add(this.sun, this.sun.target);
+    this.light = new PlanetLight(g.renderer, this.planet, this.three, this.post);
+    this.onExit(() => this.light.dispose());
     this.camera.far = 1200;
     this.three.add(this.beam.mesh);
     // Work lights, mist, shafts, steam, motes and the flock; ground scatter and drifts.
-    this.ambience = new Ambience(this.planet, level.sky.sunDir, level.lamps ?? [], world.physics);
+    this.ambience = new Ambience(this.planet, this.light.sunDir, level.lamps ?? [], world.physics);
     this.three.add(this.ambience.group, buildScatter(this.planet, level.terrain, world.physics, world.level.prims));
     if (level.weather === 'snow') {
       const nav = world.nav, terrain = level.terrain;
@@ -381,9 +369,7 @@ export class PlanetScene extends FieldScene {
   render(alpha: number, frameDt: number): void {
     super.render(alpha, frameDt);
     const p = this.commander.root.position;
-    const d = this.level.sky.sunDir.clone().normalize();
-    this.sun.position.set(p.x + d.x * 80, p.y + d.y * 80, p.z + d.z * 80);
-    this.sun.target.position.copy(p);
+    this.light.follow(p);
     for (const n of this.nodes.values()) if (!n.done) n.view.rotation.y += frameDt * 0.4;
     if (this.lamp) this.lamp.position.set(p.x, p.y + 2.2, p.z).addScaledVector(this.world.cam.forward(), 1.5);
     if (this.beacon) (this.beacon.material as THREE.MeshBasicMaterial).opacity = 0.35 + Math.sin(this.t * 3) * 0.1;

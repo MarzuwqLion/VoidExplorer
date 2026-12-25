@@ -1,0 +1,185 @@
+import * as THREE from 'three';
+import { SURF_COUNT } from '../data/surfaces';
+
+/**
+ * Draws every surface into one layer of a texture array. Red and green hold the bump gradient, blue the tone and alpha
+ * the roughness detail (0.5 is neutral), so a material needs a single texture read per projection.
+ */
+const BAKE_FRAG = `
+varying vec2 vUv; uniform int uLayer; uniform float uTexel;
+float h21(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+vec2 h22(vec2 p) { return vec2(h21(p), h21(p + 71.7)); }
+float n2(vec2 p, vec2 per) {
+  vec2 i = floor(p), f = fract(p); f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  return mix(mix(h21(mod(i, per)), h21(mod(i + vec2(1, 0), per)), f.x), mix(h21(mod(i + vec2(0, 1), per)), h21(mod(i + vec2(1, 1), per)), f.x), f.y);
+}
+float fbm(vec2 uv, vec2 per, int oct) {
+  float s = 0.0, a = 0.5, n = 0.0; vec2 p = uv * per;
+  for (int i = 0; i < 9; i++) { if (i >= oct) break; s += a * n2(p, per); n += a; a *= 0.53; p *= 2.0; per *= 2.0; p += 0.37; }
+  return s / n;
+}
+float ridged(vec2 uv, vec2 per, int oct) {
+  float s = 0.0, a = 0.5, n = 0.0; vec2 p = uv * per;
+  for (int i = 0; i < 9; i++) { if (i >= oct) break; s += a * (1.0 - abs(n2(p, per) * 2.0 - 1.0)); n += a; a *= 0.55; p *= 2.0; per *= 2.0; p += 0.61; }
+  return s / n;
+}
+/** Distance to the nearest cell point, distance to the nearest cell border, and a random value per cell. */
+vec3 cells(vec2 uv, float per) {
+  vec2 p = uv * per, i = floor(p), f = fract(p), mr = vec2(0.0); float md = 8.0, id = 0.0; vec2 mg = vec2(0.0);
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 g = vec2(float(x), float(y)), c = mod(i + g, per), r = g + h22(c) * 0.85 + 0.075 - f; float d = dot(r, r);
+    if (d < md) { md = d; mr = r; mg = g; id = h21(c + 3.3); }
+  }
+  float e = 8.0;
+  for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) {
+    vec2 g = mg + vec2(float(x), float(y)), r = g + h22(mod(i + g, per)) * 0.85 + 0.075 - f;
+    if (dot(mr - r, mr - r) > 1e-5) e = min(e, dot(0.5 * (mr + r), normalize(r - mr)));
+  }
+  return vec3(sqrt(md), e, id);
+}
+/** A field of randomly tilted flat faces, 0 to 1. */
+float facet(vec2 uv, vec2 per) {
+  vec2 p = uv * per, i = floor(p), f = fract(p); float best = -1.0;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 g = vec2(float(x), float(y)), c = mod(i + g, per), r = f - g - h22(c); vec2 tilt = h22(c + 9.1) * 2.0 - 1.0;
+    best = max(best, h21(c + 4.7) * 0.35 + 0.65 + dot(r, tilt) * 0.55 - dot(r, r) * 0.55);
+  }
+  return clamp(best, 0.0, 1.0);
+}
+float seam(float x, float w) { return smoothstep(0.0, w, min(fract(x), 1.0 - fract(x))); }
+/** Distance (0 to 1) from the border of a brick-like plate, and an id for the plate. */
+vec2 plate(vec2 uv, vec2 n, float shift) {
+  float row = floor(uv.y * n.y); float x = uv.x * n.x + shift * mod(row, 2.0) + floor(h21(vec2(row, 5.0)) * n.x);
+  vec2 f = vec2(fract(x), fract(uv.y * n.y)); vec2 e = min(f, 1.0 - f) / n;
+  return vec2(min(e.x, e.y), h21(vec2(mod(floor(x), n.x), row)));
+}
+float scratches(vec2 uv) {
+  float s = 0.0;
+  for (int i = 0; i < 4; i++) {
+    float fi = float(i);
+    vec2 q = uv + vec2(fbm(uv + fi * 0.17, vec2(3.0), 2) * 0.05, 0.0);
+    vec2 per = i < 2 ? vec2(3.0, 90.0) : vec2(90.0, 3.0);
+    s = max(s, smoothstep(0.86, 0.97, n2(q * per + fi * 13.0, per)) * smoothstep(0.45, 0.7, n2(uv * 5.0 + fi * 3.0, vec2(5.0))));
+  }
+  return s;
+}
+/** x height, y tone, z roughness, each 0 to 1. */
+vec3 surf(vec2 uv) {
+  if (uLayer == 0) {
+    // Broken faces at two sizes, tilted at random, cut by layers of sediment.
+    vec2 w = uv + (vec2(fbm(uv, vec2(3.0), 5), fbm(uv + 0.5, vec2(3.0), 5)) - 0.5) * 0.35;
+    float f1 = facet(w * vec2(1.0, 1.0), vec2(4.0, 6.0)), f2 = facet(w + 0.31, vec2(11.0, 15.0));
+    float strata = fbm(vec2(uv.x, w.y), vec2(2.0, 11.0), 6), big = ridged(w, vec2(3.0), 6), fine = fbm(uv, vec2(16.0), 6);
+    float stain = fbm(uv + 0.7, vec2(3.0, 2.0), 5);
+    float h = f1 * 0.42 + f2 * 0.16 + strata * 0.26 + big * 0.22 + fine * 0.14;
+    return vec3(h, 0.1 + h * 0.42 + (strata - 0.5) * 0.3 + (stain - 0.5) * 0.35 + fine * 0.14, 0.45 + 0.25 * fine);
+  }
+  if (uLayer == 1) {
+    float a = fbm(uv, vec2(5.0), 7), b = ridged(uv + 0.2, vec2(14.0), 4); vec3 c = cells(uv, 22.0);
+    float pebble = smoothstep(0.32, 0.12, c.x) * step(0.78, c.z);
+    float straw = smoothstep(0.72, 0.9, n2(uv * vec2(18.0, 120.0) + fbm(uv, vec2(4.0), 2) * 8.0, vec2(18.0, 120.0)));
+    return vec3(a * 0.6 + b * 0.18 + pebble * 0.22 + straw * 0.08, 0.2 + a * 0.55 + pebble * 0.16 + straw * 0.12, 0.6 - pebble * 0.25);
+  }
+  if (uLayer == 2) {
+    vec3 c = cells(uv, 13.0), d = cells(uv + 0.4, 34.0); float f = fbm(uv, vec2(6.0), 6);
+    float s1 = smoothstep(0.02, 0.24, c.y) * step(0.45, c.z), s2 = smoothstep(0.0, 0.25, d.y);
+    return vec3(max(s1 * (0.55 + 0.4 * c.z), s2 * 0.34 * (0.5 + d.z)) + f * 0.16, 0.2 + mix(s2 * 0.24 * (0.5 + d.z), 0.2 + 0.4 * c.z, s1) + f * 0.22, 0.62 - s1 * 0.22);
+  }
+  if (uLayer == 3) {
+    float dune = ridged(uv + fbm(uv, vec2(2.0), 3) * 0.2, vec2(3.0, 5.0), 3), f = fbm(uv, vec2(24.0), 5), g = n2(uv * 160.0, vec2(160.0));
+    return vec3(dune * 0.55 + f * 0.3 + g * 0.05, 0.34 + dune * 0.22 + f * 0.2, 0.7 - smoothstep(0.8, 0.95, g) * 0.6 - dune * 0.15);
+  }
+  if (uLayer == 4) {
+    vec2 p = plate(uv, vec2(2.0, 3.0), 0.5), q = plate(uv + vec2(0.13, 0.0), vec2(6.0, 3.0), 0.0);
+    float inner = step(0.7, p.y);
+    float groove = smoothstep(0.003, 0.009, p.x) * mix(1.0, smoothstep(0.002, 0.005, q.x), inner);
+    vec2 rv = abs(fract(uv * vec2(24.0, 18.0)) - 0.5) / vec2(24.0, 18.0); float rivet = smoothstep(0.0075, 0.005, length(rv)) * smoothstep(0.03, 0.024, p.x) * smoothstep(0.012, 0.016, p.x);
+    float g = fbm(uv, vec2(4.0, 3.0), 7), drip = fbm(uv, vec2(40.0, 3.0), 4), s = scratches(uv);
+    float dirt = smoothstep(0.03, 0.0, p.x) * g;
+    return vec3(groove * 0.75 + p.y * 0.12 + rivet * 0.25 + g * 0.05 - s * 0.05, 0.12 + groove * 0.28 + p.y * 0.12 + g * 0.2 + drip * 0.14 + s * 0.22 - dirt * 0.25, 0.32 + g * 0.42 + dirt * 0.4 - s * 0.25);
+  }
+  if (uLayer == 5) {
+    float b = n2(uv * vec2(4.0, 220.0), vec2(4.0, 220.0)), g = fbm(uv, vec2(5.0), 7), s = scratches(uv), pit = smoothstep(0.7, 0.85, fbm(uv + 0.3, vec2(18.0), 4));
+    return vec3(0.5 + b * 0.1 + g * 0.2 - s * 0.3 - pit * 0.35, 0.28 + g * 0.32 + b * 0.08 + s * 0.22 - pit * 0.14, 0.25 + g * 0.5 - s * 0.2 + pit * 0.3);
+  }
+  if (uLayer == 6) {
+    float g = fbm(uv, vec2(5.0), 7), p = smoothstep(0.24, 0.1, cells(uv, 26.0).x) * step(0.7, cells(uv, 26.0).z), s = seam(uv.x * 2.0, 0.008) * seam(uv.y * 2.0, 0.008);
+    float crack = smoothstep(0.0, 0.012, cells(uv + fbm(uv, vec2(6.0), 4) * 0.12, 3.0).y);
+    return vec3(g * 0.35 + s * 0.5 - p * 0.18 + crack * 0.22, 0.12 + g * 0.5 + s * 0.16 + crack * 0.1 - p * 0.08, 0.45 + g * 0.2);
+  }
+  if (uLayer == 7) {
+    vec2 w = uv + vec2(fbm(uv, vec2(4.0, 2.0), 4) * 0.12, 0.0); float r = ridged(w, vec2(11.0, 3.0), 5), k = fbm(uv, vec2(9.0, 5.0), 6);
+    return vec3(r * 0.8 + k * 0.2, 0.05 + r * 0.6 + k * 0.25, 0.6);
+  }
+  if (uLayer == 8) {
+    vec2 p = uv * 32.0; float o = mod(floor(p.x) + floor(p.y), 2.0); vec2 f = fract(p) - 0.5;
+    float t = mix(cos(f.x * 3.14159) * (0.7 + 0.3 * cos(f.y * 6.283)), cos(f.y * 3.14159) * (0.7 + 0.3 * cos(f.x * 6.283)), o), g = fbm(uv, vec2(4.0), 5);
+    return vec3(t, 0.2 + t * 0.36 + g * 0.22, 0.6 - t * 0.1);
+  }
+  if (uLayer == 9) {
+    vec2 w = uv + fbm(uv, vec2(4.0), 4) * 0.12; float c = cells(w, 5.0).y, d = cells(w + 0.37, 13.0).y, g = fbm(uv, vec2(3.0), 6);
+    float crack = 1.0 - smoothstep(0.0, 0.03, c), fine = 1.0 - smoothstep(0.0, 0.04, d);
+    return vec3(g * 0.5 - crack * 0.4, 0.28 + g * 0.35 + crack * 0.35 + fine * 0.14, 0.3 + g * 0.4 + crack * 0.4);
+  }
+  if (uLayer == 10) {
+    vec3 c = cells(uv + (fbm(uv, vec2(5.0), 3) - 0.5) * 0.06, 13.0), d = cells(uv + 0.2, 34.0); float g = fbm(uv, vec2(4.0), 5);
+    float s = smoothstep(0.0, 0.28, c.y);
+    return vec3(s * 0.65 + smoothstep(0.0, 0.3, d.y) * 0.2 + c.z * 0.15, 0.12 + s * 0.3 + c.z * 0.18 + g * 0.24, 0.65 - s * 0.3);
+  }
+  if (uLayer == 11) {
+    vec2 p = plate(uv, vec2(2.0, 2.0), 0.0); vec2 k = uv * 24.0; float o = mod(floor(k.x) + floor(k.y), 2.0); vec2 f = fract(k) - 0.5; f = o > 0.5 ? vec2(f.x + f.y, f.x - f.y) : vec2(f.x - f.y, f.x + f.y);
+    float tread = smoothstep(0.2, 0.12, abs(f.x)) * smoothstep(0.55, 0.42, abs(f.y)), groove = smoothstep(0.004, 0.01, p.x), g = fbm(uv, vec2(4.0), 7), s = scratches(uv);
+    tread *= groove * smoothstep(0.02, 0.03, p.x);
+    return vec3(groove * 0.6 + tread * 0.3, 0.16 + groove * 0.2 + g * 0.3 + tread * 0.1 + s * 0.14, 0.4 + g * 0.45 - tread * 0.28 - s * 0.1);
+  }
+  if (uLayer == 12) {
+    vec3 c = cells(uv, 30.0); float g = fbm(uv, vec2(5.0), 6);
+    return vec3(smoothstep(0.0, 0.3, c.y) * 0.6 + g * 0.4, 0.3 + g * 0.4, 0.45 + g * 0.15);
+  }
+  float g = fbm(uv, vec2(4.0), 7), s = scratches(uv), chip = smoothstep(0.66, 0.7, fbm(uv + 0.6, vec2(9.0), 6));
+  return vec3(0.6 + g * 0.1 - s * 0.35 - chip * 0.4, 0.34 + g * 0.24 + s * 0.2 + chip * 0.14, 0.25 + g * 0.5 + chip * 0.2);
+}
+void main() {
+  vec3 c = surf(vUv), x = surf(vUv + vec2(uTexel, 0.0)), y = surf(vUv + vec2(0.0, uTexel));
+  vec2 grad = (vec2(x.x, y.x) - c.x) / uTexel;
+  gl_FragColor = vec4(clamp(grad / 48.0, -1.0, 1.0) * 0.5 + 0.5, clamp(c.yz, 0.0, 1.0));
+}`;
+
+/** Largest bump gradient the texture can store, in height units per texture repeat. */
+export const BUMP_RANGE = 48;
+
+export function bakeSurfaces(r: THREE.WebGLRenderer, size: number, anisotropy: number): THREE.WebGLArrayRenderTarget {
+  const rt = new THREE.WebGLArrayRenderTarget(size, size, SURF_COUNT, {
+    depthBuffer: false,
+    generateMipmaps: true,
+    minFilter: THREE.LinearMipmapLinearFilter,
+    magFilter: THREE.LinearFilter,
+    wrapS: THREE.RepeatWrapping,
+    wrapT: THREE.RepeatWrapping,
+    anisotropy: Math.min(anisotropy, r.capabilities.getMaxAnisotropy()),
+  });
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uLayer: { value: 0 }, uTexel: { value: 1 / size } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: BAKE_FRAG,
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const scene = new THREE.Scene(), cam = new THREE.Camera();
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
+  quad.frustumCulled = false;
+  scene.add(quad);
+  const before = r.getRenderTarget();
+  for (let i = 0; i < SURF_COUNT; i++) {
+    // Mipmaps are built once, after the last layer.
+    rt.texture.mipmapsAutoUpdate = i === SURF_COUNT - 1;
+    mat.uniforms.uLayer.value = i;
+    r.setRenderTarget(rt, i);
+    r.render(scene, cam);
+  }
+  r.setRenderTarget(before);
+  quad.geometry.dispose();
+  mat.dispose();
+  return rt;
+}

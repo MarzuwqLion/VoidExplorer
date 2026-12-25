@@ -4,22 +4,20 @@ import { TREE_SWAY } from '../data/ambience';
 import type { Prim, RockPrim, TreePrim, BoxPrim } from './level';
 import { Rng } from '../core/rng';
 import { quatYawPitch } from './level';
+import { surface, type SurfSpace } from './surfaces';
+import { LEVEL_GLOW, type SurfId } from '../data/surfaces';
 
 function key(p: { color: number; emissive?: number; mat?: string }): string {
   return p.color + ':' + (p.emissive ?? 0) + ':' + (p.mat ?? '');
 }
-function material(p: { color: number; emissive?: number; mat?: string }): THREE.Material {
-  const metal = p.mat === 'metal';
-  return new THREE.MeshStandardMaterial({
-    color: p.color,
-    roughness: metal ? 0.55 : p.mat === 'glass' ? 0.1 : 0.9,
-    metalness: metal ? 0.45 : p.mat === 'glass' ? 0.5 : 0.05,
-    emissive: p.emissive ?? 0,
-    emissiveIntensity: p.emissive ? 1.6 : 1,
-    flatShading: true,
-    transparent: p.mat === 'glass',
-    opacity: p.mat === 'glass' ? 0.35 : 1,
-  });
+/** Which generated surface a level material uses. */
+const SURF_OF: Record<string, SurfId> = { metal: 'panel', concrete: 'concrete', rock: 'rock', organic: 'bark', fabric: 'fabric', ground: 'soil' };
+
+/** Lit material for a level piece. Boxes get plating, worn edges and grime in their own space. */
+export function levelMaterial(p: { color: number; emissive?: number; mat?: string }, space: SurfSpace): THREE.Material {
+  if (p.mat === 'glass') return new THREE.MeshStandardMaterial({ color: p.color, roughness: 0.08, metalness: 0.3, transparent: true, opacity: 0.3, emissive: p.emissive ?? 0 });
+  if (p.emissive) return new THREE.MeshStandardMaterial({ color: p.color, emissive: p.emissive, emissiveIntensity: LEVEL_GLOW, roughness: 0.6 });
+  return surface(SURF_OF[p.mat ?? 'concrete'] ?? 'concrete', { color: p.color, space });
 }
 
 /** Low-poly rock geometry variant. */
@@ -68,7 +66,7 @@ export function buildLevelView(prims: Prim[]): { group: THREE.Group; byId: Map<s
       );
       if (p.id) {
         // Named boxes are separate meshes so they can be hidden or animated.
-        const mesh = new THREE.Mesh(unitBox, material(p));
+        const mesh = new THREE.Mesh(unitBox, levelMaterial(p, 'box'));
         mesh.applyMatrix4(m);
         mesh.castShadow = !p.noShadow;
         mesh.receiveShadow = true;
@@ -84,13 +82,14 @@ export function buildLevelView(prims: Prim[]): { group: THREE.Group; byId: Map<s
       const len = Math.hypot(dx, dz);
       const th = p.thickness ?? 0.4;
       const q = quatYawPitch(Math.atan2(-dx, -dz), Math.atan2(dy, len));
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(p.width, th, Math.hypot(len, dy)), material(p));
-      mesh.position.set((p.x0 + p.x1) / 2, (p.y0 + p.y1) / 2 - th / 2, (p.z0 + p.z1) / 2);
+      const mesh = new THREE.Mesh(unitBox, levelMaterial(p, 'box'));
+      mesh.scale.set(p.width, th, Math.hypot(len, dy));
       mesh.quaternion.set(q.x, q.y, q.z, q.w);
+      mesh.position.set((p.x0 + p.x1) / 2, (p.y0 + p.y1) / 2 - th / 2, (p.z0 + p.z1) / 2).sub(new THREE.Vector3(0, th / 2, 0).applyQuaternion(mesh.quaternion));
       mesh.castShadow = mesh.receiveShadow = true;
       group.add(mesh);
     } else if (p.kind === 'cyl') {
-      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(p.rTop ?? p.r, p.r, p.h, p.seg ?? 10), material(p));
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(p.rTop ?? p.r, p.r, p.h, p.seg && p.seg < 9 ? p.seg : 28), levelMaterial(p, 'world'));
       mesh.position.set(p.x, (p.y ?? 0) + p.h / 2, p.z);
       mesh.castShadow = !p.noShadow;
       mesh.receiveShadow = true;
@@ -109,9 +108,9 @@ export function buildLevelView(prims: Prim[]): { group: THREE.Group; byId: Map<s
       );
     } else if (p.kind === 'tree') trees.push(p);
   }
-  for (const { p, m } of boxes.values()) group.add(instanced(unitBox, material(p), m, !p.noShadow));
+  for (const { p, m } of boxes.values()) group.add(instanced(unitBox, levelMaterial(p, 'box'), m, !p.noShadow));
   const rockGeos = [0, 1, 2, 3].map((s) => rockGeometry(s));
-  for (const { p, m, v } of rocks.values()) group.add(instanced(rockGeos[v], material({ ...p, mat: 'rock' }), m));
+  for (const { p, m, v } of rocks.values()) group.add(instanced(rockGeos[v], levelMaterial({ ...p, mat: 'rock' }, 'world'), m));
   if (trees.length) group.add(buildTrees(trees));
   return { group, byId };
 }
@@ -130,7 +129,7 @@ function buildTrees(trees: TreePrim[]): THREE.Group {
     const trunkGeo = new THREE.CylinderGeometry(0.6, 1, 1, 6);
     trunkGeo.translate(0, 0.5, 0);
     const trunkMats = list.map((t) => new THREE.Matrix4().compose(new THREE.Vector3(t.x, t.y ?? 0, t.z), new THREE.Quaternion(), new THREE.Vector3(t.r, t.h, t.r)));
-    g.add(instanced(trunkGeo, material({ color: s.color, mat: 'organic' }), trunkMats));
+    g.add(instanced(trunkGeo, levelMaterial({ color: s.color, mat: 'organic' }, 'world'), trunkMats));
     if (s.style === 'dead') continue;
     const canopyGeo = s.style === 'fan' ? fanGeometry() : new THREE.SphereGeometry(1, 7, 5);
     const r = new Rng(s.seed);
@@ -143,7 +142,7 @@ function buildTrees(trees: TreePrim[]): THREE.Group {
       );
     });
     // Canopies sway in the wind (their own material copy so shared prop materials stay still).
-    const canopyMat = material({ color: s.canopy, mat: 'organic', emissive: s.style === 'fan' ? s.canopy & 0x0f0f0f : 0 }).clone();
+    const canopyMat = surface('hide', { color: s.canopy, space: 'world' });
     addSway(canopyMat, TREE_SWAY, false);
     g.add(instanced(canopyGeo, canopyMat, cMats));
   }

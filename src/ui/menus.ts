@@ -3,6 +3,7 @@ import { MenuScreen, h, type Screen } from './screens';
 import type { Input } from '../core/input';
 import { INPUT } from '../data/tuning';
 import { CONTROLS_TABLE } from '../data/controls';
+import type { QualitySetting } from '../data/quality';
 
 /** Controls screen: both layouts side by side. */
 export class ControlsScreen implements Screen {
@@ -60,6 +61,7 @@ export function openSettings(game: Game): void {
         { label: 'Ambient volume', slider: { get: () => s.ambient, set: (v) => ((s.ambient = v), apply()), min: 0, max: 1, step: 0.05, fmt: pct } },
         { label: 'Music volume', slider: { get: () => s.music, set: (v) => ((s.music = v), apply()), min: 0, max: 1, step: 0.05, fmt: pct } },
         { label: 'Screen shake', toggle: { get: () => s.shake, set: (v) => ((s.shake = v), apply()) } },
+        { label: 'Graphics quality', choice: { get: () => s.quality, set: (v) => ((s.quality = v as QualitySetting), apply()), options: [['auto', 'Automatic'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']] } },
         { label: 'Bloom', toggle: { get: () => s.bloom, set: (v) => ((s.bloom = v), apply()) } },
         { label: 'Back', action: () => game.ui.pop() },
       ],

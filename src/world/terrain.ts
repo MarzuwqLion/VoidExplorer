@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { TERRAIN_SHADE } from '../data/ambience';
 import { valueNoise } from '../core/rng';
+import { terrainMaterial } from './terrainMaterial';
+import type { SurfId } from '../data/surfaces';
 
 export interface TerrainDef {
   min: number;
@@ -9,6 +11,9 @@ export interface TerrainDef {
   step: number;
   height: (x: number, z: number) => number;
   color: (x: number, z: number, h: number, slope: number) => THREE.Color;
+  /** The three ground surfaces and how much of each shows at a point. The third also covers steep faces. */
+  layers: [SurfId, SurfId, SurfId];
+  mix: (x: number, z: number, h: number, slope: number) => [number, number, number];
   /** Extra visual ring beyond the playable area (m). */
   skirt?: number;
 }
@@ -41,12 +46,13 @@ export function buildTerrainMesh(d: TerrainDef, arrays = terrainArrays(d)): THRE
   geo.setIndex(new THREE.BufferAttribute(arrays.idx, 1));
   geo.computeVertexNormals();
   const nor = geo.attributes.normal as THREE.BufferAttribute;
-  const col = new Float32Array(arrays.verts.length);
+  const col = new Float32Array(arrays.verts.length), mix = new Float32Array(arrays.verts.length);
   const n = arrays.n, T = TERRAIN_SHADE;
   for (let i = 0; i < arrays.verts.length / 3; i++) {
     const x = arrays.verts[i * 3], y = arrays.verts[i * 3 + 1], z = arrays.verts[i * 3 + 2];
     const slope = 1 - nor.getY(i);
     const c = d.color(x, z, y, slope);
+    mix.set(d.mix(x, z, y, slope), i * 3);
     // Creases darken and crests lighten (curvature from the grid neighbours); fine noise breaks up flat colour.
     const gi = i % n, gj = Math.floor(i / n);
     const h = (a: number, b: number) => arrays.verts[(Math.min(n - 1, Math.max(0, b)) * n + Math.min(n - 1, Math.max(0, a))) * 3 + 1];
@@ -55,7 +61,8 @@ export function buildTerrainMesh(d: TerrainDef, arrays = terrainArrays(d)): THRE
     col.set([c.r * k, c.g * k, c.b * k], i * 3);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true });
+  geo.setAttribute('aMix', new THREE.BufferAttribute(mix, 3));
+  const m = terrainMaterial(d.layers);
   const mesh = new THREE.Mesh(geo, m);
   mesh.receiveShadow = true;
   mesh.name = 'terrain';
@@ -65,7 +72,7 @@ export function buildTerrainMesh(d: TerrainDef, arrays = terrainArrays(d)): THRE
     const sg = new THREE.PlaneGeometry((d.max - d.min) + S * 2, (d.max - d.min) + S * 2, Math.round(((d.max - d.min) + S * 2) / step), Math.round(((d.max - d.min) + S * 2) / step));
     sg.rotateX(-Math.PI / 2);
     const p = sg.attributes.position as THREE.BufferAttribute;
-    const sc = new Float32Array(p.count * 3);
+    const sc = new Float32Array(p.count * 3), sm = new Float32Array(p.count * 3);
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), z = p.getZ(i);
       const inside = x > d.min - 1 && x < d.max + 1 && z > d.min - 1 && z < d.max + 1;
@@ -74,8 +81,10 @@ export function buildTerrainMesh(d: TerrainDef, arrays = terrainArrays(d)): THRE
       p.setY(i, y);
       const c = d.color(cx, cz, y, 0.3);
       sc.set([c.r, c.g, c.b], i * 3);
+      sm.set(d.mix(cx, cz, y, 0.3), i * 3);
     }
     sg.setAttribute('color', new THREE.BufferAttribute(sc, 3));
+    sg.setAttribute('aMix', new THREE.BufferAttribute(sm, 3));
     sg.computeVertexNormals();
     const skirt = new THREE.Mesh(sg, m);
     skirt.receiveShadow = true;

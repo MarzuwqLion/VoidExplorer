@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Game } from '../core/game';
 import type { SceneId } from '../core/state';
 import { GRADES, type Grade } from '../data/atmosphere';
-import type { PostState } from '../core/post';
+import type { PostState } from '../core/pipeline';
 
 /** Scene-specific hooks for the debug API. */
 export interface SceneApi {

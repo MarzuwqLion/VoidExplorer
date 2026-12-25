@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { SPACE_LOOKS } from '../data/skies';
+import { buildSpaceRig } from '../world/sky';
 import { GRADES } from '../data/atmosphere';
 import { Scene } from './scene';
 import { MenuScreen, h } from '../ui/screens';
@@ -22,12 +24,14 @@ export class EndScene extends Scene {
   private ship = buildShip();
   enter(): void {
     const g = this.game;
-    this.three.background = new THREE.Color(0x02040a);
     this.three.add(makeStarfield(2500, 1500, 9));
     const star = makeStar(50, undefined, { spriteCore: true });
     star.position.set(560, 170, -700);
     this.three.add(star);
-    this.three.add(new THREE.AmbientLight(0x6070a0, 0.6));
+    const space = buildSpaceRig(g.renderer, SPACE_LOOKS.end, star.position);
+    this.onExit(() => space.dispose());
+    this.three.add(space.dome);
+    this.three.environment = space.env;
     const key = new THREE.DirectionalLight(0xffc080, 2.4);
     key.position.copy(star.position).normalize();
     this.three.add(key);

@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { BRIDGE_ROOM, SPACE_LOOKS } from '../data/skies';
+import { buildRoomEnv, buildSpaceRig } from '../world/sky';
 import { BridgeFx, screenMaterial } from '../world/bridgeFx';
 import { GRADES } from '../data/atmosphere';
 import { WalkScene } from './walkScene';
@@ -107,7 +109,6 @@ export class BridgeScene extends WalkScene {
 
   private buildScenery(): void {
     const B = BRIDGE;
-    this.three.background = new THREE.Color(0x01030a);
     const stars = makeStarfield(1500, 600, 11);
     this.three.add(stars);
     const star = makeStar(40, undefined, { spriteCore: true });
@@ -120,7 +121,13 @@ export class BridgeScene extends WalkScene {
     );
     planet.position.set(45, -18, -120);
     this.three.add(planet);
-    this.three.add(new THREE.HemisphereLight(0xc8dcf8, 0x3a4450, 2.2));
+    const space = buildSpaceRig(this.game.renderer, SPACE_LOOKS.bridge, star.position);
+    const room = buildRoomEnv(this.game.renderer, BRIDGE_ROOM, new THREE.Vector3(-0.2, 0.35, -1));
+    this.onExit(() => (space.dispose(), room?.dispose()));
+    this.three.add(space.dome);
+    this.three.environment = room?.texture ?? null;
+    this.post.ao = 0.9;
+    this.three.add(new THREE.HemisphereLight(0xc8dcf8, 0x3a4450, 0.35));
     const key = new THREE.DirectionalLight(0xffd2a0, 2.2);
     key.position.set(-3, 8, -12);
     key.target.position.set(0, 0, 0);

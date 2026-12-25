@@ -1,50 +1,152 @@
 import * as THREE from 'three';
+import type { LightLook, RoomLook, SkyBody, SkyLook, SpaceLook } from '../data/skies';
+import { active } from '../core/quality';
+import { ROOM_BAKE_FRAG, SKY_BAKE_FRAG, SPACE_BAKE_FRAG } from './skyShader';
 
-export interface SkyDef {
-  top: number;
-  horizon: number;
-  sunDir: THREE.Vector3;
-  sunColor: number;
-  sunSize: number;
+const col = (c: number): THREE.Color => new THREE.Color(c);
+const NO_BODY: SkyBody = { dir: [0, 1, 0], size: 0, color: 0, band: 0, ring: null, strength: 0 };
+const DIR_VERT = 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+
+/** Unit vector to the sun. */
+export function sunDirection(s: SkyLook): THREE.Vector3 {
+  return new THREE.Vector3(...s.sunDir).normalize();
 }
 
-/** Gradient sky dome with a sun disc. */
-export function buildSky(d: SkyDef, radius = 900): THREE.Mesh {
+function bakeMaterial(s: SkyLook): THREE.ShaderMaterial {
+  const bodies = [0, 1].map((i) => s.bodies[i] ?? NO_BODY);
+  const ridge = [0, 1, 2].map((i) => s.ridges[i] ?? { color: 0, height: -1, freq: 1, haze: 1 });
+  const u = (value: unknown) => ({ value });
+  return new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    toneMapped: false,
+    vertexShader: DIR_VERT,
+    fragmentShader: SKY_BAKE_FRAG,
+    uniforms: {
+      uTop: u(col(s.top)), uMid: u(col(s.mid)), uHorizon: u(col(s.horizon)), uSunward: u(col(s.sunward)),
+      uSunDir: u(sunDirection(s)), uSunColor: u(col(s.sunColor)), uGlow: u(s.glow),
+      uCover: u(s.clouds.cover), uScale: u(s.clouds.scale), uStretch: u(s.clouds.stretch), uLit: u(col(s.clouds.lit)), uShade: u(col(s.clouds.shade)), uWisps: u(s.clouds.wisps),
+      uStars: u(s.stars), uAurora: u(s.aurora?.strength ?? 0), uAurLow: u(col(s.aurora?.low ?? 0)), uAurHigh: u(col(s.aurora?.high ?? 0)),
+      uRidgeColor: u(ridge.map((r) => col(r.color))), uRidge: u(ridge.map((r) => new THREE.Vector3(r.height, r.freq, r.haze))),
+      uBody: u(bodies.map((b) => new THREE.Vector4(...new THREE.Vector3(...b.dir).normalize().toArray(), b.size))),
+      uBodyColor: u(bodies.map((b) => col(b.color))), uBodyBand: u(bodies.map((b) => col(b.band))),
+      uBodyRing: u(bodies.map((b) => new THREE.Vector4(...col(b.ring ?? 0).toArray(), b.ring === null ? 0 : 1))),
+      uBodyStrength: u(bodies.map((b) => b.strength)),
+    },
+  });
+}
+
+/** Render a direction shader once into a cube map. */
+export function bakeCube(r: THREE.WebGLRenderer, mat: THREE.ShaderMaterial, size: number): THREE.WebGLCubeRenderTarget {
+  const hdr = r.extensions.has('EXT_color_buffer_float') || r.extensions.has('EXT_color_buffer_half_float');
+  const rt = new THREE.WebGLCubeRenderTarget(size, { type: hdr ? THREE.HalfFloatType : THREE.UnsignedByteType, generateMipmaps: false, minFilter: THREE.LinearFilter, depthBuffer: false });
+  const scene = new THREE.Scene();
+  const ball = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), mat);
+  scene.add(ball);
+  const cam = new THREE.CubeCamera(0.1, 10, rt);
+  cam.update(r, scene);
+  ball.geometry.dispose();
+  mat.dispose();
+  return rt;
+}
+
+/** A dome that shows a baked cube map behind everything, with an optional live sun disc bright enough to bloom. */
+export function cubeDome(cube: THREE.Texture, sun?: { dir: THREE.Vector3; color: number; size: number }): THREE.Mesh {
   const mat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
-    fog: false,
     uniforms: {
-      top: { value: new THREE.Color(d.top) },
-      horizon: { value: new THREE.Color(d.horizon) },
-      sunDir: { value: d.sunDir.clone().normalize() },
-      sunColor: { value: new THREE.Color(d.sunColor) },
-      sunSize: { value: d.sunSize },
+      uCube: { value: cube },
+      uSunDir: { value: sun?.dir.clone().normalize() ?? new THREE.Vector3(0, 1, 0) },
+      uSunColor: { value: col(sun?.color ?? 0) },
+      uSunCos: { value: sun ? Math.cos(sun.size) : 2 },
     },
-    vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-    fragmentShader:
-      'uniform vec3 top; uniform vec3 horizon; uniform vec3 sunDir; uniform vec3 sunColor; uniform float sunSize; varying vec3 vDir;' +
-      'void main(){ float h = clamp(vDir.y, -0.2, 1.0); vec3 c = mix(horizon, top, pow(max(h,0.0), 0.55));' +
-      'float s = dot(normalize(vDir), sunDir); c += sunColor * smoothstep(1.0 - sunSize, 1.0 - sunSize*0.6, s);' +
-      'c += sunColor * 0.25 * pow(max(s,0.0), 24.0); gl_FragColor = vec4(c, 1.0); }',
+    vertexShader: 'varying vec3 vDir; void main() { vDir = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.0); gl_Position = vec4(p.xy, p.w * 0.999999, p.w); }',
+    fragmentShader: `
+uniform samplerCube uCube; uniform vec3 uSunDir; uniform vec3 uSunColor; uniform float uSunCos;
+varying vec3 vDir;
+void main() {
+  vec3 d = normalize(vDir);
+  vec3 c = textureCube(uCube, d).rgb;
+  float s = dot(d, uSunDir);
+  c += uSunColor * 9.0 * smoothstep(uSunCos, uSunCos + (1.0 - uSunCos) * 0.35, s) * smoothstep(0.0, 0.03, d.y + 0.02);
+  gl_FragColor = vec4(c, 1.0);
+}`,
   });
-  const m = new THREE.Mesh(new THREE.SphereGeometry(radius, 24, 12), mat);
+  const m = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), mat);
   m.name = 'sky';
   m.frustumCulled = false;
+  // Drawn after solid geometry so hidden sky costs nothing.
+  m.renderOrder = 50;
   return m;
 }
 
-/** A distant planet disc in the sky. */
-export function skyPlanet(color: number, ringColor: number | null, dir: THREE.Vector3, size: number, dist = 800): THREE.Group {
-  const g = new THREE.Group();
-  const m = new THREE.Mesh(new THREE.SphereGeometry(size, 20, 14), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.55, fog: false, depthWrite: false }));
-  g.add(m);
-  if (ringColor !== null) {
-    const r = new THREE.Mesh(new THREE.RingGeometry(size * 1.4, size * 2.3, 48), new THREE.MeshBasicMaterial({ color: ringColor, transparent: true, opacity: 0.35, side: THREE.DoubleSide, fog: false, depthWrite: false }));
-    r.rotation.x = -Math.PI / 2 + 0.45;
-    g.add(r);
+export interface SkyRig {
+  dome: THREE.Mesh;
+  sunDir: THREE.Vector3;
+  /** Prefiltered sky light for materials, or null without a renderer. */
+  env: THREE.Texture | null;
+  dispose(): void;
+}
+
+/** Bake a planet's sky and the ambient light and reflections it gives off. */
+export function buildSkyRig(r: THREE.WebGLRenderer | null, s: SkyLook, light: LightLook): SkyRig {
+  const sunDir = sunDirection(s);
+  if (!r) return { dome: new THREE.Mesh(), sunDir, env: null, dispose: () => undefined };
+  const cube = bakeCube(r, bakeMaterial(s), active.q.id === 'low' ? 512 : 1024);
+  const dome = cubeDome(cube.texture, { dir: sunDir, color: s.sunColor, size: s.sunSize });
+  const env = environmentFrom(r, cubeDome(cube.texture), light.ground, light.sunColor);
+  return { dome, sunDir, env: env.texture, dispose: () => (cube.dispose(), env.dispose()) };
+}
+
+/** Prefilter what a sky dome looks like from the ground, including light bounced off that ground. */
+export function environmentFrom(r: THREE.WebGLRenderer, dome: THREE.Object3D, ground: number | null, bounce = 0xffffff): THREE.WebGLRenderTarget {
+  const scene = new THREE.Scene();
+  scene.add(dome);
+  if (ground !== null) {
+    const g = new THREE.Mesh(new THREE.CircleGeometry(40, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: col(ground).lerp(col(bounce), 0.12).multiplyScalar(0.55) }));
+    g.position.y = -1.2;
+    scene.add(g);
   }
-  g.position.copy(dir.clone().normalize().multiplyScalar(dist));
-  g.lookAt(0, 0, 0);
-  return g;
+  const p = new THREE.PMREMGenerator(r);
+  const rt = p.fromScene(scene, 0, 0.1, 100, { size: active.q.envSize });
+  p.dispose();
+  scene.traverse((o) => {
+    const m = o as THREE.Mesh;
+    m.geometry?.dispose();
+    (m.material as THREE.Material | undefined)?.dispose();
+  });
+  return rt as unknown as THREE.WebGLRenderTarget;
+}
+
+function dirMaterial(frag: string, uniforms: Record<string, unknown>): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    toneMapped: false,
+    vertexShader: DIR_VERT,
+    fragmentShader: frag,
+    uniforms: Object.fromEntries(Object.entries(uniforms).map(([k, v]) => [k, { value: v }])),
+  });
+}
+
+/** Bake a nebula backdrop and the light it gives off. The star itself is separate. */
+export function buildSpaceRig(r: THREE.WebGLRenderer | null, s: SpaceLook, keyDir: THREE.Vector3): SkyRig {
+  const dir = keyDir.clone().normalize();
+  if (!r) return { dome: new THREE.Mesh(), sunDir: dir, env: null, dispose: () => undefined };
+  const cube = bakeCube(
+    r,
+    dirMaterial(SPACE_BAKE_FRAG, { uDeep: col(s.deep), uGasA: col(s.gas[0]), uGasB: col(s.gas[1]), uGasC: col(s.gas[2]), uBand: new THREE.Vector3(...s.band), uKeyDir: dir, uKeyColor: col(s.key), uGas: s.strength, uSeed: s.seed }),
+    active.q.id === 'low' ? 512 : 1024,
+  );
+  const env = buildRoomEnv(r, { ceiling: s.gas[1], wall: s.deep, floor: s.gas[0], strip: 0, strips: 0, key: s.key, dim: s.envDim }, dir)!;
+  return { dome: cubeDome(cube.texture), sunDir: dir, env: env.texture, dispose: () => (cube.dispose(), env.dispose()) };
+}
+
+/** Reflections and ambient light for interiors and space, from a few soft areas of colour. */
+export function buildRoomEnv(r: THREE.WebGLRenderer | null, l: RoomLook, keyDir: THREE.Vector3): THREE.WebGLRenderTarget | null {
+  if (!r) return null;
+  const k = l.dim ?? 1;
+  const mat = dirMaterial(ROOM_BAKE_FRAG, { uCeil: col(l.ceiling).multiplyScalar(k), uWall: col(l.wall).multiplyScalar(k), uFloor: col(l.floor).multiplyScalar(k), uStrip: col(l.strip), uStrips: l.strips, uKeyDir: keyDir.clone().normalize(), uKeyColor: col(l.key) });
+  return environmentFrom(r, new THREE.Mesh(new THREE.SphereGeometry(20, 32, 20), mat), null);
 }

@@ -10,6 +10,10 @@ function rectDist(x: number, z: number, r: [number, number, number, number]): nu
   const dx = Math.max(r[0] - x, 0, x - r[1]), dz = Math.max(r[2] - z, 0, z - r[3]);
   return Math.hypot(dx, dz);
 }
+function ss(a: number, b: number, v: number): number {
+  const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+}
 /** Terraced canyon-wall profile: ~72 degree faces with narrow frost ledges every ~9 m. */
 function cliff(d: number): number {
   const band = 4.2, n = Math.floor(d / band), f = d - n * band;
@@ -76,7 +80,7 @@ function height(x: number, z: number): number {
 }
 
 const C = {
-  ground: new THREE.Color(0x1c1f24), ground2: new THREE.Color(0x2e2b2b), rust: new THREE.Color(0x8a3a22), rustDark: new THREE.Color(0x6a2a18),
+  ground: new THREE.Color(0x4a4a50), ground2: new THREE.Color(0x5c5452), rust: new THREE.Color(0x8a3a22), rustDark: new THREE.Color(0x6a2a18),
   black: new THREE.Color(0x1a1414), frost: new THREE.Color(0xdde8f2), ice: new THREE.Color(0x9fb8d0),
 };
 function color(x: number, z: number, h: number, slope: number): THREE.Color {
@@ -89,27 +93,26 @@ function color(x: number, z: number, h: number, slope: number): THREE.Color {
   }
   if (h > 2.5) return C.frost.clone().lerp(C.ice, n * 0.7);
   const c = C.ground.clone().lerp(C.ground2, n);
-  const snow = fbm(x * 0.05 + 3, z * 0.05, SEED + 9, 3);
-  return snow > 0.6 ? c.lerp(C.ice, Math.min(0.7, (snow - 0.6) * 4)) : c;
+  const snow = fbm(x * 0.05 + 3, z * 0.05, SEED + 9, 3) + 0.12 * (fbm(x * 0.4, z * 0.4, SEED + 11, 2) - 0.5);
+  return c.lerp(C.frost, ss(0.42, 0.6, snow));
+}
+
+/** How much bare gravel, snow and rock shows. */
+function mix(x: number, z: number, h: number, slope: number): [number, number, number] {
+  const rock = ss(0.18, 0.34, slope);
+  const snow = h > 2.5 ? 1 : ss(0.42, 0.6, fbm(x * 0.05 + 3, z * 0.05, SEED + 9, 3) + 0.12 * (fbm(x * 0.4, z * 0.4, SEED + 11, 2) - 0.5));
+  return [(1 - snow) * (1 - rock), snow * (1 - rock), rock];
 }
 
 /** Korr, mission "Cold Seam": a frozen canyon from the mesa LZ (south-west) to the mine's loading dock (north-east). */
 export function korrLevel(): PlanetLevel {
-  const sunDir = new THREE.Vector3(0.75, 0.12, -0.45);
   return {
     id: 'korr',
-    terrain: { min: -110, max: 110, step: 1, height, color, skirt: 300 },
+    terrain: { min: -110, max: 110, step: 1, height, color, layers: ['gravel', 'snow', 'rock'], mix, skirt: 300 },
     navGround: (x, z) => (regionDist(x, z) < 1.5 ? height(x, z) : null),
     prims: korrProps(height),
     spawn: { ...KORR.spawn },
     shuttle: { ...KORR.shuttle },
-    sky: { top: 0x0a1430, horizon: 0x9fb2cc, sunDir, sunColor: 0xffb48a, sunSize: 0.006 },
-    fog: { color: 0x6a7d99, near: 45, far: 330 },
-    light: { hemiSky: 0xb4cdf0, hemiGround: 0x5a4438, hemi: 2.1, sun: 2.0, sunColor: 0xffc8a8 },
-    skyPlanets: [
-      { color: 0xc9d6ea, ring: null, dir: new THREE.Vector3(-0.45, 0.42, -0.75), size: 46 },
-      { color: 0x8a5a4a, ring: 0x9fb2cc, dir: new THREE.Vector3(0.3, 0.22, 0.9), size: 26 },
-    ],
     ambient: 'korr_wind',
     footstep: 'footstep_snow',
     inside: (x, z) => Math.abs(x) < 108 && Math.abs(z) < 108 && regionDist(x, z) < 3,
