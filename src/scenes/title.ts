@@ -13,6 +13,7 @@ import { NAMES } from '../data/names';
 import { INTRO_CARD } from '../data/dialogue/intro';
 import { TRANSITIONS } from '../data/tuning';
 import { buildShip } from '../world/models/ship';
+import { lightShip } from '../world/shipLight';
 import { buildPlanetMesh } from '../world/planetMesh';
 import { PLANET_BY_ID, TITLE_SHOT as SHOT } from '../data/planets';
 
@@ -39,17 +40,11 @@ export class TitleScene extends Scene {
     this.three.environment = space.env;
     // The garden world below, lit from beyond its edge.
     const world = this.world, def = PLANET_BY_ID[SHOT.planet];
-    world.add(buildPlanetMesh(def, new THREE.Vector3(...SHOT.light.day)));
+    world.add(buildPlanetMesh(def, new THREE.Vector3(...SHOT.day)));
     world.scale.setScalar(SHOT.radius / def.size);
     world.position.set(...SHOT.at);
     this.three.add(world);
-    const L = SHOT.light, rim = new THREE.DirectionalLight(L.rim.color, L.rim.power);
-    rim.position.copy(star.position).normalize();
-    const key = new THREE.DirectionalLight(L.key.color, L.key.power), fill = new THREE.DirectionalLight(L.fill.color, L.fill.power);
-    key.position.set(...L.key.from);
-    fill.position.set(...L.fill.from);
-    this.three.add(rim, key, fill);
-    this.three.environmentIntensity = L.nebula;
+    lightShip(this.three, star.position, SHOT.light);
     this.ship.scale.setScalar(0.08);
     this.three.add(this.ship);
     this.camera.fov = 55;

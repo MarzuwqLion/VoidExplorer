@@ -160,7 +160,8 @@ void main() {
   float r = length(c * vec2(uRes.x / uRes.y, 1.0)) / 0.9;
   vec3 col = scene(vUv);
   // Four taps between texels melt the pattern the half-size blur leaves.
-  if (uDof > 0.001) { vec2 t = 1.6 / uRes; vec4 d = 0.25 * (texture2D(tDof, vUv + t) + texture2D(tDof, vUv - t) + texture2D(tDof, vUv + vec2(t.x, -t.y)) + texture2D(tDof, vUv + vec2(-t.x, t.y))); col = mix(col, d.rgb, smoothstep(0.04, 0.3, d.a)); }
+  // The blur is half size with sampling noise that cancels out over 3 x 3 of its pixels.
+  if (uDof > 0.001) { vec2 t = 2.0 / uRes; vec4 d = vec4(0.0); for (int i = 0; i < 9; i++) d += texture2D(tDof, vUv + vec2(float(i % 3 - 1), float(i / 3 - 1)) * t) / 9.0; col = mix(col, d.rgb, smoothstep(0.04, 0.3, d.a)); }
   if (uRun > 0.001) {
     float k = uRun * smoothstep(0.25, 0.8, r);
     vec3 acc = col;

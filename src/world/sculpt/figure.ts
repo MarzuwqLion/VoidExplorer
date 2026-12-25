@@ -39,9 +39,10 @@ export class FigureBuilder {
 
   /**
    * Add a sculpted layer. rigid pins every vertex to one bone (armour); otherwise weights come from the solids nearby.
-   * paint can tint a vertex and return its glow, and face can hand it to the face controls; both get the point in the frame of `frame`.
+   * paint can tint a vertex and return its glow (below 0: hair thinning out, see figureMaterial), and face can hand it to the
+   * face controls; both get the point in the frame of `frame`, and paint also where it is in the figure.
    */
-  sculpt(f: Field, cell: number, fin: Finish, o: { rigid?: string; soft?: number; frame?: string; paint?: (p: THREE.Vector3, n: THREE.Vector3, c: THREE.Color) => number | void; face?: (p: THREE.Vector3) => FaceWeights } = {}): this {
+  sculpt(f: Field, cell: number, fin: Finish, o: { rigid?: string; soft?: number; frame?: string; paint?: (p: THREE.Vector3, n: THREE.Vector3, c: THREE.Color, at: THREE.Vector3) => number | void; face?: (p: THREE.Vector3) => FaceWeights } = {}): this {
     const m = sculptMesh(f, cell);
     const base = this.pos.length / 3;
     const p = new THREE.Vector3(), n = new THREE.Vector3(), q = new THREE.Vector3(), c = new THREE.Color();
@@ -52,7 +53,7 @@ export class FigureBuilder {
       n.fromArray(m.nor, i);
       c.set(fin.color);
       if (inv) q.copy(p).applyMatrix4(inv);
-      const glow = o.paint?.(inv ? q : p, n, c);
+      const glow = o.paint?.(inv ? q : p, n, c, p);
       const [bi, bw] = rigid >= 0 ? [[rigid, 0, 0, 0], [1, 0, 0, 0]] : boneWeights(f, p.x, p.y, p.z, o.soft ?? 0.022);
       this.push(p, n, c, typeof glow === 'number' ? { ...fin, glow } : fin, bi, bw, o.face?.(inv ? q : p));
     }

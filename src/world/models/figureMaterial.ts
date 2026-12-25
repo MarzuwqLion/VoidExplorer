@@ -7,6 +7,9 @@ import { extendMaterial, surface } from '../surfaces';
 /** Parts glowing harder than this are warning lamps. */
 const LAMP_GLOW = 4.5;
 
+/** Hair thinning out at its edge (glow below 0): width of a strand (m), and how far it waves. */
+const STRAND = { width: 0.0011, wave: 0.0009 };
+
 /** Live face controls: x blink 0..1, y brow lift (m), z jaw opening 0..1. */
 export interface Face {
   state: THREE.Vector3;
@@ -19,7 +22,19 @@ export function figureMaterial(pivots: { eye: THREE.Vector3; jaw: THREE.Vector3 
   const pulse = { value: 1 };
   extendMaterial(material, 'pulse', (s) => {
     s.uniforms.uPulse = pulse;
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', 'uniform float uPulse;\n#include <common>').replace('* vSurfA.w;', `* vSurfA.w * (vSurfA.w > ${LAMP_GLOW.toFixed(1)} ? uPulse : 1.0);`);
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', 'uniform float uPulse;\n#include <common>')
+      .replace('* vSurfA.w;', `* max(vSurfA.w, 0.0) * (vSurfA.w > ${LAMP_GLOW.toFixed(1)} ? uPulse : 1.0);`)
+      .replace(
+        '#include <color_fragment>',
+        `// Strands run back from the hairline, each ending somewhere else. Too far off to tell apart, they become a plain edge.
+if (vSurfA.w < 0.0) {
+  float side = smoothstep(0.45, 0.8, abs(normalize(vSurfN).x)), run = mix(vSurfP.y, vSurfP.z, side);
+  float at = (mix(vSurfP.x, vSurfP.y, side) + sin(run * 190.0) * ${STRAND.wave.toFixed(5)}) / ${STRAND.width.toFixed(5)}, end = fract(sin(floor(at) * 12.9898) * 43758.5453);
+  if (mix(end, 0.5, smoothstep(0.5, 1.4, fwidth(at))) < -vSurfA.w) discard;
+}
+#include <color_fragment>`,
+      );
   });
   if (!pivots) return { material, face: null, pulse };
   const face: Face = { state: new THREE.Vector3() };

@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M33 Faces and focus
+Next up: M34 Slopes and cliffs up close
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -161,8 +161,13 @@ Next up: M33 Faces and focus
   - [x] the suit lamp no longer burns a white spot onto near walls; far hills on Korr lost their checkerboard
   - [x] unit tests 213 of 213; full browser suite 35 of 35, preview build 1 of 1, served code checked against disk; at most 160 draw calls; Amara on low 504k triangles
   - [x] screenshots reviewed: title, map, landing, cliffs and outcrops on both planets
-- [ ] M33 Faces and focus
-  - [ ] hair ends in single strands over shaded roots, not a thick rim; eyebrows without blocks at their ends
-  - [ ] background blur without comb-like edges
-  - [ ] ending: the ship keeps its own colours and its engines glow from behind
+- [x] M33 Faces and focus
+  - [x] hair ends in single strands over shaded roots, cropped hair tapers at the nape; eyebrows without blocks at their ends
+  - [x] background blur without comb-like edges
+  - [x] ending: the ship keeps its own colours and its engines glow from behind
+  - [x] unit tests 218 of 218; full browser suite 35 of 35, preview build 1 of 1, served code checked against disk
+  - [x] screenshots reviewed: crew, commander, raiders, creatures, ending, title, landing
+- [ ] M34 Slopes and cliffs up close
+  - [ ] trees on slopes stand in the soil (126 of Amara's 292 hung above it)
+  - [ ] cliffs near the camera show stone, not blurred smears
   - [ ] full suite green; screenshots reviewed

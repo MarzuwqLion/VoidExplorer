@@ -109,8 +109,10 @@ export function patch(f: Field, map: RayMap, s: PatchShape, max = 0.5): Piece {
       const a = face[rim[Math.max(0, i - 1)]], b = face[rim[Math.min(rim.length - 1, i + 1)]];
       const t = (i === 0 || i === rim.length - 1 ? face[rim[1]].clone().sub(face[rim[rim.length - 2]]) : b.clone().sub(a)).normalize();
       const side = t.cross(normal[k]).normalize();
-      // Point away from the middle of the piece.
-      const inner = s.loop ? face[rim === rims[0] ? k + cols : k - cols] : face[Math.floor(rows / 2) * cols + Math.floor(cols / 2)];
+      // Point away from the row or column just inside (both at a corner). The middle of the piece would not do: on a thin
+      // curved strip it can lie on either side of the edge.
+      const row = Math.floor(k / cols), col = k % cols, endRow = row === 0 || row === rows - 1, endCol = !s.loop && (col === 0 || col === cols - 1);
+      const inner = face[(endRow ? (row === 0 ? 1 : rows - 2) : row) * cols + (endCol ? (col === 0 ? 1 : cols - 2) : col)];
       if (side.dot(face[k].clone().sub(inner)) < 0) side.negate();
       return { q: face[k], n: normal[k], side };
     });

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { FaceWeights, FigureBuilder, Finish } from '../sculpt/figure';
-import { Sculptor, type Field, type Vec3 } from '../sculpt/sdf';
+import { Sculptor, evaluate, type Field, type Vec3 } from '../sculpt/sdf';
 import type { HumanoidLook } from './humanoid';
 import { rbox, tube, shade, mix } from './shapes';
 
@@ -55,17 +55,20 @@ export function sculptHead(b: FigureBuilder, make: Make, look: HumanoidLook, cel
   const head = headField(make, look);
   const skin: Finish = { color: look.skin, surf: 'skin' };
   const warm = new THREE.Color(mix(look.skin, 0xb0453a, 0.35)), dark = new THREE.Color(shade(look.skin, 0.72)), stubble = new THREE.Color(mix(look.skin, look.hair, 0.42));
+  const line = look.hairStyle === 'none' ? null : hairline(make), roots = new THREE.Color(mix(look.skin, look.hair, 0.8));
   b.sculpt(head, cell * 0.0078, skin, {
     frame: 'head',
     soft: 0.03,
     face: jawPull,
-    paint: (p, _n, c) => {
+    paint: (p, _n, c, at) => {
       const ax = Math.abs(p.x);
       // Blood in the cheeks, nose and ears; shade in the sockets and under the jaw.
       c.lerp(warm, 0.26 * Math.max(ss(0.03, 0.012, Math.hypot(ax - 0.042, p.y - 0.085)), ss(0.02, 0.006, Math.hypot(ax, p.y - 0.09)) * 0.8, ss(0.07, 0.082, ax) * 0.8));
       c.lerp(dark, 0.4 * ss(0.02, 0.012, Math.hypot(ax - EYE[0], (p.y - EYE[1]) * 1.3)) * ss(-0.04, -0.06, p.z));
       c.lerp(dark, 0.5 * ss(0.012, -0.02, p.y));
       if (look.beard === 'stubble') c.lerp(stubble, ss(0.082, 0.06, p.y) * ss(0.02, -0.02, p.z) * ss(-0.02, 0.0, p.y) * 0.9);
+      // Roots showing between the strands.
+      if (line) c.lerp(roots, 0.85 * ss(0.007, -0.007, evaluate(line, at.x, at.y, at.z)));
     },
   });
   mouth(b, make, look, cell);
@@ -75,8 +78,10 @@ export function sculptHead(b: FigureBuilder, make: Make, look: HumanoidLook, cel
     b.fit(head, 'head', (u, v) => {
       // From the nose outward: rises to a soft arch, then thins and drops toward the temple.
       const t = (u + 1) / 2, y = 0.1385 + tilt * 0.012 * (1 - t) + Math.sin(t * 2.3) * 0.0062 - t * t * 0.0035, w = (0.0046 - 0.0042 * t * t) * thick * (1 - 0.35 * Math.max(0, 0.15 - t) / 0.15);
-      return { o: [m * (0.0135 + t * 0.0425), y + v * w, -0.2], d: [0, 0, 1] };
-    }, { nu: 8, nv: 2, height: 0.0016, bevel: 0.0014, relief: (_u, v) => 0.0012 * (1 - v * v) }, { color: shade(look.hair, 0.9), surf: 'hair', rough: 0.8 }, { face: [0, 1, 0], reach: 0.2 });
+      // Turned to follow the brow round toward the temple.
+      const a = t * 0.6;
+      return { o: [m * (0.0135 + t * 0.0425 + Math.sin(a) * 0.125), y + v * w, -0.075 - Math.cos(a) * 0.125], d: [-m * Math.sin(a), 0, Math.cos(a)] };
+    }, { nu: 14, nv: 2, height: 0.0016, bevel: 0.0014, relief: (_u, v) => 0.0012 * (1 - v * v) }, { color: shade(look.hair, 0.9), surf: 'hair', rough: 0.8 }, { face: [0, 1, 0], reach: 0.2 });
   hair(b, make, look, head, cell);
   if (look.gear?.includes('headset')) headset(b, look);
   if (look.gear?.includes('goggles')) goggles(b, head);
@@ -138,20 +143,31 @@ function eye(b: FigureBuilder, look: HumanoidLook, m: number): void {
   lid(1.42, Math.PI - 0.185, 0.7, undefined);
 }
 
+/** Where hair grows: everything behind a line that runs from the forehead past the temples to the nape. */
+function hairline(make: Make): Field {
+  const s = make(0.014);
+  s.ell('head', [0, 0.176, 0.034], [0.1, 0.09, 0.122]).ell('head', [0, 0.125, 0.075], [0.095, 0.075, 0.07]);
+  for (const m of SIDES) s.ell('head', [m * 0.086, 0.106, 0.004], [0.022, 0.036, 0.024], { cut: true, k: 0.006 });
+  // High on the forehead, set back at the temples, in front of the ears only as short sideburns.
+  s.ell('head', [0, 0.128, -0.1], [0.052, 0.062, 0.062], { cut: true, k: 0.012 });
+  for (const m of SIDES) s.ell('head', [m * 0.05, 0.142, -0.07], [0.028, 0.05, 0.05], { cut: true, k: 0.012 });
+  return { solids: s.solids };
+}
+
 function hair(b: FigureBuilder, make: Make, look: HumanoidLook, head: Field, cell: number): void {
   const fin: Finish = { color: look.hair, surf: 'hair' };
-  const h = look.hairStyle, k = 0.014;
-  const put = (f: Field, c = 0.0085): void => void b.sculpt(f, cell * c, fin, { rigid: 'head' });
-  // A cap over the skull: everything behind a hairline that runs from the forehead past the temples to the nape.
-  const cap = (offset: number, low = 0.075): void => {
-    const s = make(k);
-    s.ell('head', [0, 0.176, 0.034], [0.1, 0.09, 0.122]).ell('head', [0, low + 0.05, 0.075], [0.095, 0.075, 0.07]);
-    for (const m of SIDES) s.ell('head', [m * 0.086, 0.106, 0.004], [0.022, 0.036, 0.024], { cut: true, k: 0.006 });
-    // Hairline: high on the forehead, set back at the temples, in front of the ears only as short sideburns.
-    s.ell('head', [0, 0.128, -0.1], [0.052, 0.062, 0.062], { cut: true, k: 0.012 });
-    for (const m of SIDES) s.ell('head', [m * 0.05, 0.142, -0.07], [0.028, 0.05, 0.05], { cut: true, k: 0.012 });
-    put({ solids: s.solids, over: { field: head, offset, edge: Math.max(0.006, offset * 1.4) } });
+  const h = look.hairStyle;
+  const line = hairline(make);
+  // Near its edge hair thins into single strands. Hair piled higher than the skull counts as if it lay on it.
+  // Cropped styles also taper: low on the sides and nape the hair is shorter, and scalp shows through.
+  const cropped = h === 'crop' || h === 'shaved', scalp = new THREE.Color(mix(look.skin, look.hair, 0.42));
+  const thin = (p: THREE.Vector3, _n: THREE.Vector3, c: THREE.Color, at: THREE.Vector3): number => {
+    const taper = cropped ? ss(0.168, 0.085, p.y) * ss(-0.05, -0.02, p.z) : 0;
+    c.lerp(scalp, taper * 0.72);
+    return -Math.max(ss(-0.009, 0.0005, evaluate(line, at.x, at.y - Math.max(0, p.y - 0.2), at.z)), taper * 0.42);
   };
+  const put = (f: Field, c = 0.0085): void => void b.sculpt(f, cell * c, fin, { rigid: 'head', frame: 'head', paint: thin });
+  const cap = (offset: number): void => put({ solids: line.solids, over: { field: head, offset, edge: Math.max(0.007, offset * 1.5) } });
   if (h === 'shaved') cap(0.0025);
   if (h === 'crop') cap(0.0065);
   if (h === 'short' || h === 'swept') {

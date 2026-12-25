@@ -10,6 +10,7 @@ import { NAMES } from '../data/names';
 import { UPGRADE_ORDER } from '../data/upgrades';
 import { END_SHOT, PLANET_BY_ID } from '../data/planets';
 import { buildShip } from '../world/models/ship';
+import { lightShip } from '../world/shipLight';
 
 function fmtTime(s: number): string {
   const m = Math.floor(s / 60), sec = Math.floor(s % 60);
@@ -34,12 +35,7 @@ export class EndScene extends Scene {
     this.onExit(() => space.dispose());
     this.three.add(space.dome);
     this.three.environment = space.env;
-    const key = new THREE.DirectionalLight(0xffc080, 2.4);
-    key.position.copy(star.position).normalize();
-    this.three.add(key);
-    const fill = new THREE.DirectionalLight(0x8fb0e0, 1.0);
-    fill.position.set(-1, 0.5, 1);
-    this.three.add(fill);
+    lightShip(this.three, star.position, END_SHOT.light);
     this.ship.scale.setScalar(0.08);
     this.ship.rotation.y = Math.atan2(END_SHOT.from[0] - END_SHOT.to[0], END_SHOT.from[2] - END_SHOT.to[2]);
     this.three.add(this.ship);
