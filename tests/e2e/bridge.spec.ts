@@ -79,10 +79,21 @@ test('talk to every crew member and buy an upgrade', async ({ page }) => {
   await step(page, 0.3);
   await expect(page.locator('[data-screen=terminal]')).toBeVisible();
   await shot(page, 'M5/terminal.png');
+  // The keeper shares the picture with the offers; the commander, who is in the way, does not.
+  const staged = () => page.evaluate(() => {
+    const g = (window as any).__game, sc = g.game.scene;
+    g.game.renderNow();
+    return { k: sc.world.cam.staged.k, commander: sc.commander.root.visible };
+  });
+  expect(await staged()).toEqual({ k: 1, commander: false });
   await page.locator('[data-upgrade=shield] button').click();
   await step(page, 0.2);
   const st = await page.evaluate(() => (window as any).__game.state());
   expect(st.upgrades).toContain('shield');
   expect(st.resources.alloy).toBe(4);
+  await page.evaluate(() => (window as any).__game.input.tap('back'));
+  await step(page, 0.2);
+  await expect(page.locator('[data-screen=terminal]')).toHaveCount(0);
+  expect(await staged()).toEqual({ k: 0, commander: true });
   expect(errorsOf(page)).toEqual([]);
 });

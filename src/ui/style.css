@@ -64,6 +64,7 @@ body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, sans-s
 .screen.dim { background: linear-gradient(90deg, rgba(var(--night), 0.97) 0%, rgba(var(--night), 0.92) 40%, rgba(var(--night), 0.42) 100%); }
 /* Screens that fill the width need the picture dark all the way across. */
 .screen.wide { background: rgba(var(--night), 0.93); }
+.screen.shop { background: rgba(var(--night), 0.86); }
 @keyframes screenIn { from { opacity: 0; } }
 .screen h1 { --cap: 5.2rem; }
 .screen h2 { --cap: 2rem; }

@@ -1,3 +1,4 @@
+import { counterShot } from '../player/shots';
 import * as THREE from 'three';
 import { BRIDGE_LIGHT, BRIDGE_ROOM, SPACE_LOOKS } from '../data/skies';
 import { buildRoomEnv, buildSpaceRig } from '../world/sky';
@@ -190,8 +191,27 @@ export class BridgeScene extends WalkScene {
     };
   }
 
+  /** While the upgrade counter is open the picture shows its keeper beside the offers. */
+  private serve(): void {
+    const open = this.game.ui.top()?.el.dataset.screen === 'terminal', npc = this.npcs.find((n) => n.id === 'quartermaster')!, s = this.world.cam.staged;
+    if (open !== !!this.portrait) {
+      this.portrait = open ? { npc, shot: counterShot(npc.head(), npc.baseYaw, this.world.physics, this.camera.aspect) } : null;
+      npc.faceToward(this.portrait?.shot.pos ?? null);
+      s.k = open ? 1 : 0;
+      if (this.portrait) {
+        const { pos, look, fov } = this.portrait.shot;
+        s.pos.copy(pos);
+        s.quat.setFromRotationMatrix(new THREE.Matrix4().lookAt(pos, look, new THREE.Vector3(0, 1, 0)));
+        s.fov = fov;
+      }
+    }
+  }
+
   render(alpha: number, frameDt: number): void {
+    this.serve();
     super.render(alpha, frameDt);
+    // The commander stands at the counter, in the way of the shot.
+    this.commander.root.visible = !this.portrait;
     spaceTime.value += frameDt;
     if (this.planet) this.planet.rotation.y += frameDt * BRIDGE_LIGHT.planetSpin;
     this.fx.update(frameDt);

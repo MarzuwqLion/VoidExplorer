@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { DIALOGUE_CAM, TALK_SHOTS } from '../data/tuning';
+import { COUNTER_SHOT, DIALOGUE_CAM, TALK_SHOTS } from '../data/tuning';
 import type { PhysicsWorld } from '../world/physics';
 
 const DEG = Math.PI / 180;
@@ -91,4 +91,13 @@ export function frame(kind: ShotKind, me: THREE.Vector3, them: THREE.Vector3, ph
     return physics.clear(back.pos, me) ? back : opening;
   }
   return opening;
+}
+
+/** Someone behind a counter, facing yaw, placed to the right of the picture so a panel fits beside them. Pulls in where something is in the way. */
+export function counterShot(head: THREE.Vector3, yaw: number, physics: PhysicsWorld, aspect: number): Shot {
+  const C = COUNTER_SHOT, a = yaw + C.angle * DEG, out = new THREE.Vector3(-Math.sin(a), 0, -Math.cos(a)), toi = physics.sphereCast(head, out, TALK_SHOTS.probe, C.dist);
+  const pos = head.clone().addScaledVector(out, Math.max(TALK_SHOTS.minDist, toi === null ? C.dist : toi - 0.02));
+  pos.y += C.rise;
+  const turn = Math.atan(C.place * Math.tan((C.fov / 2) * DEG) * aspect);
+  return { pos, look: aim(pos, Math.atan2(out.x, out.z) + turn, head, C.drop), fov: C.fov, side: 1 };
 }

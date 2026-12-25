@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M35 The counter and the Den
+Next up: M36 A yard that gets used
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -173,8 +173,13 @@ Next up: M35 The counter and the Den
   - [x] grass meets rock in a crisp edge instead of a green smudge; loose stones lie only on ground up to 34 degrees
   - [x] unit tests 225 of 225; full browser suite 35 of 35, preview build 1 of 1, served code checked against disk; Amara on low 505k triangles
   - [x] screenshots reviewed: cliffs, slope trees and borders on both planets
-- [ ] M35 The counter and the Den
-  - [ ] upgrades: Brandt stands beside the offers instead of a black backdrop; phones and 4:3 keep readable text
-  - [ ] bones in the Den are shaped like bones and lie in the ground
-  - [ ] light shafts have soft edges
+- [x] M35 The counter and the Den
+  - [x] upgrades: Brandt stands beside the offers instead of a black backdrop; phones and 4:3 keep readable text
+  - [x] bones in the Den are shaped like bones and lie in the ground
+  - [x] light shafts have soft edges
+  - [x] full suite green (228 unit, 35 browser, 1 skipped by design); screenshots reviewed
+- [ ] M36 A yard that gets used
+  - [ ] wheel ruts run between the gates and the dock, and gravel shows where trucks wore the snow through
+  - [ ] the commander leaves footprints in snow, and only in snow
+  - [ ] distant people and all figure shadows use lighter meshes; low quality draws under 430k triangles in the Grove and at the Station
   - [ ] full suite green; screenshots reviewed

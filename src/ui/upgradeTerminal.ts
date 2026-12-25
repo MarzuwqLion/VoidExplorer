@@ -16,7 +16,7 @@ export class UpgradeTerminal implements Screen {
   private sel = 0;
   private rows: HTMLElement[] = [];
   constructor(private game: Game) {
-    this.el = h('div', 'screen wide', undefined, game.ui.modal);
+    this.el = h('div', 'screen wide shop', undefined, game.ui.modal);
     this.el.dataset.screen = 'terminal';
     this.render();
   }

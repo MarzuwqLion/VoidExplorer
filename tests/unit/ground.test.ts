@@ -5,6 +5,7 @@ import { treeSink } from '../../src/world/levelView';
 import { treeGeometry } from '../../src/world/flora/plants';
 import { terrainMaterial } from '../../src/world/terrainMaterial';
 import { drawnGround, terrainArrays } from '../../src/world/terrain';
+import { buildModel } from '../../src/world/models/registry';
 import { TREE } from '../../src/data/flora';
 import type { TreePrim } from '../../src/world/level';
 
@@ -62,5 +63,20 @@ describe('ground up close', () => {
     const b = s.uniforms.uBorder.value as THREE.Vector3;
     expect(b.x).toBeGreaterThan(0.1);
     expect((plain.uniforms.uBorder.value as THREE.Vector3).length()).toBe(0);
+  });
+});
+
+describe('bones in the Den', () => {
+  it('are rooted in the soil and end in a point above it', () => {
+    for (const d of [0.6, 0.85, 1.1]) {
+      const p = buildModel('rib', { w: 0.12, h: 0.12, d, color: 0xd8c8a8 }).attributes.position, end = (s: number): number[] => {
+        const ys = [];
+        for (let i = 0; i < p.count; i++) if (Math.abs(p.getZ(i) - (s * d) / 2) < 0.012) ys.push(p.getY(i));
+        return ys;
+      };
+      expect(Math.max(...end(-1))).toBeLessThan(-0.05);
+      const tip = end(1);
+      expect(Math.max(...tip) - Math.min(...tip)).toBeLessThan(0.03);
+    }
   });
 });

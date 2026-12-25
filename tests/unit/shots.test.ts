@@ -2,9 +2,9 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { initPhysics, PhysicsWorld } from '../../src/world/physics';
 import { WalkWorld } from '../../src/world/walkWorld';
-import { frame, openingShot, overShoulder, shotFor, single } from '../../src/player/shots';
+import { counterShot, frame, openingShot, overShoulder, shotFor, single } from '../../src/player/shots';
 import { Staging } from '../../src/scenes/staging';
-import { ARRIVAL, DEPARTURE, DIALOGUE_CAM, FEEL, TALK_SHOTS } from '../../src/data/tuning';
+import { ARRIVAL, COUNTER_SHOT, DEPARTURE, DIALOGUE_CAM, FEEL, TALK_SHOTS } from '../../src/data/tuning';
 import { buildShuttle, rigShuttle } from '../../src/world/models/shuttle';
 import type { Fx } from '../../src/world/fx';
 
@@ -36,6 +36,33 @@ describe('conversation shots', () => {
     expect(overShoulder(me, them, ph, FEEL.dialogueFov).pos.distanceTo(me)).toBeLessThan(room);
     const open = openingShot(me, them, ph, FEEL.dialogueFov);
     expect(open.pos.distanceTo(them)).toBeLessThan(TALK_SHOTS.dist + 0.1);
+    ph.dispose();
+  });
+});
+
+describe('the upgrade counter', () => {
+  it('keeps its keeper face-on and right of the offers on any shape of screen', () => {
+    const ph = new PhysicsWorld();
+    for (const yaw of [0, Math.PI / 2, 2.4])
+      for (const aspect of [4 / 3, 16 / 9, 2.4]) {
+        const shot = counterShot(them, yaw, ph, aspect), cam = new THREE.PerspectiveCamera(shot.fov, aspect, 0.1, 50);
+        cam.position.copy(shot.pos);
+        cam.lookAt(shot.look);
+        cam.updateMatrixWorld();
+        const at = them.clone().project(cam), front = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+        expect(at.x).toBeCloseTo(COUNTER_SHOT.place, 1);
+        expect(Math.abs(at.y)).toBeLessThan(0.6);
+        expect(shot.pos.clone().sub(them).setY(0).normalize().dot(front)).toBeGreaterThan(0.85);
+      }
+    ph.dispose();
+  });
+  it('comes closer when something stands in the way, but not into their face', () => {
+    const ph = new PhysicsWorld();
+    ph.addBox({ x: 0, y: 1.5, z: them.z - 1.5 }, { x: 4, y: 1.5, z: 0.1 }, 0, { kind: 'static' });
+    ph.step();
+    const d = counterShot(them, 0, ph, 16 / 9).pos.distanceTo(them);
+    expect(d).toBeLessThan(COUNTER_SHOT.dist - 0.2);
+    expect(d).toBeGreaterThan(TALK_SHOTS.minDist - 0.01);
     ph.dispose();
   });
 });

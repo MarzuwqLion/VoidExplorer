@@ -1,4 +1,9 @@
 .term { width: min(82rem, 84vw); display: grid; gap: 1.5rem; }
+/* With room to spare the offers keep left and the quartermaster stands beside them. */
+@media (min-aspect-ratio: 3/2) and (min-height: 481px) {
+  .term { width: min(66rem, 58vw); }
+  .screen.shop { background: linear-gradient(90deg, rgba(var(--night), 0.93) 0%, rgba(var(--night), 0.86) 52%, rgba(var(--night), 0) 82%); }
+}
 .term .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 2rem; }
 .term .say { margin-top: 0.8rem; color: var(--dim); max-width: 34rem; }
 .term .say b { color: var(--amber); font-weight: 600; }
@@ -13,6 +18,7 @@
 .term .offer.sel > .icon, .term .offer.has > .icon { color: var(--amber); }
 .term .offer .nm { font-size: var(--t-l); font-weight: 600; line-height: 1.25; }
 .term .offer .eff { color: var(--dim); min-height: 2.8em; }
+.term .offer .nm, .term .offer .eff, .term .say { text-wrap: balance; }
 .term .cost { display: flex; gap: 1.3rem; margin: 0.4rem 0 0.9rem; }
 .term .cost span { display: flex; align-items: center; gap: 0.4rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .term .cost .short { opacity: 0.55; }

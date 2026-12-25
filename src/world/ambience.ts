@@ -11,17 +11,21 @@ const OUT = '#include <tonemapping_fragment>\n#include <colorspace_fragment>\n#i
 function shaftMaterial(color: number, alpha: number, lamp: boolean): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 }, uColor: { value: new THREE.Color(color) }, uAlpha: { value: alpha }, uLamp: { value: lamp ? 1 : 0 } }]),
-    vertexShader: `varying vec2 vUv; varying float vFace;
+    vertexShader: `varying vec2 vUv; varying vec3 vN, vP;
 #include <fog_pars_vertex>
-void main() { vUv = uv; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); vec3 n = normalize(normalMatrix * normal); vFace = abs(dot(n, normalize(-mvPosition.xyz)));
+void main() { vUv = uv; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); vN = normalMatrix * normal; vP = mvPosition.xyz;
 gl_Position = projectionMatrix * mvPosition;
 #include <fog_vertex>
 }`,
-    fragmentShader: `uniform vec3 uColor; uniform float uAlpha; uniform float uLamp; uniform float uTime; varying vec2 vUv; varying float vFace;
+    fragmentShader: `uniform vec3 uColor; uniform float uAlpha; uniform float uLamp; uniform float uTime; varying vec2 vUv; varying vec3 vN, vP;
 #include <fog_pars_fragment>
 void main() {
+  // Light thins to nothing before the cone's outline, which is a polygon and would show as an edge.
+  float face = smoothstep(0.16, 1.0, abs(dot(normalize(vN), normalize(vP))));
   float along = mix(pow(sin(3.14159 * vUv.y), 0.8), pow(vUv.y, 1.3), uLamp);
-  float a = uAlpha * along * pow(vFace, 1.6) * (0.9 + 0.1 * sin(uTime * 1.3 + vUv.x * 20.0));
+  // Leaves above break sunlight into slow streaks.
+  float streaks = mix(0.72 + 0.28 * sin(vUv.x * 37.7 + uTime * 0.21) * sin(vUv.x * 62.8 - uTime * 0.13), 1.0, uLamp);
+  float a = uAlpha * along * pow(face, 1.3) * 1.35 * streaks * (0.95 + 0.05 * sin(uTime * 1.3));
   gl_FragColor = vec4(uColor * a, 1.0);
   ${OUT}
 }`,

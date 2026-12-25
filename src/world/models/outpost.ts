@@ -157,8 +157,12 @@ const log: Build = (k, { w, h, d, color }) => {
   k.shade((p, nrm) => 0.55 + 0.45 * Math.min(1, Math.max(0, p.y / r)) + 0.1 * nrm.y);
 };
 
-/** Bleached rib. */
-const rib: Build = (k, { d, color }) => void k.tube([0, 0.25, 0.5, 0.75, 1].map((t) => new THREE.Vector3(Math.sin(t * 2.6) * d * 0.35, 0.05 + Math.sin(t * 3) * d * 0.45, (t - 0.5) * d)), [0.05, 0.065, 0.06, 0.05, 0.02], 7, { color, surf: 'skin', rough: 0.7 }, { cap: true });
+/** Bleached rib: rooted in the soil, thinning along its curve to a point, stained where it meets the ground. */
+const rib: Build = (k, { d, color }) => {
+  const n = 9, t = Array.from({ length: n }, (_, i) => i / (n - 1));
+  k.tube(t.map((q) => new THREE.Vector3(Math.sin(q * 2.6) * d * 0.3, -0.18 + Math.sin(q * 2.75) * d * 0.66, (q - 0.5) * d)), t.map((q) => 0.006 + 0.052 * (1 - q ** 3) * (0.82 + 0.18 * Math.cos(q * 9))), 8, { color, surf: 'leather', rough: 0.75 });
+  k.shade((v) => 0.5 + 0.5 * Math.min(1, Math.max(0, v.y / 0.22)));
+};
 
 /** Beacon tower: tapered lattice mast on a plinth with dishes and cable stays. Height excludes the lamp head. */
 export function beaconTower(k: Kit, h: number): void {

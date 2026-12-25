@@ -19,6 +19,8 @@ export abstract class WalkScene extends Scene {
   npcs: Npc[] = [];
   dialogue: DialogueView | null = null;
   private talkingTo: Npc | null = null;
+  /** Someone shown close up behind an open panel, lit and focused like a speaker. */
+  protected portrait: { npc: Npc; shot: Shot } | null = null;
   /** The conversation's opening shot and what is on screen now. */
   private opening: Shot | null = null;
   private shot: ShotKind = 'over';
@@ -187,18 +189,18 @@ export abstract class WalkScene extends Scene {
   /** Fade the conversation lights in around the speaker's head, placed from the dialogue shot. */
   private updateTalkLight(dt: number): void {
     const L = DIALOGUE_LIGHT;
-    const shot = this.world.cam.dialogue;
-    this.talkLight += ((this.talkingTo && shot ? 1 : 0) - this.talkLight) * Math.min(1, dt * L.fade);
+    const shot = this.world.cam.dialogue ?? this.portrait?.shot, who = this.talkingTo ?? this.portrait?.npc;
+    this.talkLight += ((who && shot ? 1 : 0) - this.talkLight) * Math.min(1, dt * L.fade);
     // The background softens behind whoever is in focus.
-    const subject = this.talkingTo && this.shot === 'reverse' ? this.world.head() : this.talkingTo?.head();
+    const subject = this.talkingTo && this.shot === 'reverse' ? this.world.head() : who?.head();
     if (subject && shot) this.post.focus = shot.pos.distanceTo(subject);
     this.post.dof = (this.post.dof ?? 0) + ((subject && shot ? TALK_SHOTS.blur : 0) - (this.post.dof ?? 0)) * Math.min(1, dt * TALK_SHOTS.blurFade);
-    if (this.talkingTo && subject && shot) {
+    if (who && subject && shot) {
       const head = subject;
       const toCam = new THREE.Vector3().subVectors(shot.pos, head).setY(0).normalize();
       const side = new THREE.Vector3(-toCam.z, 0, toCam.x);
       // Of the two sides, light from the one further from the commander so the key never blows out the shoulder.
-      const me = this.shot === 'reverse' ? this.talkingTo.head() : this.world.head();
+      const me = this.shot === 'reverse' && this.talkingTo ? this.talkingTo.head() : this.world.head();
       const a = head.clone().addScaledVector(toCam, L.keyDist).addScaledVector(side, L.keySide);
       const b = head.clone().addScaledVector(toCam, L.keyDist).addScaledVector(side, -L.keySide);
       this.keyLight.position.copy(a.distanceToSquared(me) > b.distanceToSquared(me) ? a : b).y += L.keyUp;

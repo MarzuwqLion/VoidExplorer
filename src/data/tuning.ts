@@ -200,6 +200,9 @@ export const DIALOGUE_CAM = { back: 1.0, side: 0.95, rise: 0.02, speakerDeg: 7, 
  * the wide shot's distance must be free behind the commander before it is used. drift is a slow push toward the speaker (m/s, most). */
 export const TALK_SHOTS = { dist: 1.45, gap: 0.5, minDist: 0.8, angle: 27, rise: -0.02, probe: 0.12, fov: 32, offDeg: 5, drop: 0.07, wideEvery: 3, roomShare: 0.8, drift: 0.022, driftMax: 0.16, blur: 0.9, blurFade: 5 };
 
+/** The upgrade counter: the quartermaster seen from dist (m), angle to the side of face-on (degrees), rise and drop (m), with the head this share of the half-width right of centre, clear of the offers. */
+export const COUNTER_SHOT = { dist: 1.9, angle: 22, rise: -0.06, fov: 31, place: 0.62, drop: 0.17 };
+
 /** Landing shot: how long the camera takes to come down to the commander (s), how much faster it moves once the player acts,
  * and per planet where it starts, relative to the commander's start and facing (right, up, back in m), and what it looks at (right, up, ahead). */
 export const ARRIVAL = {
