@@ -3,6 +3,7 @@ import type { PlanetLevel } from '../../missions/types';
 import { KORR } from '../../data/layouts';
 import { fbm } from '../../core/rng';
 import { KORR_ROADS, WORN } from '../../data/tracks';
+import { KORR_PAINT } from '../../data/markings';
 import { SEED, RAMP, MESA, CANYON, BASIN, LOOKOUT_CAP, ALLEY, DOOR_POCKET, ALCOVES, FLATS, segDist, polyDist, canyonHw, korrProps } from './korrProps';
 
 const P = KORR.places;
@@ -127,5 +128,6 @@ export function korrLevel(): PlanetLevel {
     snowAt: (x, z) => mix(x, z, height(x, z), 0)[1],
     rockTop: { color: SNOW, cover: true },
     lamps: KORR.lamps,
+    paint: KORR_PAINT,
   };
 }

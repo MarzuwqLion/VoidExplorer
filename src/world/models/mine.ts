@@ -37,8 +37,8 @@ const container: Build = (k, { w, h, d, color }) => {
     k.box(skin, x, h / 2, s * d * 0.235, 0.07, h - 0.34, d * 0.43, 0.02);
     for (const o of [0.12, 0.34]) k.pipe(STEEL, [[x + 0.05, 0.16, s * d * o], [x + 0.05, h - 0.16, s * d * o]], 0.02, { sides: 6 }).box(STEEL, x + 0.06, h * 0.42, s * d * (o + 0.03), 0.03, 0.05, 0.22, 0.008);
   }
-  // Stencilled band and a placard.
-  for (const s of [-1, 1]) k.box({ color: 0xd8d4c8, surf: 'paint' }, -w * 0.3, h * 0.68, s * (d / 2 - 0.028), 0.9, 0.3, 0.012, 0.003).box({ color: shade(color, 0.4), surf: 'paint' }, -w * 0.3 + 0.1, h * 0.68, s * (d / 2 - 0.02), 0.5, 0.1, 0.01, 0.002);
+  // White plates; paintwork.ts letters them.
+  for (const s of [-1, 1]) k.box({ color: 0xd8d4c8, surf: 'paint' }, -w * 0.3, h * 0.68, s * (d / 2 - 0.028), 0.9, 0.3, 0.012, 0.003);
 };
 
 /** Concrete road barrier with a sloped foot, painted ends and lifting eyes. */
@@ -53,25 +53,39 @@ const barrier: Build = (k, { w, h, d, color }) => {
   k.box({ ...c, color: shade(color, 0.72) }, 0, 0.02, 0, w * 0.96, 0.1, d * 0.98, 0.02);
 };
 
+/** How a wall is divided: panels of `step` metres between pilasters, and on each side a pipe, if any, and what hangs in each panel. */
+export interface WallPlan {
+  n: number;
+  step: number;
+  /** For the sides facing -z and +z: height of the pipe or null, and the fitting in each panel. */
+  sides: { s: number; pipe: number | null; fit: ('vent' | 'lamp' | 'box' | null)[] }[];
+}
+export function wallPlan(b: ModelBox): WallPlan {
+  const r = rngOf(b), n = Math.max(1, Math.round(b.w / 3.4)), step = b.w / n;
+  const sides = [-1, 1].map((s) => {
+    const has = r.chance(0.6), y = b.h * r.range(0.72, 0.84);
+    const fit = Array.from({ length: n }, () => r.next()).map((k) => (step < 2 || k >= 0.55 ? null : k < 0.16 ? 'vent' : k < 0.4 ? 'lamp' : 'box'));
+    return { s, pipe: has && b.w > 3 ? y : null, fit };
+  });
+  return { n, step, sides };
+}
 /** Perimeter or building wall: cast panels between pilasters, plinth, coping, conduit and the odd lamp or vent. */
 const wall: Build = (k, { w, h, d, color }) => {
-  const c: Finish = { color, surf: 'concrete' }, pil: Finish = { color: shade(color, 0.8), surf: 'concrete' }, r = rngOf({ w, h, d, color }), n = Math.max(1, Math.round(w / 3.4)), step = w / n, t = d / 2;
+  const c: Finish = { color, surf: 'concrete' }, pil: Finish = { color: shade(color, 0.8), surf: 'concrete' }, { n, step, sides } = wallPlan({ w, h, d, color }), t = d / 2;
   k.box(c, 0, h / 2, 0, w, h - 0.05, d * 0.74, 0.02).box(pil, 0, 0.22, 0, w, 0.44, d, 0.04);
   k.box({ color: shade(color, 0.66), surf: 'panel' }, 0, h - 0.09, 0, w + 0.02, 0.18, d + 0.12, 0.04);
   for (let i = 0; i <= n; i++) k.box(pil, Math.max(-w / 2 + 0.17, Math.min(w / 2 - 0.17, -w / 2 + i * step)), h / 2, 0, 0.34, h - 0.1, d + 0.05, 0.04);
-  for (const s of [-1, 1]) {
+  for (const { s, pipe: y, fit } of sides) {
     k.box({ color: shade(color, 0.7), surf: 'concrete' }, 0, h * 0.52, s * t * 0.75, w - 0.1, 0.05, 0.03, 0.008);
-    const pipe = r.chance(0.6), y = h * r.range(0.72, 0.84);
-    if (pipe && w > 3) {
+    if (y !== null) {
       k.pipe(STEEL, [[-w / 2 + 0.1, y, s * (t + 0.05)], [w / 2 - 0.1, y, s * (t + 0.05)]], 0.045).pipe({ ...RAIL, color: 0x8a4a2a }, [[-w / 2 + 0.1, y - 0.14, s * (t + 0.03)], [w / 2 - 0.1, y - 0.14, s * (t + 0.03)]], 0.03);
       for (let i = 0; i < n; i++) k.box(DARK, -w / 2 + (i + 0.5) * step, y - 0.06, s * (t + 0.02), 0.07, 0.32, 0.12, 0.015);
     }
     for (let i = 0; i < n; i++) {
-      const x = -w / 2 + (i + 0.5) * step, kind = r.next();
-      if (step < 2) continue;
-      if (kind < 0.16) k.vent(DARK, x, h * 0.3, s * (t * 0.76 + 0.02), 0.9, 0.55, s > 0 ? 0 : Math.PI);
-      else if (kind < 0.4) k.box(DARK, x, h * 0.66, s * (t * 0.75 + 0.05), 0.34, 0.18, 0.14, 0.03).box(WARM, x, h * 0.66 - 0.07, s * (t * 0.75 + 0.08), 0.24, 0.06, 0.12, 0.015);
-      else if (kind < 0.55) k.box({ color: 0xa8763a, surf: 'paint' }, x, h * 0.42, s * (t * 0.75 + 0.03), 0.6, 0.8, 0.1, 0.025).box(DARK, x + 0.2, h * 0.42, s * (t * 0.75 + 0.085), 0.05, 0.16, 0.03, 0.01).box(RED, x - 0.18, h * 0.42 + 0.28, s * (t * 0.75 + 0.085), 0.04, 0.04, 0.02, 0.008);
+      const x = -w / 2 + (i + 0.5) * step;
+      if (fit[i] === 'vent') k.vent(DARK, x, h * 0.3, s * (t * 0.76 + 0.02), 0.9, 0.55, s > 0 ? 0 : Math.PI);
+      else if (fit[i] === 'lamp') k.box(DARK, x, h * 0.66, s * (t * 0.75 + 0.05), 0.34, 0.18, 0.14, 0.03).box(WARM, x, h * 0.66 - 0.07, s * (t * 0.75 + 0.08), 0.24, 0.06, 0.12, 0.015);
+      else if (fit[i] === 'box') k.box({ color: 0xa8763a, surf: 'paint' }, x, h * 0.42, s * (t * 0.75 + 0.03), 0.6, 0.8, 0.1, 0.025).box(DARK, x + 0.2, h * 0.42, s * (t * 0.75 + 0.085), 0.05, 0.16, 0.03, 0.01).box(RED, x - 0.18, h * 0.42 + 0.28, s * (t * 0.75 + 0.085), 0.04, 0.04, 0.02, 0.008);
     }
   }
 };

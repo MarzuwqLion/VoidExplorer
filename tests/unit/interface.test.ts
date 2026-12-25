@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { lettering } from '../../src/ui/lettering';
+import { lettering } from '../../src/core/letterforms';
 import { NAMES, speakerName, speakerRole } from '../../src/data/names';
 import { CONTROLS_TABLE } from '../../src/data/controls';
 import { KEY_GLYPHS, PAD_GLYPHS, type Action } from '../../src/data/bindings';

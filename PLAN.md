@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M41 The outpost's paintwork
+Next up: M42 Broken stone
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -206,8 +206,14 @@ Next up: M41 The outpost's paintwork
   - [x] the foot of the walls no longer smears into streaks
   - [x] cost: 12 to 15 more draw calls at the busiest moments (Amara 160, Korr 172, limit 300); about 15% more triangles at phone quality
   - [x] full suite green: 256 unit, 36 browser (1 skipped), preview; screenshots reviewed
-- [ ] M41 The outpost's paintwork
-  - [ ] stencilled signs, each on a free panel, with arrows that lead the right way (unit)
-  - [ ] worn colour bands per zone, hazard stripes, rust, frost and grime, in one draw call
-  - [ ] containers carry serial numbers
+- [x] M41 The outpost's paintwork
+  - [x] stencilled signs, each on a free panel of its own, with arrows that lead the right way (unit)
+  - [x] worn colour bands per zone, hazard stripes, rust, frost and grime, in one draw call and one code-drawn sheet
+  - [x] containers carry serial numbers
+  - [x] the sheet is freed on leaving the planet (it leaked one texture a visit at first; texture count now steady over four visits)
+  - [x] full suite green: 260 unit, 36 browser (1 skipped), preview; screenshots reviewed
+- [ ] M42 Broken stone
+  - [ ] boulders have flat fracture faces, worn edges, cracks and slabs instead of smooth loaves
+  - [ ] they still fill the box players collide with (unit)
+  - [ ] no more triangles on phones than before
   - [ ] full suite green; screenshots reviewed

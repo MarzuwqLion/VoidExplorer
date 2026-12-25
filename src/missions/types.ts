@@ -5,6 +5,7 @@ import type { MissionPlanet } from '../data/names';
 import type { AmbientId } from '../core/synth';
 import type { SoundId } from '../data/sounds';
 import type { XZ } from '../data/layouts';
+import type { PaintJob } from '../data/markings';
 import type { WaterDef } from '../world/water';
 
 export interface PlanetLevel {
@@ -29,6 +30,8 @@ export interface PlanetLevel {
   /** Roads that wheels have worn into the snow, and how much snow lies at a point, 0 to 1. */
   roads?: XZ[][];
   snowAt?: (x: number, z: number) => number;
+  /** Painted signs, bands and stains on walls and floors. */
+  paint?: PaintJob;
   /** Fixed work lights (interiors). */
   lamps?: { x: number; y: number; z: number; color: number; intensity: number; range: number }[];
 }

@@ -5,6 +5,7 @@ import { Ambience } from '../world/ambience';
 import { SUIT_LAMP } from '../data/ambience';
 import { buildScatter } from '../world/scatter';
 import { dressCliffs, type VineSpot } from '../world/cliffs';
+import { buildPaintwork } from '../world/paintwork';
 import { screeRocks } from '../world/scree';
 import { active } from '../core/quality';
 import { FieldScene } from './fieldScene';
@@ -98,7 +99,7 @@ export class PlanetScene extends FieldScene {
     this.three.add(this.beam.mesh);
     // Work lights, mist, shafts, steam, motes and the flock; ground scatter and drifts.
     this.ambience = new Ambience(this.planet, this.light.sunDir, level.lamps ?? [], world.physics);
-    this.three.add(this.ambience.group, buildScatter(this.planet, level.terrain, world.physics, world.level.prims));
+    this.three.add(this.ambience.group, buildScatter(this.planet, level.terrain, world.physics, world.level.prims), buildPaintwork(world.level.prims, level.paint));
     if (level.snowAt) this.three.add((this.tracks = new Tracks(level.roads ?? [], ground, level.snowAt)).group);
     if (level.weather === 'snow') {
       const nav = world.nav, terrain = level.terrain;

@@ -63,7 +63,7 @@ export const COVER = {
  * off they are drawn (share of the level's view distance).
  */
 export const VINE = {
-  rim: 0.5, ledge: 0.3, every: 4, lengths: [1.5, 2.9, 4.8], scale: [0.85, 1.25] as [number, number], lip: 0.12, clear: 1.6, stand: 0.45,
+  rim: 0.5, ledge: 0.42, every: 4, lengths: [1.5, 2.9, 4.8], scale: [0.85, 1.25] as [number, number], lip: 0.12, clear: 1.6, stand: 0.45,
   width: [1.3, 2.0, 2.7], strands: [[7, 4], [11, 6], [15, 7]], gap: [0.12, 0.3], leaf: [0.27, 0.46], colors: [0x3f9470, 0x5f9a4e], bloom: 0xffd9a0, sway: 0.4, view: 0.5,
 };
 
