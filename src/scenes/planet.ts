@@ -7,6 +7,8 @@ import { buildScatter } from '../world/scatter';
 import { dressCliffs, type VineSpot } from '../world/cliffs';
 import { buildPaintwork } from '../world/paintwork';
 import { screeRocks } from '../world/scree';
+import { useLamps } from '../world/lampLight';
+import { lightSite } from '../world/lamps';
 import { active } from '../core/quality';
 import { FieldScene } from './fieldScene';
 import { Staging } from './staging';
@@ -33,6 +35,7 @@ import { LOOKS } from '../data/characters';
 import type { DGraph, Effect } from '../data/dialogue/types';
 import type { Enemy } from '../ai/enemy';
 import { compassMarkers } from './planetCompass';
+import { planetInfo } from './planetInfo';
 import { drawLayoutMap } from '../debug/layoutMap';
 
 /** A landable planet: terrain, mission, shuttle, combat, NPCs and resources. */
@@ -74,6 +77,8 @@ export class PlanetScene extends FieldScene {
     const { level, mission } = createPlanet(this.planet);
     this.level = level;
     const arrays = terrainArrays(level.terrain);
+    useLamps(!!level.lamps);
+    this.onExit(() => useLamps(false));
     const world = new WalkWorld({
       prims: level.prims,
       ground: level.terrain.height,
@@ -87,7 +92,9 @@ export class PlanetScene extends FieldScene {
     this.lastInside.copy(world.player.pos);
     const terrain = buildTerrainMesh(level.terrain, arrays);
     this.three.add(terrain);
-    const ground = drawnGround(level.terrain, arrays), rock = (terrain.children[0] as THREE.Mesh).material as THREE.Material, vines = dressCliffs(this.three, ground, level.terrain, rock, world.level.prims, active.q.density);
+    const ground = drawnGround(level.terrain, arrays);
+    if (level.lamps) lightSite({ ground, prims: world.level.prims, min: level.terrain.min, max: level.terrain.max }, level.lamps);
+    const rock = (terrain.children[0] as THREE.Mesh).material as THREE.Material, vines = dressCliffs(this.three, ground, level.terrain, rock, world.level.prims, active.q.density);
     const scree = screeRocks(this.planet, level.terrain, world.level.prims, active.q.density);
     const lv = (this.view = buildLevelView([...world.level.prims, ...scree], level.rockTop ?? null, ground));
     this.byId = lv.byId;
@@ -132,7 +139,7 @@ export class PlanetScene extends FieldScene {
     this.mission = mission(this);
     const pd = PLANET_BY_ID[this.planet];
     this.hud.showBanner(pd.landing.missionName ?? '', pd.name);
-    this.api.info = () => this.info();
+    this.api.info = () => planetInfo(this);
     this.api.completeObjective = () => this.mission.completeBeat();
     this.api.beats = () => this.mission.beats();
     this.api.jumpTo = (b) => this.mission.jumpTo(b);
@@ -279,36 +286,6 @@ export class PlanetScene extends FieldScene {
     this.world.player.setPosition(x, y + 0.1, z, yaw);
     this.world.cam.yaw = yaw;
     this.world.physics.step();
-  }
-
-  info(): Record<string, unknown> {
-    const o = this.mission.objective();
-    const p = this.world.player.pos;
-    const sh = this.world.interactables.find((i) => i.id === 'shuttle');
-    return {
-      planet: this.planet,
-      objective: o.text,
-      target: o.target,
-      beat: this.mission.beatId(),
-      complete: this.mission.complete,
-      wantFocus: (this.mission as { wantFocus?: () => string | null }).wantFocus?.() ?? null,
-      prompt: this.world.focus ? this.world.focus.label : null,
-      focus: this.world.focus?.id ?? null,
-      inDialogue: !!this.dialogue,
-      dialogueNode: this.dialogue?.runner.node?.id ?? null,
-      choices: this.dialogue?.runner.choices().map((c) => c.label) ?? [],
-      x: p.x,
-      y: p.y,
-      z: p.z,
-      yaw: this.world.cam.yaw,
-      shuttle: sh ? { x: sh.x, y: sh.y, z: sh.z } : null,
-      enemies: this.director.activeCount(),
-      health: this.combat.health,
-      shield: this.combat.shield,
-      dead: this.combat.dead,
-      harvested: [...this.nodes.values()].filter((n) => n.done).length,
-      boss: this.boss ? { hp: this.boss.v.health, armor: this.boss.v.armor, alive: this.boss.alive } : null,
-    };
   }
 
   private extract(): void {

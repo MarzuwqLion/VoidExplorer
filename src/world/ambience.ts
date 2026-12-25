@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { AMBIENCE, SHAFT_TALK, type AmbienceDef } from '../data/ambience';
 import { SoftParticles } from './fxParticles';
+import { flickerLamp } from './lampLight';
 import type { PhysicsWorld } from './physics';
 import { buildMist } from './mist';
 import { swayTime } from './sway';
@@ -58,12 +59,9 @@ ${OUT}
   });
 }
 
-/** Work light with a flicker: constant shimmer, and one faulty unit that stutters now and then. */
-interface Lamp { light: THREE.PointLight; base: number }
-
 /**
  * Planet atmosphere: drifting motes, ground mist, light shafts, steam vents, snow gusts with spindrift,
- * flickering work lights, moving machinery and a distant flock. Each system is a single draw call.
+ * light cones under work lamps, moving machinery and a distant flock. Each system is a single draw call.
  */
 export class Ambience {
   readonly group = new THREE.Group();
@@ -72,7 +70,8 @@ export class Ambience {
   private steam = new SoftParticles(220);
   private drift: SoftParticles | null = null;
   private mats: THREE.ShaderMaterial[] = [];
-  private lamps: Lamp[] = [];
+  /** The work light that stutters now and then. */
+  private faulty: { x: number; z: number } | null = null;
   private shafts: THREE.ShaderMaterial | null = null;
   private machinery: Machinery;
   private vents: { x: number; y: number; z: number; rate: number; acc: number }[] = [];
@@ -86,7 +85,7 @@ export class Ambience {
   constructor(
     planet: 'amara' | 'korr',
     sunDir: THREE.Vector3,
-    lamps: { x: number; y: number; z: number; color: number; intensity: number; range: number }[],
+    lamps: readonly { x: number; y: number; z: number }[],
     private physics: PhysicsWorld,
     prims: readonly Prim[],
     onStrike: (at: THREE.Vector3, loud: number) => void,
@@ -108,12 +107,7 @@ export class Ambience {
       this.mats.push(mist.material);
       this.group.add(mist);
     }
-    for (const l of lamps) {
-      const light = new THREE.PointLight(l.color, l.intensity, l.range, 1.6);
-      light.position.set(l.x, l.y, l.z);
-      this.group.add(light);
-      this.lamps.push({ light, base: l.intensity });
-    }
+    if (d.flicker) this.faulty = lamps[d.flicker.faulty] ?? null;
     const cones: THREE.BufferGeometry[] = [];
     const up = new THREE.Vector3(0, 1, 0);
     const lean = new THREE.Vector3(sunDir.x * 0.5, 1, sunDir.z * 0.5).normalize();
@@ -199,12 +193,7 @@ export class Ambience {
       }
       this.drift.update(dt);
     }
-    if (d.flicker)
-      this.lamps.forEach((l, i) => {
-        let k = 1 + d.flicker!.shimmer * Math.sin(t * 9 + i * 1.7) * Math.sin(t * 13.3 + i);
-        if (i === d.flicker!.faulty && Math.sin(t * 0.9) * Math.sin(t * 2.3) > 0.55) k *= Math.sin(t * 61) > 0 ? 1 : 1 - d.flicker!.stutter;
-        l.light.intensity = l.base * k;
-      });
+    if (d.flicker && this.faulty) flickerLamp(this.faulty.x, this.faulty.z, Math.sin(t * 0.9) * Math.sin(t * 2.3) > 0.55 && Math.sin(t * 61) <= 0 ? 1 - d.flicker.stutter : 1);
     if (this.flock && d.flock) {
       const f = d.flock;
       const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(1.6, 1.6, 1.6), p = new THREE.Vector3();

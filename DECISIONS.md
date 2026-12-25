@@ -140,3 +140,9 @@ Format: what — why — how to reverse.
 - M54 Dust and dirt are set per person (`grime` in src/data/characters.ts); bridge crew have none. — Reverse: remove `grime` from a look.
 - M54 The sculptor skips shapes it can prove would not change a point, which leaves the result the same and builds a person about 40% faster. — Reverse: `short` in src/world/sculpt/sdf.ts.
 - M54 Lamp beams dim during conversations, because one stood in front of the freed surveyor's face. — Reverse: SHAFT_TALK in src/data/ambience.ts to 1.
+- M55 All lamps of a site are gathered into one map: for each half metre of ground a single stand-in lamp that gives the same light. Every surface reads it once, so 70-odd lamps cost one texture read, where five real-time lights cost more. — Reverse: remove `lamps` from the level in src/world/planets/korr.ts and add PointLights in src/world/ambience.ts.
+- M55 Lamp shadows come from walking over a grid of heights, not from physics rays, which took five times as long. Gates that open and thin posts cast none. — Reverse: `siteTops` in src/world/lamps.ts.
+- M55 The machine hall follows one plan of bays (ORDER in src/world/models/hall.ts), which its lamps, painted numbers and snow all read. — Reverse: change ORDER, or restore the plain housing model in src/world/models/mine.ts.
+- M55 Settled snow is joined to the drift mesh, so it adds no draw call. Walkways are swept to both sides. — Reverse: remove a model from TOPS in src/world/snowcaps.ts.
+- M55 Letters on the paint sheet are 60 units high instead of 62, so the hall's words still fit on a sheet of 1024. — Reverse: PAINT.letter in src/data/markings.ts.
+- M55 Two cover boulders in Korr's canyon moved 2 to 4 m, because they stood inside the rover wrecks; loose rocks and dead trees shift along the wall when their place is taken. — Reverse: `boulders` in src/world/planets/korrProps.ts.

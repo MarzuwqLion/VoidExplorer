@@ -7,7 +7,7 @@ export const PAINT = {
   sheet: { low: 512, medium: 1024, high: 2048 },
   units: 1024,
   /** Height of letters on the sheet and the gap round every piece (units), stroke of the stencil and width of its bridges (letter units, 100 high). */
-  letter: 62, gap: 8, stroke: 17, bridge: 7,
+  letter: 60, gap: 8, stroke: 17, bridge: 7,
   /** How far paint stands off the wall, so it never flickers. */
   lift: 0.007,
   /** Darkest shade of a two-tone piece, how large the chips are (m), and how much paint is lost: old bands, signs, stains. */
@@ -22,6 +22,8 @@ export const PAINT = {
   frost: { height: 1.05, run: 3.2, alpha: 0.85, color: 0xdfe9f5 },
   grime: { height: 0.95, run: 3.2, alpha: 0.42, color: 0x14110f },
   color: { white: 0xd9d6ca, hazard: 0xd99a2b, serial: 0x25282b },
+  /** On a machine hall: letter heights of its name, shutter numbers and warnings; the stripes on its posts, from the ground up and across; the most rust streaks in a bay. */
+  hall: { name: 0.95, number: 1.7, warning: 0.24, post: [0.1, 2.1, 0.2], streaks: 3 },
 } as const;
 
 /** A painted zone: what its walls are banded in, and whether weather gets in. */
@@ -50,8 +52,16 @@ export interface FloorSign extends XZ {
   arrow?: boolean;
 }
 
+/** Paint on a machine hall: its name over some of its bays (counted from the left), and a warning on its shutters. */
+export interface HallPaint {
+  name: string;
+  over: number[];
+  shutter: string;
+}
+
 export interface PaintJob {
   zones: PaintZone[];
+  hall?: HallPaint;
   signs: Sign[];
   floor: FloorSign[];
   /** Hazard strips on the floor, from a to b, this wide. */
@@ -70,6 +80,7 @@ export const KORR_PAINT: PaintJob = {
     { x0: D.x0, x1: D.x1, z0: D.z0 - 2.5, z1: D.z1, color: 0x3a5a86, indoor: false },
     { x0: Y.x0 - 14, x1: H.x0, z0: Y.z0 - 6, z1: Y.z1 + 12, color: 0xa86a2a, indoor: false },
   ],
+  hall: { name: 'HALL 1', over: [4, 9], shutter: 'KEEP CLEAR' },
   signs: [
     { text: 'GATE 1', x: -23.5, z: 9.5, size: 0.9, to: KORR.mainGate },
     { text: 'HALL 2', x: 58.4, z: -30, size: 1.35, to: H.entry },

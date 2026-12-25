@@ -127,4 +127,12 @@ describe('Korr level', () => {
     }
     expect(bad).toEqual([]);
   });
+
+  it('leaves its wrecks free of rocks and trees, and grows no tree out of a rock', () => {
+    const rovers = level.prims.filter((p) => p.kind === 'box' && p.model === 'rover'), rocks = level.prims.filter((p) => p.kind === 'rock'), trees = level.prims.filter((p) => p.kind === 'tree');
+    expect(rovers).toHaveLength(2);
+    expect(trees.length).toBeGreaterThan(8);
+    for (const r of rovers) for (const p of [...rocks, ...trees]) expect(footDist(r, p.x, p.z), `${p.kind} at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`).toBeGreaterThan(p.kind === 'rock' ? 0.9 : 0.4);
+    for (const t of trees) for (const r of rocks) expect(footDist(r, t.x, t.z), `tree at ${t.x.toFixed(1)}, ${t.z.toFixed(1)}`).toBeGreaterThan(0.3);
+  });
 });

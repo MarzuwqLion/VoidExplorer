@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { FACING, GRAIN, JOINTS, SETTLED, STRATA, SURF, SURFACES, TERRAIN_BLEND, type SurfId } from '../data/surfaces';
 import { COVER } from '../data/flora';
+import { litByLamps } from './lampLight';
 import { SURF_SAMPLE, extendMaterial, surfaceTexture } from './surfaces';
 
 /**
@@ -11,7 +12,7 @@ export function terrainMaterial(layers: [SurfId, SurfId, SurfId], grassRange = 0
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
   const pack = layers.map((id) => new THREE.Vector4(SURFACES[id].size, SURFACES[id].bump, SURFACES[id].tone, SURF[id]));
   const rough = new THREE.Vector3(...layers.map((id) => SURFACES[id].rough));
-  return extendMaterial(m, 'terrain' + (snow === undefined ? '' : ':snow'), (s) => {
+  return litByLamps(extendMaterial(m, 'terrain' + (snow === undefined ? '' : ':snow'), (s) => {
     Object.assign(s.uniforms, { uSurfTex: surfaceTexture, uLay: { value: pack }, uLayRough: { value: rough }, uGrassTo: { value: grassRange }, uSnow: { value: new THREE.Color(snow ?? 0) }, uBorder: { value: border ? new THREE.Vector3(border.rock.r - border.soil.r, border.rock.g - border.soil.g, border.rock.b - border.soil.b) : new THREE.Vector3() } });
     if (snow !== undefined) s.fragmentShader = '#define SETTLED_SNOW\n' + s.fragmentShader;
     s.vertexShader = s.vertexShader
@@ -111,5 +112,5 @@ vec2 strata(float y) {
 }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(gRough, 0.05, 1.0);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = surfBump(-vViewPosition, normal, gGrad, dFdx(vGp), dFdy(vGp), faceDirection);');
-  });
+  }));
 }

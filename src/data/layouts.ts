@@ -119,8 +119,8 @@ export const KORR = {
   kwanAtDock: { x: 70, z: -60 },
   /** Warm work lights inside the hall, corridor and office so the interiors read at dusk. */
   lamps: [
-    { x: 67, y: 5, z: -30, color: 0xffc890, intensity: 9, range: 18 },
-    { x: 83, y: 5, z: -27, color: 0xffc890, intensity: 9, range: 18 },
+    { x: 67, y: 5, z: -30, color: 0xffc890, intensity: 20, range: 18 },
+    { x: 83, y: 5, z: -27, color: 0xffc890, intensity: 20, range: 18 },
     { x: 75, y: 3.5, z: -45, color: 0xffb070, intensity: 12, range: 14 },
     { x: 75, y: 3.5, z: -53, color: 0xffb070, intensity: 12, range: 14 },
     { x: 86, y: 3, z: -38, color: 0xfff0d0, intensity: 4, range: 8 },

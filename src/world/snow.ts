@@ -5,7 +5,7 @@ import { SNOW, SNOW_ROOF } from '../data/tuning';
 import { puffTexture } from './fxPools';
 
 /** A flat piece above the ground: centre, half extents, yaw and underside height. */
-interface Overhead {
+export interface Overhead {
   x: number;
   z: number;
   hw: number;

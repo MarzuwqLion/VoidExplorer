@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { KORR_PAINT, PAINT } from '../../src/data/markings';
 import { layoutSheet } from '../../src/world/paintSheet';
-import { arrowTo, before, paintGeometry, panelFor, wallFaces } from '../../src/world/paintwork';
+import { arrowTo, before, paintGeometry, paintWords, panelFor, wallFaces } from '../../src/world/paintwork';
 import { korrLevel } from '../../src/world/planets/korr';
 
 const level = korrLevel(), job = KORR_PAINT, faces = wallFaces(level.prims);
-const sheet = layoutSheet([...job.signs, ...job.floor].map((s) => s.text).concat(job.serials));
+const sheet = layoutSheet(paintWords(level.prims, job));
 
 describe('paintwork', () => {
   it('fits every word on the sheet, none touching another', () => {

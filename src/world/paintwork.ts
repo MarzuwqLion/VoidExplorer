@@ -1,10 +1,11 @@
 import * as THREE from 'three';
-import { PAINT, type PaintJob, type PaintZone } from '../data/markings';
+import { PAINT, type HallPaint, type PaintJob, type PaintZone } from '../data/markings';
 import { SURF } from '../data/surfaces';
 import type { XZ } from '../data/layouts';
 import { active } from '../core/quality';
 import { hash2 } from '../core/rng';
 import type { BoxPrim, Prim } from './level';
+import { EDGE, SHUTTER, hallBays, type HallBay } from './models/hall';
 import { wallPlan } from './models/mine';
 import { drawSheet, layoutSheet, type Cell, type Sheet } from './paintSheet';
 import { extendMaterial, surface } from './surfaces';
@@ -140,6 +141,41 @@ function paintWall(p: Painter, f: WallFace, zone: PaintZone, seed: number): void
   }
 }
 
+/** A machine hall: its name over the windows, numbered shutters between striped posts, rust under the sills and frost on the plinth. */
+function paintHall(p: Painter, bays: readonly HallBay[], job: HallPaint, seed: number): void {
+  const H = PAINT.hall, C = PAINT.color, W = PAINT.wear, hash = (i: number, k: number): number => hash2(seed + i, k, 137);
+  const put = (b: HallBay, id: string, x: number, y: number, off: number, w: number, h: number, look: { color: number; alpha: number; wear: number }, u?: [number, number], v?: [number, number]): void => {
+    const d = off + PAINT.lift;
+    p.quad(id, [b.o[0] + b.right.x * x + b.out.x * d, b.o[1] + y, b.o[2] + b.right.z * x + b.out.z * d], [b.right.x, 0, b.right.z], [0, 1, 0], w, h, look, u, v);
+  };
+  const word = (b: HallBay, text: string, x: number, y: number, off: number, size: number, color: number, wear: number): void => {
+    const c = p.cell(text);
+    put(b, text, x, y, off, (c.w / c.h) * size, size, { color, alpha: 0.9, wear });
+  };
+  bays.forEach((b, i) => {
+    if (job.over.includes(i)) word(b, job.name, 0, (EDGE.sill[1] + EDGE.eaves(b.h)) / 2, 0, H.name, C.white, W.sign);
+    if (b.no !== null) {
+      word(b, String(b.no), 0, SHUTTER.h * 0.6, SHUTTER.off, H.number, C.white, W.floor);
+      word(b, job.shutter, 0, SHUTTER.h * 0.26, SHUTTER.off, H.warning, C.hazard, W.sign);
+      // Stripes turned a quarter to run up the posts.
+      const [y0, y1, w] = H.post, d = SHUTTER.post + PAINT.lift;
+      for (const s of [-1, 1]) {
+        const x = s * (SHUTTER.w / 2 + 0.09);
+        p.quad('#hazard', [b.o[0] + b.right.x * x + b.out.x * d, b.o[1] + (y0 + y1) / 2, b.o[2] + b.right.z * x + b.out.z * d], [0, 1, 0], [-b.right.x, 0, -b.right.z], y1 - y0, w, { color: C.hazard, alpha: 0.95, wear: W.hazard }, [0, (y1 - y0) / (PAINT.hazard.repeat * 2)], [0.3, 0.7]);
+      }
+    }
+    for (let n = 0; n < H.streaks; n++) {
+      if (hash(i * 9 + n, 1) > PAINT.rust.chance) continue;
+      const R = PAINT.rust, high = hash(i * 9 + n, 2) < 0.4, top = high ? EDGE.eaves(b.h) - 0.05 : EDGE.sill[0] - 0.08, w = R.width[0] + hash(i * 9 + n, 3) * (R.width[1] - R.width[0]), l = (0.35 + 0.65 * hash(i * 9 + n, 4)) * (high ? 1.2 : R.length[1]);
+      put(b, '#rust' + Math.floor(hash(i * 9 + n, 5) * 3), (hash(i * 9 + n, 6) - 0.5) * (b.w - w), top - l / 2, 0, w, l, { color: R.color, alpha: R.alpha * (0.5 + 0.5 * hash(i * 9 + n, 7)), wear: W.stain });
+    }
+    // Frost on the plinth, which stops at doors and shutters.
+    const F = PAINT.frost, gap = b.kind === 'shutter' ? SHUTTER.w / 2 + 0.2 : b.kind === 'door' ? 0.66 : 0, mid = b.kind === 'door' ? b.door : 0;
+    for (const [x0, x1] of gap ? [[-b.w / 2, mid - gap], [mid + gap, b.w / 2]] : [[-b.w / 2, b.w / 2]])
+      put(b, '#creep' + Math.floor(hash(i, 8) * 2), (x0 + x1) / 2, EDGE.plinth / 2, EDGE.foot, x1 - x0, EDGE.plinth, { color: F.color, alpha: F.alpha, wear: W.stain }, [0, Math.min(1, (x1 - x0) / F.run)]);
+  });
+}
+
 /** All paint and stains of a level, as one mesh. */
 export function paintGeometry(prims: readonly Prim[], job: PaintJob, sheet: Sheet): THREE.BufferGeometry {
   const p = new Painter(sheet), faces = wallFaces(prims), C = PAINT.color, W = PAINT.wear, Z = PAINT.hazard;
@@ -182,6 +218,7 @@ export function paintGeometry(prims: readonly Prim[], job: PaintJob, sheet: Shee
   }
   for (const b of prims) {
     if (b.kind !== 'box') continue;
+    if (b.model === 'housing' && job.hall) paintHall(p, hallBays(b), job.hall, Math.round(b.x * 3 + b.w));
     const a = b.rotY ?? 0, side = (k: number): { r: V3; o: V3 } => ({ r: [Math.cos(a + k), 0, -Math.sin(a + k)], o: [Math.sin(a + k), 0, Math.cos(a + k)] });
     const on = (k: number, x: number, y: number, off: number): V3 => {
       const { r, o } = side(k);
@@ -222,11 +259,17 @@ function paintMaterial(map: THREE.Texture): THREE.MeshStandardMaterial {
   });
 }
 
+/** Every word that has to be on the sheet. */
+export function paintWords(prims: readonly Prim[], job: PaintJob): string[] {
+  const h = job.hall, halls = h ? prims.flatMap((p) => (p.kind === 'box' && p.model === 'housing' ? hallBays(p) : [])) : [];
+  return [...job.signs, ...job.floor].map((s) => s.text).concat(job.serials, h ? [h.name, h.shutter] : [], halls.flatMap((b) => (b.no === null ? [] : [String(b.no)])));
+}
+
 /** The painted signs, bands and stains of a level. Empty when it has none. */
 export function buildPaintwork(prims: readonly Prim[], job: PaintJob | undefined): THREE.Object3D {
   const g = new THREE.Group();
   if (!job) return g;
-  const sheet = layoutSheet([...job.signs, ...job.floor].map((s) => s.text).concat(job.serials));
+  const sheet = layoutSheet(paintWords(prims, job));
   const mesh = new THREE.Mesh(paintGeometry(prims, job, sheet), paintMaterial(drawSheet(sheet, PAINT.sheet[active.q.id], active.q.anisotropy)));
   mesh.receiveShadow = true;
   mesh.name = 'paintwork';

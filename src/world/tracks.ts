@@ -4,6 +4,7 @@ import { fbm } from '../core/rng';
 import type { XZ } from '../data/layouts';
 import { PRESSED, PRINT, RUT } from '../data/tracks';
 import { SURF, SURFACES } from '../data/surfaces';
+import { litByLamps } from './lampLight';
 import { SURF_SAMPLE, extendMaterial, surfaceTexture } from './surfaces';
 
 type Ground = (x: number, z: number) => number;
@@ -27,7 +28,7 @@ const RELIEF = {
 /** Snow pressed by a tyre or a boot. Lit like the snow around it, so only the shape and the darker packed floor show. */
 function pressedMaterial(kind: keyof typeof RELIEF): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ color: PRESSED.color, roughness: 0.7, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 });
-  return extendMaterial(m, 'pressed:' + kind, (s) => {
+  return litByLamps(extendMaterial(m, 'pressed:' + kind, (s) => {
     Object.assign(s.uniforms, { uDirt: { value: new THREE.Color(PRESSED.dirt) }, uSurfTex: surfaceTexture });
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec2 aAt, aDir; attribute vec2 aMark; varying vec2 vAt, vMark, vWhere; varying vec3 vAlong;')
@@ -61,7 +62,7 @@ vAt = aAt; vMark = aMark; vWhere = (modelMatrix * vec4(transformed, 1.0)).xz;
   float k = ${PRESSED[kind].toFixed(3)} / (2.0 * e) / (1.0 + dot(vViewPosition, vViewPosition) * 0.004);
   normal = normalize(normal - (ac * gx + al * gy) * k);
 }`);
-  });
+  }));
 }
 
 /** Smooth line through the road points, sampled evenly, with a slow wander so it reads as driven by hand. */

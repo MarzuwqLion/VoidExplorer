@@ -1,6 +1,7 @@
 import type { BoxPrim, Prim, RockPrim } from '../level';
 import { KORR, type XZ } from '../../data/layouts';
 import { Rng, fbm } from '../../core/rng';
+import { touches } from '../scree';
 
 /** Shared Korr geometry (terrain carving and props both read it). */
 export const SEED = 7331;
@@ -102,8 +103,8 @@ export function korrProps(ground: (x: number, z: number) => number): Prim[] {
 
   // ----- Canyon: 9 cover boulders, 2 wrecked rovers, ledges for the biomass nodes -----
   const boulders: [number, number, number, number][] = [
-    [0, 0.85, 3.4, 1.2], [1, 0.05, 5.2, 2.4], [1, 0.35, -5.0, 1.3], [2, 0.45, 4.8, 1.1], [2, 0.9, -3.4, 2.5],
-    [3, 0.12, -4.2, 1.25], [3, 0.6, -3.6, 2.2], [3, 0.62, 3.4, 1.35], [3, 0.95, -3.8, 1.15],
+    [0, 0.85, 3.4, 1.2], [1, 0.05, 5.2, 2.4], [0, 0.9, -4.6, 1.3], [2, 0.45, 4.8, 1.1], [2, 0.9, -3.4, 2.5],
+    [3, 0.12, -4.2, 1.25], [3, 0.68, -3.6, 2.2], [3, 0.62, 3.4, 1.35], [3, 0.95, -3.8, 1.15],
   ];
   boulders.forEach(([i, t, off, h], k) => {
     const p = along(i, t, off);
@@ -131,13 +132,18 @@ export function korrProps(ground: (x: number, z: number) => number): Prim[] {
   for (let i = 0; i < CANYON.length - 1; i++) {
     for (let t = 0.04; t < 1; t += 0.11 + rng.next() * 0.08) {
       for (const side of [-1, 1]) {
-        const c = along(i, t, 0), hw = canyonHw(c.x, c.z);
-        const p = along(i, t, side * (hw - 1.2 - rng.next() * 0.6));
+        const c = along(i, t, 0), hw = canyonHw(c.x, c.z), off = side * (hw - 1.2 - rng.next() * 0.6);
+        const p = along(i, t, off);
         const rr = rampLat(p.x, p.z);
         if (rr.t > -2 && rr.t < RAMP.len + 2 && rr.lat < RAMP.hw + 7) continue;
         if (ALCOVES.some((a) => segDist(p.x, p.z, a.p, a.end) < 6)) continue;
-        if (rng.chance(0.3)) add({ kind: 'tree', x: p.x, z: p.z, h: 3 + rng.next() * 2.5, r: 0.22, seed: 7, canopy: 0, style: 'dead', color: 0x1a1716 });
-        else add(rock(p.x, p.z, 1.6 + rng.next() * 1.8, 1.4 + rng.next() * 2.4, 1.6 + rng.next() * 1.6, rng.int(50, 200)));
+        const snag = rng.chance(0.3), piece: Prim = snag
+          ? { kind: 'tree', x: p.x, z: p.z, h: 3 + rng.next() * 2.5, r: 0.22, seed: 7, canopy: 0, style: 'dead', color: 0x1a1716 }
+          : rock(p.x, p.z, 1.6 + rng.next() * 1.8, 1.4 + rng.next() * 2.4, 1.6 + rng.next() * 1.6, rng.int(50, 200));
+        // Nothing stands in a wreck and no tree grows out of a rock: move it along the wall, or leave it out.
+        const taken = (at: XZ): boolean => out.some((q) => ((q.kind === 'box' && q.model === 'rover') || q.kind === (snag ? 'rock' : 'tree')) && touches(q, at.x, at.z, snag ? 0.45 : 1.4));
+        const spot = [0, 1.3, -1.3, 2.4, -2.4].map((m) => along(i, t + m / Math.hypot(CANYON[i + 1].x - CANYON[i].x, CANYON[i + 1].z - CANYON[i].z), off)).find((at) => !taken(at));
+        if (spot) add({ ...piece, ...spot });
       }
     }
   }

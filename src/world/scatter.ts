@@ -8,6 +8,9 @@ import type { TerrainDef } from './terrain';
 import type { PhysicsWorld } from './physics';
 import type { BoxPrim, Prim } from './level';
 import { driftGeometry, driftMaterial } from './drifts';
+import { snowRoofs } from './snow';
+import { padGeometry, snowPads } from './snowcaps';
+import { hallBays } from './models/hall';
 import { rockGeometry } from './flora/rocks';
 import { surface } from './surfaces';
 import { Kit } from './models/kit';
@@ -96,11 +99,16 @@ export function buildScatter(planet: 'amara' | 'korr', terrain: TerrainDef, phys
     const drifts: THREE.BufferGeometry[] = [];
     const ground = { height: terrain.height, open: (x: number, z: number): boolean => { const y = open(x, z, 3); return y !== null && !roofed(x, y, z); } };
     for (const pr of prims) {
-      if (pr.kind !== 'box' || pr.solid === false || pr.h < SNOWDRESS.minWall || pr.walk || pr.id) continue;
+      if (pr.kind !== 'box' || pr.solid === false || pr.h < SNOWDRESS.minWall || (pr.walk && pr.model !== 'housing') || pr.id) continue;
       if (Math.abs((pr.y ?? 0) - terrain.height(pr.x, pr.z)) > 0.6) continue;
-      const g = driftGeometry(pr, ground);
+      // Kept clear in front of doors.
+      const doors = pr.model === 'housing' ? hallBays(pr).filter((b) => b.canopy) : [];
+      const g = driftGeometry(pr, doors.length ? { ...ground, open: (x, z) => ground.open(x, z) && !doors.some(({ canopy: c, right: r }) => Math.abs((x - c!.at[0]) * r.x + (z - c!.at[2]) * r.z) < c!.w / 2) } : ground);
       if (g) drifts.push(g);
     }
+    // And settled on their tops.
+    const roofs = snowRoofs(prims);
+    for (const pad of snowPads(prims, terrain.height, (x, y, z) => roofed(x, y - 0.2, z))) drifts.push(padGeometry(pad, roofs));
     if (drifts.length) {
       const mesh = new THREE.Mesh(mergeGeometries(drifts), driftMaterial(terrain.layers[0]));
       mesh.receiveShadow = true;

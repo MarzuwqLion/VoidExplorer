@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M55 Korr's lamps, snow and machine hall
+Next up: M56 Rover wrecks, Amara's station and closer talks
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -293,9 +293,15 @@ Next up: M55 Korr's lamps, snow and machine hall
   - [x] the nine people differ in eyes, lips and age; field workers carry dust and dirt, and the freed surveyor the most
   - [x] triangles per person measured: 29.9k to 34.6k on phones (M53: 30.5k to 35.6k), 42.4k to 47.9k on desktop (limit 48k), 4.6k to 8.0k far away (M53: 7.6k to 10.6k)
   - [x] 330 unit and 36 browser tests pass, plus the built-version check; faces and the rescue talk reviewed (tests/screenshots/M54/faces.png)
-- [ ] M55 Korr's lamps, snow and machine hall
-  - [ ] floodlights, wall lamps and door lamps light the ground, walls and people near them, held back by walls and roofs (unit)
-  - [ ] the five real-time lights in the hall and corridor are gone; cost of drawing Korr measured against M54
-  - [ ] snow lies on containers, barriers, walls, gate posts and roofs in the open, and nowhere under cover (unit)
-  - [ ] the machine hall has cladding, canopies, ladders, ducts, numbered bays and lit doors
+- [x] M55 Korr's lamps, snow and machine hall
+  - [x] floodlights, wall lamps and door lamps light the ground, walls and people near them, held back by walls and roofs (unit)
+  - [x] the five real-time lights in the hall and corridor are gone; Korr costs 3 to 5% more triangles than M54 on phones and 2 to 3% on desktop, with draw calls and software-rendered frame time unchanged within noise
+  - [x] snow lies on containers, barriers, walls, gate posts and roofs in the open, and nowhere under cover (unit)
+  - [x] the machine hall has cladding, canopies, ladders, ducts, numbered bays and lit doors
+  - [x] rocks and trees no longer grow through the rover wrecks in the canyon (unit)
+  - [x] draw calls 175 on Korr and 163 on Amara (limit 300); full suite green: 339 unit, 36 browser (1 skipped), preview; screenshots reviewed (tests/screenshots/M55/korr.png)
+- [ ] M56 Rover wrecks, Amara's station and closer talks
+  - [ ] the rover wrecks have treaded wheels, suspension, a burnt engine, seats, a roll cage and a roped load; each has its own colour and number
+  - [ ] Amara's station looks lived in: named modules, power and water, cables, a work shelter, and wear on the ground between them; the way through stays clear (unit)
+  - [ ] conversations frame faces closer, clear of the text on every screen size
   - [ ] draw calls within 300; full suite green; screenshots reviewed

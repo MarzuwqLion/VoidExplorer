@@ -51,8 +51,10 @@ export function footline(w: number, d: number, step: number, turns: number): Foo
  * comes from, deep in the shelter behind, and gone where something stands in the way or keeps the snow off. Null if none lies there.
  */
 export function driftGeometry(p: BoxPrim, ground: DriftGround): THREE.BufferGeometry | null {
-  const low = active.q.id === 'low', rows = low ? 4 : 6, foot = footline(p.w, p.d, low ? S.step[0] : S.step[1], low ? 2 : 4), n = foot.length;
+  // A wreck stands on its wheels, so snow blows in under it.
+  const low = active.q.id === 'low', rows = low ? 4 : 6, under = p.model === 'rover' ? S.under : 0, foot = footline(p.w - under * 2, p.d - under * 2, low ? S.step[0] : S.step[1], low ? 2 : 4), n = foot.length;
   const c = Math.cos(p.rotY ?? 0), s = Math.sin(p.rotY ?? 0), size = Math.min(1, Math.max(S.least, Math.max(p.w, p.d) / 2)), top = Math.min(S.driftHeight, p.h * 0.32) * size;
+  const span = Math.abs(p.w * c) + Math.abs(p.d * s);
   const at = foot.map((f) => ({ x: p.x + f.x * c + f.z * s, z: p.z - f.x * s + f.z * c, ox: f.ox * c + f.oz * s, oz: -f.ox * s + f.oz * c }));
   // Probe about once a metre, then let the snow thin out toward anything in the way.
   const clear = new Float32Array(n);
@@ -66,8 +68,9 @@ export function driftGeometry(p: BoxPrim, ground: DriftGround): THREE.BufferGeom
   if (!room.some((v) => v > 0)) return null;
   const pos = new Float32Array(n * (rows + 1) * 3), col = new Float32Array(n * (rows + 1) * 4), idx: number[] = [];
   at.forEach((f, i) => {
-    const wide = valueNoise(f.x * 0.42, f.z * 0.42, 12), tall = valueNoise(f.x * 0.8 + 40, f.z * 0.8, 31), lee = 0.5 + 0.5 * f.ox;
-    const reach = S.driftDepth * size * (0.3 + wide * 0.95) * (0.5 + 0.8 * lee) * (0.25 + 0.75 * room[i]), lip = top * (0.2 + tall * 1.1) * (0.4 + 0.85 * lee) * room[i];
+    // How far to the lee a point lies decides the height, which has to be the same all round a corner; how far the bank reaches follows the way it faces.
+    const wide = valueNoise(f.x * 0.42, f.z * 0.42, 12), tall = valueNoise(f.x * 0.55 + 40, f.z * 0.55, 31), lee = 0.5 + 0.5 * f.ox, shelter = 0.5 + (f.x - p.x) / span;
+    const reach = S.driftDepth * size * (0.3 + wide * 0.95) * (0.5 + 0.8 * lee) * (0.25 + 0.75 * room[i]), lip = top * (0.35 + tall * 0.9) * (0.4 + 0.85 * shelter) * room[i];
     const x0 = f.x - f.ox * 0.04, z0 = f.z - f.oz * 0.04, y0 = ground.height(x0, z0), y1 = ground.height(x0 + f.ox * reach, z0 + f.oz * reach);
     for (let j = 0; j <= rows; j++) {
       const v = j / rows, k = i * (rows + 1) + j;

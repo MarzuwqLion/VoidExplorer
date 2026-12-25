@@ -21,8 +21,8 @@ export interface AmbienceDef {
   flock?: { count: number; x: number; z: number; radius: number; height: number; speed: number; color: number };
   /** Snow gusts: period (s), peak wind multiplier, spindrift puffs per second at peak. */
   gust?: { period: number; peak: number; drift: number };
-  /** Work-light flicker: depth of the constant shimmer, and the index of one faulty light that stutters. */
-  flicker?: { shimmer: number; faulty: number; stutter: number };
+  /** Which of the layout's work lights is faulty, and how much of its light a stutter takes. */
+  flicker?: { faulty: number; stutter: number };
 }
 
 /** Mist puffs: ground covered by each (square metres), radius range (m), depth over which they fade into the ground (m), and the distance at which they thin out near the camera (m). */
@@ -76,7 +76,7 @@ export const AMBIENCE: Record<'amara' | 'korr', AmbienceDef> = {
     ],
     steamColor: 0xe8eef6,
     gust: { period: 11, peak: 3.2, drift: 26 },
-    flicker: { shimmer: 0.06, faulty: 3, stutter: 0.8 },
+    flicker: { faulty: 3, stutter: 0.8 },
   },
 };
 
@@ -93,9 +93,17 @@ export const SCATTER = {
 /**
  * Snow drifts round objects and ice patches on open ground (Korr). Drifts: height and depth (m), the lowest object that has one, how
  * small a post's drift is beside a wall's, spacing of points along the foot on phones and elsewhere (m), how often and how far out to
- * look for room (m).
+ * look for room (m), and how far it blows in under a wreck (m).
  */
-export const SNOWDRESS = { driftHeight: 0.5, driftDepth: 1.5, minWall: 1.05, least: 0.3, step: [0.9, 0.5], probe: 1, reach: 0.6, icePatches: 34, iceRadius: [1.2, 3.2] as [number, number], iceColor: 0xb8d4ea, driftColor: 0xe6eef8 };
+export const SNOWDRESS = { driftHeight: 0.5, driftDepth: 1.5, minWall: 1.05, least: 0.3, step: [0.9, 0.5], probe: 1, reach: 0.6, under: 0.5, icePatches: 34, iceRadius: [1.2, 3.2] as [number, number], iceColor: 0xb8d4ea, driftColor: 0xe6eef8 };
+/**
+ * Snow settled on flat tops of built things. Depth on broad tops (m), what is left of it on narrow ones and the breadth that counts as
+ * broad, depth of a dusting and the breadth swept to the sides of a walkway (m), how raggedly it ends there and how thin; spacing of
+ * points on phones and elsewhere (m), and the breadth from which it grows; how far from the rim it takes to rise to full depth and how
+ * far it droops over the rim (m), how thin it is there; how much lies in shelter rather than in the wind, below which share a place is
+ * blown bare, and how gradually.
+ */
+export const SNOWCAP = { thick: 0.26, narrow: 0.38, broad: 1.8, dusting: 0.07, swept: 0.65, ragged: 0.7, trodden: 0.3, step: [1, 0.5], wide: 2.6, round: 0.3, droop: 0.06, edge: 0.85, shelter: 0.45, bare: 0.34, fade: 0.3 };
 
 /**
  * Dressing on cliff faces. Walls are searched for in steps (m) out to extent: a wall climbs at least `steep` metres per

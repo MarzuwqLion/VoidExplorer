@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { GRAIN_X, MACRO, SKIN, SURF, SURFACES, WEAR, type SurfId } from '../data/surfaces';
 import type { Quality } from '../data/quality';
+import { extendMaterial } from './extendMaterial';
+import { litByLamps } from './lampLight';
 import { BUMP_RANGE, bakeSurfaces } from './surfaceBake';
 
 /** The shared texture array. One uniform object, so every material sees it as soon as it is baked. */
@@ -14,18 +16,7 @@ export function initSurfaces(r: THREE.WebGLRenderer, q: Quality): void {
   surfaceTexture.value = baked.rt.texture;
 }
 
-type Shader = THREE.WebGLProgramParametersWithUniforms;
-/** Add a shader patch to a material, keeping any patch already there. */
-export function extendMaterial<T extends THREE.Material>(m: T, key: string, fn: (s: Shader) => void): T {
-  const prev = m.onBeforeCompile.bind(m), prevKey = m.customProgramCacheKey.bind(m);
-  const had = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey') ? prevKey() : '';
-  m.onBeforeCompile = (s, r) => {
-    prev(s, r);
-    fn(s);
-  };
-  m.customProgramCacheKey = () => had + '|' + key;
-  return m;
-}
+export { extendMaterial };
 
 /**
  * How texture space follows the object.
@@ -208,7 +199,7 @@ export function surface(id: SurfId, o: SurfOpts = {}): THREE.MeshStandardMateria
   const space = o.space ?? 'local';
   const defs = '#define SURF_' + space.toUpperCase() + '\n' + (o.perVertex ? '#define SURF_ATTR\n' : '');
   const uSurf = { value: new THREE.Vector4(s.size * (o.scale ?? 1), s.bump * (o.bump ?? 1), s.tone * (o.tone ?? 1), s.gloss) };
-  return extendMaterial(m, 'surf:' + space + (o.perVertex ? ':v' : ''), (sh) => {
+  return litByLamps(extendMaterial(m, 'surf:' + space + (o.perVertex ? ':v' : ''), (sh) => {
     Object.assign(sh.uniforms, { uSurfTex: surfaceTexture, uSurf, uSurfLayer: { value: SURF[id] }, uSurfTable: { value: o.scale ? table.map((t) => new THREE.Vector4(t.x * o.scale!, t.y * o.scale!, t.z, t.w)) : table }, uWear: wear });
     sh.vertexShader = defs + sh.vertexShader.replace('#include <common>', '#include <common>\n' + PARS_VERT).replace('#include <project_vertex>', MAIN_VERT);
     sh.fragmentShader =
@@ -221,5 +212,5 @@ export function surface(id: SurfId, o: SurfOpts = {}): THREE.MeshStandardMateria
         .replace('#include <emissivemap_fragment>', o.perVertex ? 'totalEmissiveRadiance += diffuseColor.rgb * vSurfA.w;' : '#include <emissivemap_fragment>')
         .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>' + (o.perVertex ? SKIN_FRAG : ''))
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = surfBump(-vViewPosition, normal, surfGrad, dFdx(vSurfP), dFdy(vSurfP), faceDirection);');
-  });
+  }));
 }

@@ -4,6 +4,7 @@ import { Rng, valueNoise } from '../../core/rng';
 import type { Finish } from '../meshBuilder';
 import type { Kit } from './kit';
 import type { ModelBox } from './outpost';
+import { housing } from './hall';
 import { shade } from './shapes';
 
 type Build = (k: Kit, b: ModelBox) => void;
@@ -86,38 +87,6 @@ const wall: Build = (k, { w, h, d, color }) => {
       if (fit[i] === 'vent') k.vent({ color: 0x5c646a, surf: 'metal' }, x, h * 0.3, s * (t * 0.76 + 0.02), 0.9, 0.55, s > 0 ? 0 : Math.PI);
       else if (fit[i] === 'lamp') k.box(DARK, x, h * 0.66, s * (t * 0.75 + 0.05), 0.34, 0.18, 0.14, 0.03).box(WARM, x, h * 0.66 - 0.07, s * (t * 0.75 + 0.08), 0.24, 0.06, 0.12, 0.015);
       else if (fit[i] === 'box') k.box({ color: 0xa8763a, surf: 'paint' }, x, h * 0.42, s * (t * 0.75 + 0.03), 0.6, 0.8, 0.1, 0.025).box(DARK, x + 0.2, h * 0.42, s * (t * 0.75 + 0.085), 0.05, 0.16, 0.03, 0.01).box(RED, x - 0.18, h * 0.42 + 0.28, s * (t * 0.75 + 0.085), 0.04, 0.04, 0.02, 0.008);
-    }
-  }
-};
-
-/** The long machine hall under the gantry: buttresses, ducts, big shutters and lit windows up its face. */
-const housing: Build = (k, { w, h, d, color }) => {
-  const c: Finish = { color, surf: 'concrete' }, r = rngOf({ w, h, d, color }), n = Math.max(1, Math.round(w / 6)), step = w / n, f = d / 2;
-  k.box(c, 0, h / 2, 0, w - 0.1, h, d - 0.4, 0.04).box({ color: shade(color, 0.7), surf: 'concrete' }, 0, 0.35, 0, w, 0.7, d, 0.06);
-  k.box({ color: shade(color, 0.75), surf: 'panel' }, 0, h - 0.4, 0, w, 0.5, d - 0.1, 0.05).box(RAIL, 0, h - 0.7, 0, w, 0.09, d - 0.16, 0.015);
-  for (let i = 0; i <= n; i++) {
-    const x = Math.max(-w / 2 + 0.3, Math.min(w / 2 - 0.3, -w / 2 + i * step));
-    k.box({ color: shade(color, 0.82), surf: 'concrete' }, x, h / 2 - 0.3, 0, 0.6, h - 0.7, d - 0.02, 0.06);
-  }
-  for (const s of w > d ? [1, -1] : [1]) for (let i = 0; i < n; i++) {
-    const x = -w / 2 + (i + 0.5) * step, z = s * (f - 0.18), kind = i % 3, W = Math.min(step - 1.1, 4.4);
-    if (kind === 0) {
-      // Rolled shutter in a hazard frame.
-      k.box(DARK, x, 1.75, z, W * 0.8, 3.1, 0.16, 0.04);
-      for (let j = 0; j < 9; j++) k.box({ color: 0x5c6468, surf: 'metal' }, x, 0.45 + j * 0.31, z + s * 0.08, W * 0.72, 0.24, 0.07, 0.03);
-      k.box(RAIL, x, 3.4, z + s * 0.06, W * 0.84, 0.22, 0.12, 0.03).box(RED, x, 3.75, z + s * 0.08, 0.3, 0.12, 0.12, 0.03);
-    } else if (kind === 1) {
-      k.vent({ color: 0x4e565c, surf: 'metal' }, x, 1.5, z + s * 0.03, W * 0.7, 1.3, s > 0 ? 0 : Math.PI, 7);
-      k.pipe(STEEL, [[x + W * 0.42, 0.3, z + s * 0.12], [x + W * 0.42, h - 1.1, z + s * 0.12]], 0.13).pipe({ color: 0x9a5a34, surf: 'metal' }, [[x + W * 0.42 - 0.34, 0.3, z + s * 0.1], [x + W * 0.42 - 0.34, 2.9, z + s * 0.1], [x - W * 0.4, 2.9, z + s * 0.1], [x - W * 0.4, h - 1.0, z + s * 0.1]], 0.08, { smooth: false });
-      for (const y of [1.2, 2.9, 4.8]) k.cyl(DARK, x + W * 0.42, y, z + s * 0.12, 0.17, 0.12);
-    } else {
-      k.box({ color: 0x46505a, surf: 'panel' }, x, 1.3, z + s * 0.03, 1.2, 2.3, 0.14, 0.05).box(DARK, x + 0.4, 1.25, z + s * 0.12, 0.05, 0.2, 0.05, 0.01).box(WARM, x, 2.62, z + s * 0.08, 0.7, 0.08, 0.12, 0.02);
-      k.box(DARK, x - W * 0.34, 1.3, z + s * 0.05, 0.6, 0.9, 0.2, 0.03).box(TEAL, x - W * 0.34, 1.5, z + s * 0.16, 0.3, 0.16, 0.02, 0.005);
-    }
-    // Clerestory windows, some dark.
-    for (const o of [-1, 0, 1]) {
-      const lit = r.chance(0.62);
-      k.box(DARK, x + o * W * 0.29, h * 0.68, z, W * 0.25, 0.85, 0.12, 0.04).box(lit ? { ...WARM, glow: 1.3 } : { color: 0x141c26, surf: 'skin', rough: 0.1 }, x + o * W * 0.29, h * 0.68, z + s * 0.05, W * 0.21, 0.68, 0.05, 0.02);
     }
   }
 };
