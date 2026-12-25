@@ -8,6 +8,7 @@ import { Bot } from './bot';
 /** Installs window.__game, the debug and test API. */
 export function installDebugApi(game: Game, extra: Record<string, unknown> = {}): void {
   const v = game.input.virtual;
+  game.drawGap = (window as unknown as { __drawGap?: number }).__drawGap ?? 0;
   const bot = new Bot(game);
   const api = {
     game,
@@ -28,7 +29,7 @@ export function installDebugApi(game: Game, extra: Record<string, unknown> = {})
     jumpTo: (beat: string) => game.scene?.api.jumpTo?.(beat),
     step: (seconds: number) => {
       game.loop.stepSeconds(seconds);
-      game.renderNow();
+      game.renderNow(1, 1 / 60, false);
       return game.loop.time;
     },
     seed: (n: number) => rng.seed(n),
@@ -58,7 +59,7 @@ export function installDebugApi(game: Game, extra: Record<string, unknown> = {})
       },
       toasts: () => game.ui.toasts(),
     },
-    renderInfo: () => ({
+    renderInfo: () => (game.renderNow(), {
       calls: game.drawCalls,
       geometries: game.renderer?.info.memory.geometries ?? 0,
       textures: game.renderer?.info.memory.textures ?? 0,

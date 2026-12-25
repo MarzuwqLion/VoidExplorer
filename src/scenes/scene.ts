@@ -57,8 +57,9 @@ export function disposeObject(root: THREE.Object3D): void {
   root.traverse((o) => {
     const light = o as unknown as { isLight?: boolean; dispose?: () => void };
     if (light.isLight) light.dispose?.();
-    const m = o as THREE.Mesh;
+    const m = o as THREE.SkinnedMesh;
     if (m.geometry) geos.add(m.geometry);
+    m.skeleton?.dispose();
     const mat = m.material as THREE.Material | THREE.Material[] | undefined;
     if (Array.isArray(mat)) mat.forEach((x) => mats.add(x));
     else if (mat) mats.add(mat);

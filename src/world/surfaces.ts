@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { MACRO, SURF, SURFACES, WEAR, type SurfId } from '../data/surfaces';
+import { MACRO, SKIN, SURF, SURFACES, WEAR, type SurfId } from '../data/surfaces';
 import type { Quality } from '../data/quality';
 import { BUMP_RANGE, bakeSurfaces } from './surfaceBake';
 
@@ -47,7 +47,7 @@ export interface SurfOpts {
   bump?: number;
   tone?: number;
   vertexColors?: boolean;
-  /** Read the surface from a vertex attribute aSurf (layer, roughness, metalness), so one mesh can mix materials. */
+  /** Read the surface from a vertex attribute aSurf (layer, roughness, metalness, glow), so one mesh can mix materials. */
   perVertex?: boolean;
   flat?: boolean;
   transparent?: boolean;
@@ -61,7 +61,7 @@ varying vec3 vSurfP; varying vec3 vSurfN;
 varying vec3 vSurfHalf; varying vec3 vSurfC;
 #endif
 #ifdef SURF_ATTR
-attribute vec3 aSurf; varying vec3 vSurfA;
+attribute vec4 aSurf; varying vec4 vSurfA;
 #endif
 `;
 const MAIN_VERT = `
@@ -113,7 +113,7 @@ varying vec3 vSurfP; varying vec3 vSurfN;
 varying vec3 vSurfHalf; varying vec3 vSurfC;
 #endif
 #ifdef SURF_ATTR
-varying vec3 vSurfA;
+varying vec4 vSurfA;
 uniform vec4 uSurfTable[${Object.keys(SURF).length}];
 #endif
 uniform vec4 uSurf; uniform float uSurfLayer;
@@ -162,6 +162,13 @@ diffuseColor.rgb *= 1.0 - uWear.w * (1.0 - smoothstep(0.0, uWear.z * (0.6 + surf
 #endif
 `;
 
+/** Light that sinks into skin comes back warm, most of all in shade and at grazing angles. */
+const SKIN_FRAG = `
+if (abs(vSurfA.x - ${SURF.skin}.0) < 0.5 && vSurfA.y > 0.3) {
+  float sssE = 1.0 - saturate(dot(normal, normalize(vViewPosition)));
+  reflectedLight.indirectDiffuse *= mix(vec3(${SKIN.shade.join(', ')}), vec3(${SKIN.edge.join(', ')}), sssE * sssE);
+  reflectedLight.directDiffuse *= vec3(${SKIN.lit.join(', ')});
+}`;
 const wear = { value: new THREE.Vector4(WEAR.edge, WEAR.strength, WEAR.grimeHeight, WEAR.grime) };
 const table = (Object.keys(SURF) as SurfId[]).map((id) => {
   const s = SURFACES[id];
@@ -196,6 +203,8 @@ export function surface(id: SurfId, o: SurfOpts = {}): THREE.MeshStandardMateria
         .replace('#include <color_fragment>', COLOR_FRAG)
         .replace('#include <roughnessmap_fragment>', o.perVertex ? 'float roughnessFactor = clamp(vSurfA.y + surfT.y, 0.04, 1.0);' : 'float roughnessFactor = clamp(roughness + surfT.y, 0.04, 1.0);')
         .replace('#include <metalnessmap_fragment>', o.perVertex ? 'float metalnessFactor = vSurfA.z;' : 'float metalnessFactor = metalness;')
+        .replace('#include <emissivemap_fragment>', o.perVertex ? 'totalEmissiveRadiance += diffuseColor.rgb * vSurfA.w;' : '#include <emissivemap_fragment>')
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>' + (o.perVertex ? SKIN_FRAG : ''))
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = surfBump(-vViewPosition, normal, surfGrad, dFdx(vSurfP), dFdy(vSurfP), faceDirection);');
   });
 }

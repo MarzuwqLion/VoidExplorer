@@ -36,6 +36,8 @@ test('save and continue restores a mid-game state', async ({ page }) => {
 });
 
 test('five scene round trips do not leak geometry or textures', async ({ page }) => {
+  // 36 scene loads at about 7 s each on a software renderer, longer when other workers share the machine.
+  test.setTimeout(720000);
   await boot(page);
   await page.evaluate(() => localStorage.clear());
   const round = async () => {

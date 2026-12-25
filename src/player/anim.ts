@@ -26,6 +26,8 @@ export interface CommanderAnim {
   turn?: number;
 }
 
+/** Resting spread of legs and arms (rad). */
+const STANCE = 0.05, HANG = 0.16;
 const sin = Math.sin, cos = Math.cos, PI = Math.PI;
 
 /** Gait for legs, shared by every humanoid. */
@@ -34,8 +36,8 @@ export function legs(phase: number, amp: number, crouch: number): Pose {
   const kneeL = -Math.max(0, -cos(phase)) * amp * 1.3 - 0.05;
   const kneeR = -Math.max(0, -cos(phase + PI)) * amp * 1.3 - 0.05;
   return {
-    upperLegL: [sL * amp + crouch * 1.15, 0, 0],
-    upperLegR: [sR * amp + crouch * 1.15, 0, 0],
+    upperLegL: [sL * amp + crouch * 1.15, 0, -STANCE - crouch * 0.1],
+    upperLegR: [sR * amp + crouch * 1.15, 0, STANCE + crouch * 0.1],
     lowerLegL: [kneeL - crouch * 1.7, 0, 0],
     lowerLegR: [kneeR - crouch * 1.7, 0, 0],
     footL: [crouch * 0.55 - sL * amp * 0.3, 0, 0],
@@ -105,8 +107,8 @@ export function commanderPose(a: CommanderAnim): Pose {
   } else {
     // Relaxed arms swinging opposite the legs.
     const sw = sin(phase) * amp * 0.8;
-    p.upperArmL = [-sw + breathe, 0, 0.08];
-    p.upperArmR = [sw + breathe, 0, -0.08];
+    p.upperArmL = [-sw + breathe, 0, -HANG];
+    p.upperArmR = [sw + breathe, 0, HANG];
     p.lowerArmL = [0.2 + amp * 0.3, 0, 0];
     p.lowerArmR = [0.2 + amp * 0.3, 0, 0];
   }
@@ -132,10 +134,10 @@ export function commanderPose(a: CommanderAnim): Pose {
     p.pivot = 0;
     p.lift = (p.lift ?? 0) * (1 - fall) + 0.12 * fall;
     p.roll = a.dead * 0.25;
-    p.upperArmL = [0.3 * fall, 0, 0.9 * fall];
-    p.upperArmR = [0.3 * fall, 0, -0.9 * fall];
-    p.upperLegL = [0.2 * fall, 0, 0.1];
-    p.upperLegR = [0.5 * fall, 0, -0.1];
+    p.upperArmL = [0.3 * fall, 0, -0.9 * fall];
+    p.upperArmR = [0.3 * fall, 0, 0.9 * fall];
+    p.upperLegL = [0.2 * fall, 0, -0.1];
+    p.upperLegR = [0.5 * fall, 0, 0.1];
     p.lowerLegR = [-0.6 * fall, 0, 0];
   }
   return p;
@@ -154,23 +156,23 @@ export function idlePose(t: number, seed: number, talking: number, seated = fals
     torso: [breathe, 0, -(shift - 0.5) * 0.05],
     chest: [breathe * 0.5, 0, 0],
     head: [glance * 0.15, glance * (seed % 2 ? 1 : -1) * (1 - talking), 0],
-    upperArmL: [0.05 + gest * 0.6, 0, 0.1],
-    upperArmR: [0.05 - gest * 0.3, 0, -0.1],
+    upperArmL: [0.05 + gest * 0.6, 0, -HANG + talking * 0.05],
+    upperArmR: [0.05 - gest * 0.3, 0, HANG - talking * 0.05],
     lowerArmL: [0.25 + talking * 0.5 + gest, 0, 0],
     lowerArmR: [0.25 + talking * 0.3, 0, 0],
-    upperLegL: [0, 0, 0.03 + shift * 0.04],
-    upperLegR: [0, 0, -0.03 - (1 - shift) * 0.04],
+    upperLegL: [0, 0, -0.04 - shift * 0.04],
+    upperLegR: [0, 0, 0.04 + (1 - shift) * 0.04],
     lowerLegL: [-shift * 0.12, 0, 0],
     lowerLegR: [-(1 - shift) * 0.12, 0, 0],
   };
   if (seated) {
     p.lift = -0.45;
-    p.upperLegL = [1.5, 0, 0.05];
-    p.upperLegR = [1.5, 0, -0.05];
+    p.upperLegL = [1.5, 0, -0.08];
+    p.upperLegR = [1.5, 0, 0.08];
     p.lowerLegL = [-1.5, 0, 0];
     p.lowerLegR = [-1.5, 0, 0];
-    p.upperArmL = [0.7, 0, 0.1];
-    p.upperArmR = [0.7 + gest, 0, -0.1];
+    p.upperArmL = [0.7, 0, -0.1];
+    p.upperArmR = [0.7 + gest, 0, 0.1];
     p.lowerArmL = [0.6, 0, 0];
     p.lowerArmR = [0.6, 0, 0];
   }

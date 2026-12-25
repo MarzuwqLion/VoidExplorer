@@ -1,9 +1,6 @@
 import * as THREE from 'three';
 import { mat, glow, box, cyl } from '../materials';
-import { buildHumanoid, applyPose, type Pose } from './humanoid';
-import { legs } from '../../player/anim';
-import { buildWeapon } from './weapons';
-import { LOOKS } from '../../data/characters';
+import { buildRaider } from './raider';
 import type { EnemyType } from '../../data/names';
 import { buildCreature, buildSpitter, damp, ease, fader } from './creature';
 
@@ -34,102 +31,13 @@ export interface EnemyVisual {
   root: THREE.Group;
   update(dt: number, s: EnemyVisualState): void;
   setOpacity(o: number): void;
+  /** Swap to a lighter mesh that still animates. Models without one are baked into a still mesh instead. */
+  setFar?(far: boolean): void;
   /** World position of weapon muzzle / spit origin / cannon tip. */
   muzzle(out: THREE.Vector3): THREE.Vector3;
 }
 
-type V3 = [number, number, number];
-const mix3 = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const TAU = Math.PI * 2;
-
-type RaiderType = 'rifleman' | 'rusher' | 'marksman';
-
-function buildRaider(type: RaiderType): EnemyVisual {
-  const h = buildHumanoid(LOOKS[type]);
-  const rusher = type === 'rusher';
-  const gun = buildWeapon(rusher ? 'smg' : 'rifle');
-  if (rusher) {
-    gun.scale.set(1.6, 1.6, 0.95);
-    const bore = cyl(0.032, 0.032, 0.14, mat(0x2a2c30, { rough: 0.5, metal: 0.5 }), 8);
-    bore.rotation.x = Math.PI / 2;
-    bore.position.set(0, 0.035, -0.29);
-    gun.add(bore);
-  } else if (type === 'marksman') gun.scale.z = 1.25 * 1.4;
-  h.gunMount.add(gun);
-  const tip = gun.getObjectByName('muzzle') ?? gun;
-  const lampM = glow(0xff3020, 0.3);
-  h.joints.head.add(box(0.05, 0.04, 0.06, lampM, 0.14, 0.13, -0.04));
-  h.joints.shoulderL.add(box(0.06, 0.05, 0.06, lampM, -0.05, 0.08, -0.08));
-  const mountBase = h.gunMount.position.clone();
-  const over = new THREE.Vector3(0, 0.72, -0.05);
-  const seed = Math.random() * 10;
-  let tw = 0;
-  let t = 0;
-  function update(dt: number, s: EnemyVisualState): void {
-    t += dt;
-    tw = damp(tw, s.state === 'telegraph' ? 1 : 0, 10, dt);
-    const crouch = Math.max(s.crouch, type === 'marksman' ? tw * 0.45 : 0);
-    const phase = (s.dist / (s.speed > 3 ? 1.9 : 1.3)) * TAU;
-    const amp = Math.min(0.9, s.speed * 0.14) * (1 - crouch * 0.45);
-    const breathe = Math.sin(t * 1.7 + seed) * 0.025 * (1 - tw);
-    const p: Pose = { ...legs(phase, amp, crouch), lift: -0.4 * crouch + Math.abs(Math.sin(phase)) * Math.min(0.05, s.speed * 0.008) };
-    let rec = 0;
-    if (s.state === 'attack') {
-      if (type === 'rifleman') rec = Math.max(0, 1 - ((s.stateT * 8) % 1) * 4);
-      else if (rusher) rec = Math.max(0, 1 - ((s.stateT * 1.5) % 1) * 3) * 1.6;
-      else rec = Math.max(0, 1 - s.stateT * 4) * 1.5;
-    }
-    const shout = rusher ? tw : 0;
-    p.torso = [0.04 + breathe, 0, 0];
-    p.chest = [s.aimPitch * 0.7 + rec * 0.06 + s.flinch * 0.35 + shout * 0.15, 0, 0];
-    p.neck = [s.aimPitch * 0.3 + s.flinch * 0.2 + shout * 0.55, 0, 0];
-    p.upperArmR = mix3([1.25 + rec * 0.15, 0, -0.18], [2.9, 0, -0.3], shout);
-    p.lowerArmR = mix3([0.9, 0, 0], [0.3, 0, 0], shout);
-    p.upperArmL = mix3([1.6, 0, 0.55], [2.9, 0, 0.3], shout);
-    p.lowerArmL = mix3([0.7, 0, 0], [0.3, 0, 0], shout);
-    p.handR = [-0.2, 0, 0];
-    p.handL = [-0.2, 0, 0];
-    p.shoulderL = [0, -0.25 * (1 - shout), 0];
-    h.gunMount.position.lerpVectors(mountBase, over, shout);
-    h.gunMount.rotation.y = shout * Math.PI * 0.5;
-    if (type === 'marksman' && tw > 0.01) {
-      p.upperLegR![0] -= 0.5 * tw;
-      p.lowerLegR![0] -= 0.6 * tw;
-    }
-    if (s.state === 'recover') {
-      p.upperArmR[0] -= 0.4;
-      p.upperArmL[0] -= 0.4;
-    }
-    if (s.state === 'stagger' || s.state === 'stunned') {
-      const w = s.state === 'stagger' ? 1 : 0.6;
-      const sw = Math.sin(t * (s.state === 'stagger' ? 6 : 2.5));
-      p.pitch = 0.1 * w;
-      p.pivot = 0;
-      p.roll = sw * 0.12 * w;
-      p.torso = [0.25 * w, sw * 0.3 * w, 0];
-      p.upperArmL = [0.5 + Math.sin(t * 7) * 0.4 * w, 0, 0.9 * w];
-      p.lowerArmL = [0.4, 0, 0];
-      p.upperLegL![0] -= 0.35 * w;
-      p.upperLegR![0] += 0.3 * w;
-      if (s.state === 'stunned') p.neck = [-0.4, 0, 0];
-    }
-    if (s.state === 'dead') {
-      const f = ease(s.deadT / 0.6);
-      p.pitch = (p.pitch ?? 0) * (1 - f) + 1.45 * f;
-      p.pivot = 0;
-      p.lift = (p.lift ?? 0) * (1 - f) + 0.12 * f;
-      p.roll = 0.2 * f;
-      p.upperArmL = mix3(p.upperArmL, [0.3, 0, 0.9], f);
-      p.upperArmR = mix3(p.upperArmR, [0.3, 0, -0.9], f);
-      p.upperLegL = mix3(p.upperLegL!, [0.2, 0, 0.1], f);
-      p.upperLegR = mix3(p.upperLegR!, [0.5, 0, -0.1], f);
-      p.lowerLegR = mix3(p.lowerLegR!, [-0.6, 0, 0], f);
-    }
-    applyPose(h, p);
-    lampM.emissiveIntensity = 0.25 + s.glow * 4;
-  }
-  return { root: h.root, update, setOpacity: fader(h.root), muzzle: (out) => tip.getWorldPosition(out) };
-}
 
 function grp(parent: THREE.Object3D, x: number, y: number, z: number, name = ''): THREE.Group {
   const g = new THREE.Group();

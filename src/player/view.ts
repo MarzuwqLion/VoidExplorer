@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import { buildHumanoid, applyPose, type Humanoid } from '../world/models/humanoid';
-import { animateFace } from '../world/models/humanoidHead';
+import { animateFace } from '../world/models/figureMaterial';
 import { buildWeapon } from '../world/models/weapons';
+import { GunHold } from '../world/models/hold';
 import { commanderPose, type CommanderAnim } from './anim';
 import { LOOKS } from '../data/characters';
 import type { PlayerController } from './controller';
 import type { WeaponId } from '../data/names';
+import { STOW } from '../data/figures';
 import { FEEL, SURVIVAL, MELEE, SIM } from '../data/tuning';
 
 export interface WeaponPose {
@@ -29,6 +31,7 @@ export class CommanderView {
   private crouch = 0;
   private opacity = 1;
   private turn = 0;
+  private hold: GunHold;
 
   constructor(
     private armed: boolean,
@@ -36,6 +39,7 @@ export class CommanderView {
   ) {
     this.rig = buildHumanoid({ ...LOOKS.kade, helmet });
     this.root = this.rig.root;
+    this.hold = new GunHold(this.rig);
     this.weapons = { pistol: buildWeapon('pistol'), smg: buildWeapon('smg'), rifle: buildWeapon('rifle') };
     this.stow(armed ? 'rifle' : null);
   }
@@ -43,22 +47,12 @@ export class CommanderView {
   /** Put the held weapon in the gun mount and the rest on back and thigh. */
   stow(held: WeaponId | null): void {
     const w = this.weapons;
-    this.rig.thighMount.add(w.pistol);
-    w.pistol.position.set(0.04, 0, 0);
-    w.pistol.rotation.set(Math.PI / 2, 0, 0);
-    this.rig.backMount.add(w.rifle);
-    w.rifle.position.set(0, 0, 0.02);
-    w.rifle.rotation.set(0, 0, 0);
-    this.rig.backMount.add(w.smg);
-    w.smg.position.set(0.12, -0.1, 0.06);
-    w.smg.rotation.set(0, 0, 0.3);
-    w.smg.visible = this.armed;
-    w.rifle.visible = this.armed;
-    if (held) {
-      this.rig.gunMount.add(w[held]);
-      w[held].position.set(0, 0, 0);
-      w[held].rotation.set(0, 0, 0);
-      w[held].visible = true;
+    for (const id of ['pistol', 'smg', 'rifle'] as const) {
+      const g = w[id];
+      (id === held ? this.rig.gunMount : id === 'pistol' ? this.rig.thighMount : this.rig.backMount).add(g);
+      g.position.set(...(id === held ? ([0, 0, 0] as const) : STOW[id].at));
+      g.rotation.set(...(id === held ? ([0, 0, 0] as const) : STOW[id].rot));
+      g.visible = this.armed || id === 'pistol';
     }
   }
   private held: WeaponId | null = null;
@@ -113,6 +107,15 @@ export class CommanderView {
       turn: this.turn,
     };
     applyPose(this.rig, commanderPose(a));
+    if (this.held && a.roll === 0 && a.knock === 0 && a.dead === 0)
+      this.hold.update(dt, this.weapons[this.held], this.held, {
+        aim: Math.max(this.aim, a.melee > 0 ? 0.4 : 0),
+        sprint: this.sprint,
+        lowered: Math.sin(a.swap * Math.PI),
+        recoil: a.recoil,
+        free: Math.max(Math.sin(a.reload * Math.PI), Math.min(1, a.harvest * 4)),
+        tilt: Math.sin(a.reload * Math.PI),
+      });
     animateFace(this.rig.face, this.t, 0.5, 0);
     // Fade when the camera is very close.
     const target = headDist < 0.6 ? Math.max(0.15, headDist / 0.6) : 1;

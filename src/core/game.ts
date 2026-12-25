@@ -53,6 +53,10 @@ export class Game {
   private wantsLock = false;
   private factories = new Map<SceneId, SceneFactory>();
   webgl = true;
+  /** Least time between drawn frames (ms). 0 draws every frame; scripted tests raise it because software drawing is slow. */
+  drawGap = 0;
+  private lastDraw = 0;
+  private kept = new WeakSet<object>();
   /** Game state captured at the moment of landing, restored by "Abort mission". */
   landingSnapshot: import('./state').GameStateData | null = null;
 
@@ -208,20 +212,34 @@ export class Game {
     const slow = this.hitStopT > 0 ? HITSTOP.scale : 1;
     this.hitStopT = Math.max(0, this.hitStopT - dt);
     const alpha = this.loop.advance(dt * slow);
-    this.renderNow(alpha, dt * slow);
+    this.renderNow(alpha, dt * slow, false);
     if (active.auto && this.pipeline && !document.hidden && this.scaler.frame(dt, active.q.minScale)) this.resize();
     this.onFrame?.(dt);
     requestAnimationFrame(this.frame);
   };
 
-  renderNow(alpha = 1, dt = 1 / 60): void {
+  /** Update the view and draw it. Without force, drawing (not updating) is limited to one frame per drawGap. */
+  renderNow(alpha = 1, dt = 1 / 60, force = true): void {
     if (!this.scene) return;
     this.scene.render(alpha, dt * this.loop.timeScale);
-    if (this.renderer) {
+    if (this.renderer && (force || performance.now() - this.lastDraw >= this.drawGap)) {
       this.renderer.info.reset();
       this.renderer.toneMappingExposure = this.scene.grade.exposure ?? 1;
       this.pipeline?.render(this.scene.three, this.scene.camera, this.scene.grade, this.scene.post, this.settings.bloom, dt);
       this.drawCalls = this.renderer.info.render.calls;
+      this.lastDraw = performance.now();
+    }
+  }
+
+  /**
+   * Keep every compiled shader for the rest of the session. Three deletes a program once no material uses it, so without
+   * this each scene change would compile the same shaders again. The set is finite: one per distinct material setup.
+   */
+  private keepPrograms(): void {
+    for (const p of this.renderer?.info.programs ?? []) {
+      if (this.kept.has(p)) continue;
+      this.kept.add(p);
+      p.usedTimes++;
     }
   }
 
@@ -236,6 +254,7 @@ export class Game {
       if (this.scene) await this.ui.fade(true, fadeTime);
       this.exitLock();
       this.input.reset();
+      this.keepPrograms();
       this.scene?.exit();
       this.scene = null;
       this.ui.popAll();

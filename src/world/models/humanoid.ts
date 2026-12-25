@@ -1,11 +1,15 @@
 import * as THREE from 'three';
-import { glow, mat } from '../materials';
-import { optimizeModel } from './optimize';
-import { smooth, part, ell, rbox, tube, shade, mix, taper } from './shapes';
-import { buildHead, type Face } from './humanoidHead';
-import { dressUniform, dressArmor, addGear, type Gear, type Rig } from './humanoidGear';
+import { active } from '../../core/quality';
+import { FIGURE } from '../../data/figures';
+import { FigureBuilder } from '../sculpt/figure';
+import { Sculptor } from '../sculpt/sdf';
+import { LR, bodyField, dressUniform, type Kit } from './bodyShape';
+import { dressArmor, helmet } from './armorShape';
+import { addGear } from './gearShape';
+import { EYE, JAW_HINGE, sculptHead } from './headShape';
+import { figureMaterial, type Face } from './figureMaterial';
 
-export type { Gear } from './humanoidGear';
+export type Gear = 'rank' | 'coat' | 'datapad' | 'headset' | 'goggles' | 'gloves' | 'toolbelt' | 'sleeves' | 'vest' | 'satchel' | 'scarf';
 export type JointName =
   | 'pelvis' | 'torso' | 'chest' | 'neck' | 'head'
   | 'shoulderL' | 'upperArmL' | 'lowerArmL' | 'handL'
@@ -26,13 +30,23 @@ export interface HumanoidLook {
   helmet?: boolean;
   visor?: number;
   stripe?: boolean;
-  /** Lighter armor coverage for crew uniforms. */
+  /** Cloth uniform instead of armour. */
   uniform?: boolean;
+  /** Fewer plates and wrapped forearms. */
+  light?: boolean;
+  /** Mismatched plate colours, used in turn after the main one. */
+  patches?: number[];
+  /** Hands closed around a weapon. */
+  grip?: boolean;
   /** Iris colour. */
   eye?: number;
   /** Brow tilt (rad); positive lifts the inner ends. */
   brow?: number;
   beard?: 'full' | 'stubble';
+  /** Face proportions, 1 = average. */
+  face?: { jaw?: number; chin?: number; nose?: number; cheek?: number; brow?: number; soft?: number };
+  /** Body proportions; hips and waist 1 = average, bust and belly from 0. */
+  figure?: { hips?: number; waist?: number; bust?: number; belly?: number };
   /** Signature items. */
   gear?: Gear[];
   /** Raider extras. */
@@ -42,145 +56,110 @@ export interface HumanoidLook {
   roundVisor?: number;
 }
 
-/** Every material a character is built from. */
-export interface Palette {
-  skin: THREE.Material; lip: THREE.Material; white: THREE.Material; iris: THREE.Material; hair: THREE.Material; stubble: THREE.Material;
-  suit: THREE.Material; suitDark: THREE.Material; suitLight: THREE.Material; armor: THREE.Material; armorDark: THREE.Material;
-  trim: THREE.Material; board: THREE.Material; trimDark: THREE.Material; trimGlow: THREE.Material; tape: THREE.Material; gold: THREE.Material;
-  dark: THREE.Material; boot: THREE.Material; sole: THREE.Material; leather: THREE.Material; brown: THREE.Material; brownDark: THREE.Material;
-  glove: THREE.Material; metal: THREE.Material; glass: THREE.Material; screen: THREE.Material; visor: THREE.Material;
-  cloak: THREE.Material; cloth: THREE.Material; scarf: THREE.Material;
-}
-
-function palette(look: HumanoidLook): Palette {
-  const gloved = !!look.gear?.includes('gloves');
-  return {
-    skin: smooth(look.skin), lip: smooth(mix(shade(look.skin, 0.78), 0x8a3a30, 0.25)), white: smooth(0xe6e2da), iris: smooth(look.eye ?? 0x2a1a10),
-    hair: smooth(look.hair), stubble: smooth(mix(look.skin, look.hair, 0.3)),
-    suit: smooth(look.suit), suitDark: smooth(shade(look.suit, 0.7)), suitLight: smooth(shade(look.suit, 1.18)),
-    armor: smooth(look.armor), armorDark: smooth(shade(look.armor, 0.6)),
-    trim: smooth(look.trim), board: smooth(mix(look.trim, look.suit, 0.35)), trimDark: smooth(shade(look.trim, 0.55)),
-    trimGlow: mat(look.trim, { rough: 0.5, emissive: look.stripe ? look.trim : 0, emissiveIntensity: 0.25, flat: false }),
-    tape: smooth(0xd8d4c8), gold: smooth(0xe0b850),
-    dark: smooth(0x15171b), boot: smooth(0x1d1e22), sole: smooth(0x0b0b0c), leather: smooth(0x2a241e), brown: smooth(0x5a3e28), brownDark: smooth(0x3e2a1a),
-    glove: smooth(gloved ? 0x2a2420 : 0x15171b), metal: smooth(0x9aa0a6), glass: mat(0x1e2a32, { rough: 0.15, metal: 0.6, flat: false }),
-    screen: glow(0x5fd0ff, 0.6), visor: glow(look.visor ?? 0xffa53a, 0.9),
-    cloak: smooth(look.cloak ?? 0x5a4a3a), cloth: smooth(look.cloth ?? 0xb02a22), scarf: smooth(0x6a4a3a),
-  };
-}
-
 export interface Humanoid {
   root: THREE.Group;
   /** Body group offset vertically for crouch and knockdown. */
   body: THREE.Group;
-  joints: Record<JointName, THREE.Group>;
+  joints: Record<JointName, THREE.Bone>;
   /** Mount on the chest for a held weapon. */
   gunMount: THREE.Group;
   /** Holster points for carried weapons. */
   backMount: THREE.Group;
   thighMount: THREE.Group;
-  head: THREE.Group;
-  /** Eye and brow groups for blinking and expression (null under a helmet). */
-  face: Face;
+  head: THREE.Bone;
+  /** Blink, brow and jaw controls (null under a helmet). */
+  face: Face | null;
+  /** Brightness of warning lamps, 1 = as modelled. */
+  pulse: { value: number };
+  mesh: THREE.SkinnedMesh;
+  /** Swap to the light mesh for distant figures. The skeleton keeps animating. */
+  setFar(far: boolean): void;
 }
 
-/** Hand on the forearm group: palm, curled fingers and thumb, facing the body. */
-function hand(la: THREE.Group, side: number, m: THREE.Material, armored: boolean, P: Palette): void {
-  la.add(part(rbox(0.04, 0.075, 0.075, 0.016), m, 0, -0.295, -0.005));
-  la.add(part(rbox(0.034, 0.055, 0.07, 0.014), m, -side * 0.006, -0.355, -0.008, 0, 0, side * 0.18));
-  la.add(part(ell(0.013, 1, 2, 1, 8, 6), m, -side * 0.016, -0.3, -0.042, 0.5));
-  if (armored) la.add(part(rbox(0.046, 0.03, 0.078, 0.01), P.armorDark, side * 0.004, -0.325, -0.006));
+type Parent = JointName | null;
+/** Rest skeleton: name, parent, offset from the parent. bw scales shoulder and hip width. */
+function rest(bw: number): [JointName, Parent, number, number, number][] {
+  const out: [JointName, Parent, number, number, number][] = [
+    ['pelvis', null, 0, 0.95, 0], ['torso', 'pelvis', 0, 0.08, 0], ['chest', 'torso', 0, 0.24, 0], ['neck', 'chest', 0, 0.3, 0], ['head', 'neck', 0, 0.07, 0],
+  ];
+  for (const [s, L] of [[-1, 'L'], [1, 'R']] as const)
+    out.push(
+      [`shoulder${L}`, 'chest', s * 0.158 * bw, 0.245, 0], [`upperArm${L}`, `shoulder${L}`, s * 0.02, -0.02, 0], [`lowerArm${L}`, `upperArm${L}`, 0, -0.28, 0], [`hand${L}`, `lowerArm${L}`, 0, -0.26, 0],
+      [`upperLeg${L}`, 'pelvis', s * 0.092 * bw, -0.07, 0], [`lowerLeg${L}`, `upperLeg${L}`, 0, -0.42, 0], [`foot${L}`, `lowerLeg${L}`, 0, -0.42, 0],
+    );
+  return out;
 }
 
-/** Boot on the shin group: shaft, foot, toe cap and sole, sole bottom at the floor. */
-function boot(ll: THREE.Group, bw: number, P: Palette): void {
-  ll.add(part(tube(0.058 * bw, 0.056 * bw, 0.17, 12), P.boot, 0, -0.33, 0));
-  ll.add(part(rbox(0.105, 0.08, 0.2, 0.03), P.boot, 0, -0.415, -0.05));
-  ll.add(part(ell(0.052, 1, 0.75, 1.1, 12, 8), P.boot, 0, -0.42, -0.11));
-  ll.add(part(rbox(0.112, 0.026, 0.235, 0.008), P.sole, 0, -0.447, -0.055));
+const cache = new Map<string, THREE.BufferGeometry>();
+/** The sculpted mesh for a look, made once per look, detail level and quality. */
+function figureGeometry(look: HumanoidLook, bones: THREE.Matrix4[], names: Map<string, number>, far: boolean): THREE.BufferGeometry {
+  const cell = far ? FIGURE.farCell : active.q.meshCell;
+  const key = JSON.stringify(look) + cell;
+  let g = cache.get(key);
+  if (g) return g;
+  const make = (k?: number) => new Sculptor(bones, names, k);
+  const b = new FigureBuilder(bones, names);
+  const kit: Kit = { b, make, look, body: bodyField(make, look), trunk: bodyField(make, look, 'trunk'), limb: (name, m) => bodyField(make, look, `${name}${LR(m)}`), cell, far };
+  if (look.uniform) dressUniform(kit);
+  else dressArmor(kit);
+  addGear(kit);
+  if (look.helmet) helmet(kit);
+  else sculptHead(b, make, look, cell);
+  g = b.build();
+  g.userData.shared = true;
+  cache.set(key, g);
+  return g;
 }
 
-/** Build a jointed humanoid about 1.8 m tall facing -Z, feet at y = 0, smooth-shaded with sculpted head and gear. */
+/** Build a jointed humanoid about 1.8 m tall facing -Z, feet at y = 0: one sculpted skin over an animated skeleton. */
 export function buildHumanoid(look: HumanoidLook): Humanoid {
-  const s = (look.height ?? 1.8) / 1.8;
-  const bw = look.build;
-  const P = palette(look);
-  const armored = !look.uniform;
-  const root = new THREE.Group();
-  const body = new THREE.Group();
+  const root = new THREE.Group(), body = new THREE.Group();
   root.add(body);
-  // Height scales the whole body so feet stay on the floor.
-  body.scale.setScalar(s);
-  const j = {} as Record<JointName, THREE.Group>;
-  const joint = (name: JointName, parent: THREE.Object3D, x: number, y: number, z: number) => {
-    const g = new THREE.Group();
+  const j = {} as Record<JointName, THREE.Bone>;
+  const names = new Map<string, number>(), bones: THREE.Bone[] = [];
+  for (const [name, parent, x, y, z] of rest(look.build)) {
+    const g = new THREE.Bone();
     g.name = name;
     g.position.set(x, y, z);
-    parent.add(g);
+    (parent ? j[parent] : body).add(g);
     j[name] = g;
+    names.set(name, bones.length);
+    bones.push(g);
+  }
+  // Sculpt with arms and legs held apart so they never melt into the body or each other.
+  for (const [k, z] of [['upperArm', FIGURE.sculptArms], ['upperLeg', FIGURE.sculptLegs]] as const) {
+    j[`${k}L`].rotation.z = -z;
+    j[`${k}R`].rotation.z = z;
+  }
+  root.updateMatrixWorld(true);
+  const bind = bones.map((b) => b.matrixWorld.clone());
+  for (const b of bones) b.rotation.set(0, 0, 0);
+  const near = figureGeometry(look, bind, names, false);
+  const headAt = new THREE.Vector3().setFromMatrixPosition(bind[names.get('head')!]);
+  const { material, face, pulse } = figureMaterial(look.helmet ? null : { eye: headAt.clone().add(new THREE.Vector3(...EYE)), jaw: headAt.clone().add(new THREE.Vector3(...JAW_HINGE)) });
+  const mesh = new THREE.SkinnedMesh(near, material);
+  mesh.name = 'figure';
+  mesh.castShadow = mesh.receiveShadow = true;
+  body.add(mesh);
+  mesh.bind(new THREE.Skeleton(bones, bind.map((m) => m.clone().invert())), new THREE.Matrix4());
+  mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, FIGURE.boundsY, 0), FIGURE.boundsR);
+  // Height scales the whole body so feet stay on the floor.
+  body.scale.setScalar((look.height ?? FIGURE.height) / FIGURE.height);
+  const mount = (parent: THREE.Object3D, at: readonly number[], rz = 0): THREE.Group => {
+    const g = new THREE.Group();
+    g.position.set(at[0], at[1], at[2]);
+    g.rotation.z = rz;
+    parent.add(g);
     return g;
   };
-  // Pelvis at hip height, belt and buckle.
-  const pelvis = joint('pelvis', body, 0, 0.95, 0);
-  pelvis.add(part(taper(rbox(0.34 * bw, 0.2, 0.22, 0.06), 1.02, 0.94), P.suit, 0, -0.02, 0));
-  pelvis.add(part(rbox(0.37 * bw, 0.055, 0.24, 0.02), P.leather, 0, 0.06, 0));
-  pelvis.add(part(rbox(0.05, 0.04, 0.012, 0.005), P.metal, 0, 0.06, -0.122));
-  const torso = joint('torso', pelvis, 0, 0.08, 0);
-  torso.add(part(taper(rbox(0.31 * bw, 0.26, 0.19, 0.07), 0.95, 1.08), P.suit, 0, 0.12, 0));
-  const chest = joint('chest', torso, 0, 0.24, 0);
-  chest.add(part(taper(rbox(0.42 * bw, 0.32, 0.24, 0.05), 0.84, 1), P.suit, 0, 0.13, 0));
-  for (const side of [-1, 1]) chest.add(part(ell(0.068 * bw, 1, 0.9, 1), P.suit, side * 0.23 * bw, 0.25, 0));
-  const neck = joint('neck', chest, 0, 0.3, 0);
-  chest.add(part(tube(0.046, 0.055, 0.1, 14), P.skin, 0, 0.33, 0));
-  const head = joint('head', neck, 0, 0.07, 0);
-  const face = buildHead(head, look, P);
-  const sleeves = !!look.gear?.includes('sleeves');
-  const handM = look.uniform && !look.gear?.includes('gloves') ? P.skin : P.glove;
-  const limbs = { shoulder: [] as THREE.Group[], upperArm: [] as THREE.Group[], lowerArm: [] as THREE.Group[], upperLeg: [] as THREE.Group[], lowerLeg: [] as THREE.Group[] };
-  // Arms: tapered upper arm with an elbow cap, forearm, hand.
-  for (const side of [-1, 1] as const) {
-    const L = side < 0 ? 'L' : 'R';
-    const sh = joint(('shoulder' + L) as JointName, chest, side * 0.25 * bw, 0.25, 0);
-    const ua = joint(('upperArm' + L) as JointName, sh, side * 0.03, -0.02, 0);
-    ua.add(part(tube(0.058 * bw, 0.05 * bw, 0.28), P.suit, 0, -0.14, 0));
-    ua.add(part(ell(0.05 * bw, 1, 1, 1, 12, 8), P.suit, 0, -0.28, 0));
-    const la = joint(('lowerArm' + L) as JointName, ua, 0, -0.28, 0);
-    la.add(part(tube(0.05 * bw, 0.042 * bw, 0.25), sleeves ? P.skin : P.suit, 0, -0.125, 0));
-    joint(('hand' + L) as JointName, la, 0, -0.26, 0);
-    hand(la, side, handM, armored, P);
-    limbs.shoulder.push(sh);
-    limbs.upperArm.push(ua);
-    limbs.lowerArm.push(la);
-  }
-  // Legs: tapered thigh with a knee cap, shin, boot.
-  for (const side of [-1, 1] as const) {
-    const L = side < 0 ? 'L' : 'R';
-    const ul = joint(('upperLeg' + L) as JointName, pelvis, side * 0.1 * bw, -0.07, 0);
-    ul.add(part(tube(0.082 * bw, 0.064 * bw, 0.42), P.suit, 0, -0.21, 0));
-    ul.add(part(ell(0.063 * bw, 1, 1, 1, 12, 8), P.suit, 0, -0.42, 0));
-    const ll = joint(('lowerLeg' + L) as JointName, ul, 0, -0.42, 0);
-    ll.add(part(tube(0.062 * bw, 0.048 * bw, 0.3), P.suit, 0, -0.15, 0));
-    joint(('foot' + L) as JointName, ll, 0, -0.42, 0);
-    boot(ll, bw, P);
-    limbs.upperLeg.push(ul);
-    limbs.lowerLeg.push(ll);
-  }
-  const r = { pelvis, torso, chest, ...limbs } as Rig;
-  if (look.uniform) dressUniform(r, look, P);
-  if (armored || look.cloth !== undefined) dressArmor(r, look, P);
-  addGear(r, look, P);
-  const gunMount = new THREE.Group();
-  gunMount.position.set(0.06, 0.12, -0.32);
-  chest.add(gunMount);
-  const backMount = new THREE.Group();
-  backMount.position.set(0, 0.15, 0.2);
-  backMount.rotation.set(0, 0, Math.PI / 4);
-  chest.add(backMount);
-  const thighMount = new THREE.Group();
-  thighMount.position.set(0.11 * bw, -0.15, 0.02);
-  j.upperLegR.add(thighMount);
-  optimizeModel(root);
-  return { root, body, joints: j, gunMount, backMount, thighMount, head, face };
+  const gunMount = mount(j.chest, FIGURE.gunMount);
+  const backMount = mount(j.chest, FIGURE.backMount, Math.PI / 4);
+  const thighMount = mount(j.upperLegR, [FIGURE.thighMount[0] * look.build, FIGURE.thighMount[1], FIGURE.thighMount[2]]);
+  root.updateMatrixWorld(true);
+  const setFar = (far: boolean): void => {
+    mesh.geometry = far ? figureGeometry(look, bind, names, true) : near;
+  };
+  return { root, body, joints: j, gunMount, backMount, thighMount, head: j.head, face, pulse, mesh, setFar };
 }
 
 /** Euler rotations per joint. */

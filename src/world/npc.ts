@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { buildHumanoid, applyPose, type Humanoid, type HumanoidLook } from './models/humanoid';
-import { animateFace } from './models/humanoidHead';
+import { animateFace } from './models/figureMaterial';
 import { idlePose } from '../player/anim';
 import { FACE } from '../data/tuning';
 

@@ -172,8 +172,13 @@ test('injected gamepad completes a bridge conversation and a kill', async ({ pag
     const info = await page.evaluate(() => (window as any).__game.info());
     if (!info.inDialogue) break;
     if (info.choices.length && info.choices.includes("I'll take the helm.")) {
-      // D-pad down to the last choice, then A.
-      for (let k = 0; k < 3; k++) await press(13);
+      // Let the line finish typing, D-pad down until the choice is highlighted, then A.
+      await expect(async () => {
+        await step(page, 0.5);
+        expect(await page.locator('.choice').count()).toBe(info.choices.length);
+      }).toPass();
+      for (let k = 0; k < info.choices.length && (await page.locator('.choice.sel').innerText()) !== "I'll take the helm."; k++) await press(13);
+      expect(await page.locator('.choice.sel').innerText()).toBe("I'll take the helm.");
     }
     await press(0); // A
   }

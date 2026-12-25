@@ -136,6 +136,27 @@ vec3 surf(vec2 uv) {
     vec3 c = cells(uv, 30.0); float g = fbm(uv, vec2(5.0), 6);
     return vec3(smoothstep(0.0, 0.3, c.y) * 0.6 + g * 0.4, 0.3 + g * 0.4, 0.45 + g * 0.15);
   }
+  if (uLayer == 14) {
+    vec2 w = uv + vec2(fbm(uv, vec2(3.0, 2.0), 3) * 0.1, 0.0); float a = n2(w * vec2(90.0, 3.0), vec2(90.0, 3.0)), b = n2(w * vec2(38.0, 2.0), vec2(38.0, 2.0)), g = fbm(uv, vec2(4.0), 3);
+    return vec3(a * 0.5 + b * 0.5, 0.1 + a * 0.4 + b * 0.4 + g * 0.1, 0.35 + a * 0.3);
+  }
+  if (uLayer == 15) {
+    // Garment cloth: soft folds that pinch and fade, with a fine weave in the tone only.
+    vec2 w = uv + (vec2(fbm(uv, vec2(3.0), 3), fbm(uv + 0.4, vec2(3.0), 3)) - 0.5) * 0.35;
+    float a = 1.0 - abs(n2(w * vec2(3.0, 7.0), vec2(3.0, 7.0)) * 2.0 - 1.0), b = 1.0 - abs(n2(w.yx * vec2(4.0, 9.0) + 0.5, vec2(4.0, 9.0)) * 2.0 - 1.0);
+    float m = fbm(uv + 0.2, vec2(2.0), 2), f = pow(a, 3.0) * smoothstep(0.35, 0.65, m) + pow(b, 3.0) * smoothstep(0.65, 0.35, m);
+    vec2 t = uv * 128.0; float weave = n2(t * vec2(1.0, 0.25), vec2(128.0, 32.0)) * 0.5 + n2(t * vec2(0.25, 1.0), vec2(32.0, 128.0)) * 0.5, g = fbm(uv, vec2(5.0), 5);
+    return vec3(f, 0.22 + f * 0.16 + weave * 0.24 + g * 0.2, 0.5 + weave * 0.1);
+  }
+  if (uLayer == 16) {
+    vec3 c = cells(uv, 90.0); float g = fbm(uv, vec2(4.0), 6), crease = pow(ridged(uv + g * 0.1, vec2(5.0), 4), 6.0), s = smoothstep(0.0, 0.3, c.y);
+    return vec3(s * 0.35 + g * 0.45 - crease * 0.3, 0.2 + g * 0.5 + s * 0.08 + crease * 0.2, 0.35 + g * 0.35 - s * 0.1);
+  }
+  if (uLayer == 17) {
+    // Leaf: veins fanning off a midrib, mottled.
+    vec2 w = uv + (vec2(fbm(uv, vec2(5.0), 3), fbm(uv + 0.3, vec2(5.0), 3)) - 0.5) * 0.08; float v = cells(w, 16.0).y, g = fbm(uv, vec2(6.0), 5);
+    return vec3(smoothstep(0.0, 0.14, v) * 0.6 + g * 0.4, 0.2 + smoothstep(0.0, 0.1, v) * 0.14 + g * 0.42, 0.45 + g * 0.2);
+  }
   float g = fbm(uv, vec2(4.0), 7), s = scratches(uv), chip = smoothstep(0.66, 0.7, fbm(uv + 0.6, vec2(9.0), 6));
   return vec3(0.6 + g * 0.1 - s * 0.35 - chip * 0.4, 0.34 + g * 0.24 + s * 0.2 + chip * 0.14, 0.25 + g * 0.5 + chip * 0.2);
 }

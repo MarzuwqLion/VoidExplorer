@@ -119,8 +119,9 @@ export class EnemyViews {
       v.root.position.lerpVectors(e.prevPos, e.pos, alpha);
       // Swap to the baked single mesh when far from the camera.
       const far = e.alive && camera.position.distanceTo(v.root.position) > LOD_DIST;
+      v.setFar?.(far);
       let lod = this.lods.get(e.uid);
-      if (far && !lod) {
+      if (far && !lod && !v.setFar) {
         let proto = this.lodGeo.get(e.type);
         if (!proto) {
           proto = bakeSingleMesh(v.root.clone(true));
@@ -141,7 +142,7 @@ export class EnemyViews {
         lod.position.y += Math.abs(Math.sin(ph)) * AI.lodGaitBob * gait;
         lod.rotation.z = Math.sin(ph) * AI.lodGaitRoll * gait;
       }
-      v.root.visible = !far;
+      v.root.visible = !far || !!v.setFar;
       let dy = e.yaw - e.prevYaw;
       while (dy > Math.PI) dy -= Math.PI * 2;
       while (dy < -Math.PI) dy += Math.PI * 2;
@@ -177,8 +178,9 @@ export class EnemyViews {
       if (seen.has(uid)) continue;
       this.group.remove(v.root);
       v.root.traverse((o) => {
-        const mm = o as THREE.Mesh;
-        mm.geometry?.dispose();
+        const mm = o as THREE.SkinnedMesh;
+        if (!mm.geometry?.userData.shared) mm.geometry?.dispose();
+        mm.skeleton?.dispose();
         (mm.material as THREE.Material | undefined)?.dispose?.();
       });
       this.views.delete(uid);

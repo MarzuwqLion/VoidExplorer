@@ -1,0 +1,51 @@
+/** Character rig constants (m, rad). */
+export const FIGURE = {
+  /** Height the skeleton is authored at. */
+  height: 1.8,
+  /** Mesh cell multiplier for distant figures. */
+  farCell: 2.6,
+  /** Limb spread while sculpting (rad). */
+  sculptArms: 0.85,
+  sculptLegs: 0.09,
+  boundsY: 0.95,
+  boundsR: 1.35,
+  gunMount: [0.06, 0.12, -0.32],
+  backMount: [0, 0.13, 0.245],
+  thighMount: [0.118, -0.12, 0],
+  /** Lid travel when a blink closes (rad), brow travel (m) and jaw drop (rad) at full strength. */
+  blinkAngle: 0.62,
+  browTravel: 1,
+  jawAngle: 0.2,
+} as const;
+
+type V3 = readonly [number, number, number];
+/** Where a held weapon sits relative to the chest, per stance: position (m) and rotation (rad: x up, y left, z roll). */
+export const HOLD = {
+  ready: { at: [0.08, 0.03, -0.275], rot: [-0.42, 0.42, 0.12] },
+  /** Aiming long guns: the butt sits in the shoulder and the torso turns side-on, so the gun runs across the chest. */
+  aim: { butt: [0.118, 0.215, -0.1], twist: 0.48 },
+  aimPistol: { at: [0.03, 0.27, -0.47], rot: [0, 0.12, 0], twist: 0.12 },
+  sprint: { at: [0.06, -0.02, -0.27], rot: [-0.1, 0.95, 0.3] },
+  lowered: { at: [0.09, -0.1, -0.24], rot: [-1.05, 0.3, 0.2] },
+  /** Raised overhead for a charge. */
+  brandish: { at: [0.2, 0.62, -0.12], rot: [0.5, 0.9, 0.3] },
+  /** Grip to butt per weapon (m); 0 is held out in front with both hands. */
+  stock: { pistol: 0, smg: 0.225, rifle: 0.32, raiderRifle: 0.29, scatter: 0.26, longGun: 0.35 },
+  /** Seconds a weapon stays raised after a shot, and how fast it moves between stances (1/s). */
+  raisedFor: 1.1,
+  rate: 11,
+  kickBack: 0.035,
+  kickUp: 0.07,
+  /** Elbow directions in chest space. */
+  elbowR: [0.75, -1, 0.35],
+  elbowL: [-0.55, -1, 0.1],
+  /** Palm centre from the wrist: inward, down the fingers. */
+  palm: [0.024, 0.066],
+} as const;
+
+/** Holstered weapons: position on the mount and rotation (rad). Barrels point up on the back, down on the thigh. */
+export const STOW: Record<'pistol' | 'smg' | 'rifle', { at: V3; rot: V3 }> = {
+  pistol: { at: [0.02, 0.05, 0.02], rot: [-Math.PI / 2, 0, 0] },
+  smg: { at: [0.1, -0.12, 0.01], rot: [Math.PI / 2, -1.45, Math.PI / 2] },
+  rifle: { at: [-0.03, -0.2, 0.015], rot: [Math.PI / 2, 0, Math.PI / 2] },
+};

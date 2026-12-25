@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M20 rendering foundation.
+Next up: M22 Amara.
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -90,19 +90,20 @@ Next up: M20 rendering foundation.
 
 ## Visual overhaul (owner request, Dec 25 2026): code-only art, stylized but detailed, phones included
 
-- [ ] M20 Rendering foundation
-  - [ ] quality levels (low, medium, high) with automatic choice and adaptive resolution; unit tests
-  - [ ] own post pipeline: antialiased HDR target, depth-based contact shadows, bloom, grade in one final pass
-  - [ ] sky-driven ambient light and reflections in every scene; sun-tinted height haze
-  - [ ] generated texture library and shared surface materials
-- [ ] M21 Characters
-  - [ ] one smooth skinned body per character, sculpted heads, armour and clothing; no visible joint gaps
-  - [ ] hands hold the weapon; distant enemies animate
-  - [ ] close-up screenshot of every crew member, planet character and raider reviewed
+- [x] M20 Rendering foundation
+  - [x] quality levels (low, medium, high) with automatic choice and adaptive resolution; unit tests
+  - [x] own post pipeline: antialiased HDR target, depth-based contact shadows, bloom, grade in one final pass
+  - [x] sky-driven ambient light and reflections in every scene; sun-tinted height haze
+  - [x] generated texture library and shared surface materials
+- [x] M21 Characters
+  - [x] one smooth skinned body per character, sculpted heads, armour and clothing; no visible joint gaps
+  - [x] hands hold the weapon; distant raiders animate (creatures moved to M25)
+  - [x] close-up screenshot of every crew member, planet character and raider reviewed
 - [ ] M22 Amara: terrain surfaces, dense grass, new trees, rocks and plants, sky
 - [ ] M23 Korr: building kit, snow, machinery, lights, sky
 - [ ] M24 Bridge interior
 - [ ] M25 Weapons, creatures, Foreman and combat effects
+  - [ ] distant creatures and the Foreman animate instead of sliding in a frozen pose
 - [ ] M26 Space: planets, sun, nebula, ship, title, map and end screen
 - [ ] M27 Interface: type scale, icons, HUD, menus, dialogue, upgrade terminal
 - [ ] M28 Phones: touch controls, small-screen layout, low quality level inside its budget

@@ -9,7 +9,7 @@ async function lineup(page: Page, names: string[], cam: [number, number, number]
       const sc = g.game.scene;
       const H = await import('/src/world/models/humanoid.ts' as string);
       const C = await import('/src/data/characters.ts' as string);
-      const face = await import('/src/world/models/humanoidHead.ts' as string);
+      const face = await import('/src/world/models/figureMaterial.ts' as string);
       for (const o of sc.__lineup ?? []) sc.three.remove(o);
       sc.__lineup = [];
       (names as string[]).forEach((n, i) => {

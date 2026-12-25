@@ -7,6 +7,8 @@ export async function boot(page: Page, url = '/'): Promise<void> {
     if (m.type() === 'error') errors.push(m.text());
   });
   (page as unknown as { __errors: string[] }).__errors = errors;
+  // Scripted play updates every step but draws at most this often (ms): software drawing takes most of a test's time.
+  await page.addInitScript(() => ((window as any).__drawGap = 700));
   await page.goto(url);
   await page.waitForFunction(() => (window as any).__game?.ready?.(), null, { timeout: 60000 });
   // The loading card fades out once the title is up.
@@ -22,8 +24,13 @@ export async function gotoScene(page: Page, scene: string, opts: Record<string, 
 export async function step(page: Page, seconds: number): Promise<void> {
   await page.evaluate((s) => (window as any).__game.step(s), seconds);
 }
+/** Draw the current state, so a capture never shows an old frame. */
+async function fresh(page: Page): Promise<void> {
+  await page.evaluate(() => (window as any).__game?.game.renderNow());
+}
 /** Fraction of sampled pixels that are not near-black, as a blank-screen check. */
 export async function litFraction(page: Page): Promise<number> {
+  await fresh(page);
   const buf = await page.screenshot();
   return await page.evaluate(async (b64) => {
     const img = new Image();
@@ -44,6 +51,7 @@ export async function litFraction(page: Page): Promise<number> {
 export async function shot(page: Page, path: string): Promise<void> {
   for (let i = 0; ; i++) {
     try {
+      await fresh(page);
       await page.screenshot({ path: 'tests/screenshots/' + path });
       return;
     } catch (e) {
