@@ -7,28 +7,13 @@ import { Rng, valueNoise } from '../core/rng';
 import type { TerrainDef } from './terrain';
 import type { PhysicsWorld } from './physics';
 import type { BoxPrim, Prim } from './level';
+import { driftGeometry, driftMaterial } from './drifts';
 import { rockGeometry } from './flora/rocks';
 import { surface } from './surfaces';
 import { Kit } from './models/kit';
 import { kitMaterial } from './models/registry';
 import { PEBBLE } from '../data/flora';
 
-const UP = new THREE.Vector3(0, 1, 0);
-
-/** Snow banked along a wall face: length runs on x, the bank slopes away along +z, with a wandering lip and feathered ends. */
-function driftGeometry(length: number, height: number, seed: number): THREE.BufferGeometry {
-  const nx = Math.max(4, Math.round(length / 0.28)), nz = 7, g = new THREE.PlaneGeometry(1, 1, nx, nz), p = g.attributes.position as THREE.BufferAttribute, col = new Float32Array(p.count * 4);
-  for (let i = 0; i < p.count; i++) {
-    const u = p.getX(i) + 0.5, v = 0.5 - p.getY(i), x = (u - 0.5) * length, n = valueNoise(x * 0.42 + seed, seed * 1.7, 12), e = Math.min(1, (Math.min(u, 1 - u) * length) / 1.1), end = e * (2 - e);
-    const reach = SNOWDRESS.driftDepth * (0.45 + n) * end, lip = height * (0.25 + n * 1.1) * end;
-    p.setXYZ(i, x, lip * (1 - v) * (1 - v) * (1 + 0.5 * v) + 0.02 * (1 - v), v * reach);
-    // The foot of the bank thins out over the ground.
-    col.set([1, 1, 1, 1 - Math.pow(Math.max(0, (v - 0.4) / 0.6), 1.5)], i * 4);
-  }
-  g.setAttribute('color', new THREE.BufferAttribute(col, 4));
-  g.computeVertexNormals();
-  return g;
-}
 
 function iceMaterial(): THREE.Material {
   const m = surface('ice', { color: SNOWDRESS.iceColor, space: 'world', rough: 0.1, transparent: true, opacity: 0.72 });
@@ -107,23 +92,17 @@ export function buildScatter(planet: 'amara' | 'korr', terrain: TerrainDef, phys
   }
 
   if (planet === 'korr') {
-    // Snow banked along both long faces of everything that stands on the ground in the open.
+    // Snow banked round everything that stands on the ground in the open.
     const drifts: THREE.BufferGeometry[] = [];
-    prims.forEach((pr, i) => {
-      if (pr.kind !== 'box' || pr.solid === false || pr.h < SNOWDRESS.minWall || pr.walk) return;
-      const base = pr.y ?? 0;
-      if (Math.abs(base - terrain.height(pr.x, pr.z)) > 0.6 || pr.id) return;
-      const long = pr.w >= pr.d, L = long ? pr.w : pr.d, half = (long ? pr.d : pr.w) / 2, yaw = (pr.rotY ?? 0) + (long ? 0 : Math.PI / 2);
-      for (const side of [0, Math.PI]) {
-        const r = yaw + side, ox = Math.sin(r), oz = Math.cos(r);
-        if (roofed(pr.x + ox * (half + 0.5), base, pr.z + oz * (half + 0.5)) || open(pr.x + ox * (half + 0.6), pr.z + oz * (half + 0.6), 3) === null) continue;
-        const g = driftGeometry(L + 0.5, Math.min(SNOWDRESS.driftHeight, pr.h * 0.3), i * 3.1 + side);
-        drifts.push(g.applyMatrix4(m4.compose(p.set(pr.x + ox * (half - 0.04), base, pr.z + oz * (half - 0.04)), q.setFromAxisAngle(UP, r), sc.setScalar(1))));
-      }
-    });
+    const ground = { height: terrain.height, open: (x: number, z: number): boolean => { const y = open(x, z, 3); return y !== null && !roofed(x, y, z); } };
+    for (const pr of prims) {
+      if (pr.kind !== 'box' || pr.solid === false || pr.h < SNOWDRESS.minWall || pr.walk || pr.id) continue;
+      if (Math.abs((pr.y ?? 0) - terrain.height(pr.x, pr.z)) > 0.6) continue;
+      const g = driftGeometry(pr, ground);
+      if (g) drifts.push(g);
+    }
     if (drifts.length) {
-      const merged = mergeGeometries(drifts);
-      const mesh = new THREE.Mesh(merged, surface('snow', { color: SNOWDRESS.driftColor, space: 'world', vertexColors: true, transparent: true }));
+      const mesh = new THREE.Mesh(mergeGeometries(drifts), driftMaterial(terrain.layers[0]));
       mesh.receiveShadow = true;
       group.add(mesh);
     }

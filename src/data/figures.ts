@@ -63,7 +63,7 @@ export const CREASE = { reach: [0.007, 0.018, 0.042], weight: [0.3, 0.4, 0.5], i
 /** Where a hand rests, in chest space for the right hand or the left as listed: palm centre (m), the way its fingers point, the way the
  * palm faces, and where the elbow goes. x is scaled by the figure's width. */
 export interface HandRest { at: V3; fingers: V3; palm: V3; elbow: V3 }
-export type StanceId = 'pad' | 'folded' | 'hips' | 'strap' | 'behind';
+export type StanceId = 'pad' | 'folded' | 'hips' | 'strap';
 /** How people stand when nothing else is asked of them. A hand left out hangs at the side. look: head tilt down (rad) while alone.
  * clear: how much further out the hand they talk with goes, to miss the other arm (m). */
 export const STANCES: Record<StanceId, { R?: HandRest; L?: HandRest; look?: number; clear?: V3 }> = {
@@ -82,10 +82,6 @@ export const STANCES: Record<StanceId, { R?: HandRest; L?: HandRest; look?: numb
     L: { at: [-0.168, -0.225, -0.035], fingers: [0.15, -0.35, -1], palm: [1, 0, 0.1], elbow: [-1, 0.1, 0.55] },
   },
   strap: { L: { at: [-0.055, 0.105, -0.155], fingers: [0.85, 0.5, -0.1], palm: [0.15, 0, 1], elbow: [-0.7, -1, -0.1] } },
-  behind: {
-    R: { at: [0.015, -0.17, 0.17], fingers: [-0.9, -0.4, 0], palm: [0, 0.2, 1], elbow: [1, -0.2, 0.7] },
-    L: { at: [-0.015, -0.185, 0.2], fingers: [0.9, -0.4, 0], palm: [0, 0.2, 1], elbow: [-1, -0.2, 0.7] },
-  },
 };
 /** The free hand while speaking: its rest, how far it moves (m) and how fast (rad/s) on each axis. */
 export const TALK_HAND = { rest: { at: [0.17, -0.01, -0.29], fingers: [-0.3, 0.25, -1], palm: [-0.55, 0.8, 0.1], elbow: [0.7, -1, 0.35] } as HandRest, sway: [0.035, 0.05, 0.03] as V3, rate: [1.7, 2.6, 1.3] as V3 };

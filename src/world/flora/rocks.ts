@@ -36,12 +36,12 @@ float surfTone = 1.0 + surfT.x * 2.0;`);
 export function rockMaterial(color: number, top: RockTop | null): THREE.MeshStandardMaterial {
   const m = chipped(surface('rock', { color, space: 'world', vertexColors: true }));
   if (!top) return m;
-  const S = SURFACES[top.cover ? 'snow' : 'soil'], T = top.cover ? ROCK_TOP.snow : ROCK_TOP.moss, lay = { value: new THREE.Color(top.color) };
+  const under = top.cover ? 'snow' : 'moss', S = SURFACES[under], T = top.cover ? ROCK_TOP.snow : ROCK_TOP.moss, lay = { value: new THREE.Color(top.color) };
   return extendMaterial(m, top.cover ? 'snowed' : 'mossed', (s) => {
     s.uniforms.uTop = lay;
     s.fragmentShader = s.fragmentShader.replace('#include <common>', 'uniform vec3 uTop;\n#include <common>').replace(
       'float roughnessFactor = clamp(roughness + surfT.y,',
-      `vec4 topT = surfRead(vSurfP.zx / ${S.size.toFixed(2)}, ${SURF[top.cover ? 'snow' : 'soil'].toFixed(1)});
+      `vec4 topT = surfRead(vSurfP.zx / ${S.size.toFixed(2)}, ${SURF[under].toFixed(1)});
 float topK = smoothstep(${T.from.toFixed(2)}, ${T.to.toFixed(2)}, normalize(vSurfN).y + surfT.x * ${T.grain.toFixed(2)} + topT.z * ${T.fray.toFixed(2)} + surfMacro * ${T.patch.toFixed(2)});
 diffuseColor.rgb = mix(diffuseColor.rgb, uTop * (1.0 + topT.z * ${T.tone.toFixed(2)}), topK * ${T.hides.toFixed(2)});
 surfGrad = mix(surfGrad, vec3(topT.y, 0.0, topT.x) * ${(S.bump / S.size).toFixed(5)}, topK * ${T.hides.toFixed(2)});

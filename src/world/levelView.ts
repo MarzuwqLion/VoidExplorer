@@ -102,7 +102,8 @@ export function buildLevelView(prims: Prim[], top: RockTop | null = null, ground
   };
   for (const l of group(models, (p) => [p.model, p.w.toFixed(2), p.h.toFixed(2), p.d.toFixed(2), p.color, p.id ?? ''].join())) {
     const g = buildModel(l[0].model!, l[0]), m = l.map((p) => place(p.x, p.y ?? 0, p.z, p.rotY ?? 0));
-    if (l[0].id || l.length > 2) add(instanced(g, kit, m), l[0].id);
+    // Wood keeps its own space, so that its grain turns with it.
+    if (l[0].id || l.length > 2 || l[0].model === 'log') add(instanced(g, kit, m), l[0].id);
     else l.forEach((p, i) => join(p.x, p.z, g.clone().applyMatrix4(m[i])));
   }
   for (const p of of('cyl')) {

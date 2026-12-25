@@ -35,7 +35,7 @@ export const BOULDER = { wear: 0.026, round: 0.42, edge: 1.34, tone: 0.13, foot:
 /** Moss and snow on rocks: how level a face must be, how much the stone's grain, the cover's own texture and large patches
  * break its edge, its tone contrast, and how fully it hides the rock. */
 export const ROCK_TOP = {
-  moss: { from: 0.62, to: 0.94, grain: 0.7, fray: 0.7, patch: 0.9, tone: 1.4, hides: 0.75 },
+  moss: { from: 0.62, to: 0.94, grain: 0.7, fray: 0.7, patch: 0.9, tone: 2.3, hides: 0.85 },
   snow: { from: 0.5, to: 0.62, grain: 0.35, fray: 0.45, patch: 0.5, tone: 0.32, hides: 1 },
 };
 

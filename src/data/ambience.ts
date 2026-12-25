@@ -90,8 +90,12 @@ export const SCATTER = {
   debrisSize: [0.35, 1] as [number, number],
 };
 
-/** Snow drifts against walls and ice patches on open ground (Korr). */
-export const SNOWDRESS = { driftHeight: 0.46, driftDepth: 1.4, minWall: 1.05, icePatches: 34, iceRadius: [1.2, 3.2] as [number, number], iceColor: 0xb8d4ea, driftColor: 0xe6eef8 };
+/**
+ * Snow drifts round objects and ice patches on open ground (Korr). Drifts: height and depth (m), the lowest object that has one, how
+ * small a post's drift is beside a wall's, spacing of points along the foot on phones and elsewhere (m), how often and how far out to
+ * look for room (m).
+ */
+export const SNOWDRESS = { driftHeight: 0.5, driftDepth: 1.5, minWall: 1.05, least: 0.3, step: [0.9, 0.5], probe: 1, reach: 0.6, icePatches: 34, iceRadius: [1.2, 3.2] as [number, number], iceColor: 0xb8d4ea, driftColor: 0xe6eef8 };
 
 /**
  * Dressing on cliff faces. Walls are searched for in steps (m) out to extent: a wall climbs at least `steep` metres per

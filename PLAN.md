@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M52 Deadwood and drifts
+Next up: M53 The Sojourner
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -272,9 +272,16 @@ Next up: M52 Deadwood and drifts
   - [x] lantern plants and harvest plants have form: ribbed pods with a lit heart on bent stems, a rosette of arching leaves
   - [x] crates have straight grips instead of curved ones that looked like smiles
   - [x] full suite green: 301 unit, 36 browser (1 skipped), preview; draw calls Amara 165, Korr 175; screenshots reviewed
-- [ ] M52 Deadwood and drifts
-  - [ ] fallen trunks look broken, not extruded: bark ridges, hollow root end, splintered top, moss, bracket fungi with form
-  - [ ] snow banks wrap round objects in one piece, deeper in the shelter of the wind, with no cut ends
-  - [ ] drifts melt into the ground stone by stone, like the rest of the snow
-  - [ ] phones draw far fewer drift triangles than before
+- [x] M52 Deadwood and drifts
+  - [x] fallen trunks look broken, not extruded: hollow root end with torn roots, splintered top, moss cushions, tiers of shelf fungi, grain that runs along the trunk
+  - [x] tree bark has plates, furrows and fibres; mossy boulders have real moss (two generated surfaces)
+  - [x] snow banks wrap round objects in one piece, deeper in the shelter of the wind, with no cut ends (unit)
+  - [x] drifts follow the ground (unit) and melt into it stone by stone, like the rest of the snow
+  - [x] drift triangles: phones 16,120 (was 48,258), desktop 43,836
+  - [x] full suite green: 306 unit, 36 browser (1 skipped), preview; screenshots reviewed
+- [ ] M53 The Sojourner
+  - [ ] the ship has curved hulls: armour shells with bevelled edges over a dark frame, instead of flat tiles with black gaps
+  - [ ] fine panel seams, hatches and wear that hold up on the title screen
+  - [ ] engines, wings, bridge and dish are modelled; the name is readable
+  - [ ] title, map and end screen reviewed; no more triangles on phones than before
   - [ ] full suite green; screenshots reviewed

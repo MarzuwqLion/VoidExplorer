@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SURF, SURFACES, type SurfId } from '../data/surfaces';
+import { GRAIN_X, SURF, SURFACES, type SurfId } from '../data/surfaces';
 
 /** Look of one piece: colour, generated surface, and optional overrides. glow makes it shine in its own colour. */
 export interface Finish {
@@ -8,6 +8,8 @@ export interface Finish {
   rough?: number;
   metal?: number;
   glow?: number;
+  /** The surface's grain runs along x instead of up: for things that lie down. */
+  along?: boolean;
 }
 type C3 = THREE.Color;
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
@@ -30,7 +32,7 @@ export class MeshBuilder {
     this.pos.push(p.x, p.y, p.z);
     this.nor.push(n.x, n.y, n.z);
     this.col.push(c.r, c.g, c.b);
-    this.surf.push(SURF[f.surf], f.rough ?? s.rough, f.metal ?? s.metal, f.glow ?? 0);
+    this.surf.push(SURF[f.surf] + (f.along ? GRAIN_X : 0), f.rough ?? s.rough, f.metal ?? s.metal, f.glow ?? 0);
     this.sway.push(sway);
     return this.vertices - 1;
   }

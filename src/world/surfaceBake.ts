@@ -23,8 +23,8 @@ float ridged(vec2 uv, vec2 per, int oct) {
   for (int i = 0; i < 9; i++) { if (i >= oct) break; s += a * (1.0 - abs(n2(p, per) * 2.0 - 1.0)); n += a; a *= 0.55; p *= 2.0; per *= 2.0; p += 0.61; }
   return s / n;
 }
-/** Distance to the nearest cell point, distance to the nearest cell border, and a random value per cell. */
-vec3 cells(vec2 uv, float per) {
+/** Distance to the nearest cell point, distance to the nearest cell border (in cell widths), and a random value per cell. */
+vec3 cells(vec2 uv, vec2 per) {
   vec2 p = uv * per, i = floor(p), f = fract(p), mr = vec2(0.0); float md = 8.0, id = 0.0; vec2 mg = vec2(0.0);
   for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
     vec2 g = vec2(float(x), float(y)), c = mod(i + g, per), r = g + h22(c) * 0.85 + 0.075 - f; float d = dot(r, r);
@@ -33,10 +33,11 @@ vec3 cells(vec2 uv, float per) {
   float e = 8.0;
   for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) {
     vec2 g = mg + vec2(float(x), float(y)), r = g + h22(mod(i + g, per)) * 0.85 + 0.075 - f;
-    if (dot(mr - r, mr - r) > 1e-5) e = min(e, dot(0.5 * (mr + r), normalize(r - mr)));
+    if (dot(mr - r, mr - r) > 1e-5) { vec2 m = normalize(r - mr); e = min(e, dot(0.5 * (mr + r), m) * per.x / length(m * per)); }
   }
   return vec3(sqrt(md), e, id);
 }
+vec3 cells(vec2 uv, float per) { return cells(uv, vec2(per)); }
 /** A field of randomly tilted flat faces, 0 to 1. */
 float facet(vec2 uv, vec2 per) {
   vec2 p = uv * per, i = floor(p), f = fract(p); float best = -1.0;
@@ -136,8 +137,11 @@ vec3 surf(vec2 uv) {
     return vec3(g * 0.35 + s * 0.5 - p * 0.18 + crack * 0.22, 0.12 + g * 0.5 + s * 0.16 + crack * 0.1 - p * 0.08, 0.45 + g * 0.2);
   }
   if (uLayer == 7) {
-    vec2 w = uv + vec2(fbm(uv, vec2(4.0, 2.0), 4) * 0.12, 0.0); float r = ridged(w, vec2(11.0, 3.0), 5), k = fbm(uv, vec2(9.0, 5.0), 6);
-    return vec3(r * 0.8 + k * 0.2, 0.05 + r * 0.6 + k * 0.25, 0.6);
+    // Bark: long plates between deep furrows that widen and close again, thin cracks across, and fibres along each plate.
+    vec2 w = uv + vec2(fbm(uv, vec2(4.0, 3.0), 4) * 0.17, fbm(uv + 0.4, vec2(7.0, 3.0), 3) * 0.06);
+    vec3 c = cells(w, vec2(13.0, 4.0)), d = cells(w + 0.23, vec2(24.0, 9.0)); float wide = 0.08 + 0.3 * smoothstep(0.3, 0.7, fbm(uv + 0.6, vec2(5.0, 4.0), 3));
+    float f = smoothstep(0.0, wide, c.y), fib = ridged(w, vec2(36.0, 4.0), 4), k = fbm(uv, vec2(9.0, 5.0), 6), flake = smoothstep(0.0, 0.08, d.y) * step(0.45, d.z);
+    return vec3(f * (0.5 + 0.22 * fib + 0.1 * flake + 0.12 * c.z) + k * 0.08, 0.04 + f * (0.2 + 0.28 * fib + 0.08 * flake + 0.14 * c.z) + k * 0.18, 0.66 - f * 0.14);
   }
   if (uLayer == 8) {
     vec2 p = uv * 32.0; float o = mod(floor(p.x) + floor(p.y), 2.0); vec2 f = fract(p) - 0.5;
@@ -188,6 +192,16 @@ vec3 surf(vec2 uv) {
   if (uLayer == 19) {
     vec2 t = turf(uv); float g = fbm(uv + 0.3, vec2(4.0), 5);
     return vec3(t.x * 0.8 + g * 0.2, t.y + (g - 0.5) * 0.24, 0.5);
+  }
+  if (uLayer == 20) {
+    // Moss: cushions of three sizes crowding each other, dark where they meet, with a stipple of tips.
+    vec2 w = uv + (vec2(fbm(uv, vec2(6.0), 3), fbm(uv + 0.4, vec2(6.0), 3)) - 0.5) * 0.1; float h = 0.0, k = 0.0;
+    for (int i = 0; i < 3; i++) {
+      float per = i == 0 ? 7.0 : i == 1 ? 16.0 : 39.0, a = i == 0 ? 0.46 : i == 1 ? 0.34 : 0.2; vec3 c = cells(w + float(i) * 0.27, per);
+      float d = sqrt(clamp(c.y * 2.1, 0.0, 1.0)); h += a * d * (0.65 + 0.35 * c.z); k += a * d;
+    }
+    float tip = n2(uv * 150.0, vec2(150.0)), g = fbm(uv + 0.2, vec2(3.0), 4);
+    return vec3(h * 0.92 + tip * 0.05, 0.02 + h * 0.42 + k * 0.16 + tip * 0.16 + (g - 0.5) * 0.3, 0.55);
   }
   if (uLayer == 18) {
     // Cliff face from close by: chipped faces at two sizes, thin wandering cracks that come and go, and grit.

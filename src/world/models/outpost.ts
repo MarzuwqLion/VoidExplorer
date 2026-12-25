@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { Rng } from '../../core/rng';
 import type { Finish } from '../meshBuilder';
+import { fallenLog } from './deadwood';
 import { Kit } from './kit';
 import { shade } from './shapes';
 
@@ -141,27 +141,6 @@ const bench: Build = (k, { w, h, d }) => {
   for (let i = 0; i < 4; i++) k.box(i % 2 ? STEEL : RUBBER, -0.1 + i * 0.09, h + 0.02, 0.05 + (i % 2) * 0.1, 0.03, 0.025, 0.24 + (i % 3) * 0.05, 0.008, [0, 0.2 * i - 0.3, 0]);
 };
 
-/** Fallen trunk along x, hollow at the ends, with stubs and shelf fungus. */
-const log: Build = (k, { w, h, d, color }) => {
-  const r = Math.min(h, d) / 2, bark: Finish = { color, surf: 'bark' }, n = 9, rng = new Rng(Math.round(w * 100));
-  const pts = Array.from({ length: n + 1 }, (_, i) => new THREE.Vector3((i / n - 0.5) * w, r * 0.96 + Math.sin(i * 1.3) * 0.05, Math.sin(i * 0.8) * 0.06));
-  k.tube(pts, pts.map((_, i) => r * (1.04 + 0.06 * Math.sin(i * 2.1) + (i === 0 || i === n ? 0.06 : 0))), 14, bark, { lumps: (t, a) => 0.07 * Math.sin(a * 5 + t * 7) + 0.03 * Math.sin(a * 11) });
-  for (const s of [-1, 1]) {
-    k.cyl({ color: shade(color, 1.35), surf: 'bark' }, (s * w) / 2, r * 0.97, s > 0 ? Math.sin(n * 0.8) * 0.06 : 0, r * 1.0, 0.06, { rot: [0, 0, Math.PI / 2], bevel: 0.01 });
-    k.cyl({ color: 0x1d120c, surf: 'bark' }, (s * (w + 0.05)) / 2, r * 0.97, 0, r * 0.62, 0.04, { rot: [0, 0, Math.PI / 2], bevel: 0.005 });
-  }
-  for (let i = 0; i < 4; i++) {
-    const x = rng.range(-0.38, 0.38) * w, a = rng.range(-1.1, 1.1);
-    k.tube([new THREE.Vector3(x, r + Math.cos(a) * r * 0.7, Math.sin(a) * r * 0.7), new THREE.Vector3(x + 0.12, r + Math.cos(a) * r * 1.5, Math.sin(a) * r * 1.4), new THREE.Vector3(x + 0.3, r + Math.cos(a) * r * 1.9, Math.sin(a) * r * 1.7)], [0.12, 0.08, 0.03], 7, bark);
-  }
-  for (let i = 0; i < 9; i++) {
-    const x = rng.range(-0.44, 0.44) * w, s = rng.chance(0.5) ? 1 : -1, y = rng.range(0.5, 1.4) * r;
-    k.at(new THREE.SphereGeometry(rng.range(0.1, 0.2), 10, 5, 0, Math.PI * 2, 0, 1.4).scale(1, 0.35, 1), { color: i % 3 ? 0xffa27a : 0x6ff0d8, surf: 'skin', rough: 0.6, glow: i % 3 ? 0 : 1.2 }, x, y, s * r * 1.02);
-  }
-  // Moss on the upper side.
-  k.shade((p, nrm) => 0.55 + 0.45 * Math.min(1, Math.max(0, p.y / r)) + 0.1 * nrm.y);
-};
-
 /** Bleached rib: rooted in the soil, thinning along its curve to a point, stained where it meets the ground. */
 const rib: Build = (k, { d, color }) => {
   const n = 9, t = Array.from({ length: n }, (_, i) => i / (n - 1));
@@ -198,4 +177,4 @@ export function beaconTower(k: Kit, h: number): void {
   k.box(TEAL, 0.0, 1.25, 0.42, 0.5, 0.62, 0.22, 0.04).box(CYAN, 0, 1.36, 0.535, 0.34, 0.2, 0.012, 0.004);
 }
 
-export const OUTPOST: Record<string, Build> = { habitat, crate: crate(false), chest: crate(true), gate, frame, pad, planter, bench, log, rib };
+export const OUTPOST: Record<string, Build> = { habitat, crate: crate(false), chest: crate(true), gate, frame, pad, planter, bench, log: fallenLog, rib };

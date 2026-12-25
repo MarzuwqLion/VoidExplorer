@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { MACRO, SKIN, SURF, SURFACES, WEAR, type SurfId } from '../data/surfaces';
+import { GRAIN_X, MACRO, SKIN, SURF, SURFACES, WEAR, type SurfId } from '../data/surfaces';
 import type { Quality } from '../data/quality';
 import { BUMP_RANGE, bakeSurfaces } from './surfaceBake';
 
@@ -135,7 +135,13 @@ void surfEval() {
   surfT = vec4(t.zw, 0.0, 0.0);
   #else
   w = pow(w, vec3(6.0)); w /= w.x + w.y + w.z;
-  vec4 a = surfRead(p.zy, layer), b = surfRead(p.xz, layer), c = surfRead(p.xy, layer);
+  #ifdef SURF_ATTR
+  bool lying = vSurfA.x - layer > ${(GRAIN_X / 2).toFixed(3)};
+  #else
+  const bool lying = false;
+  #endif
+  vec4 a = surfRead(p.zy, layer), b = surfRead(lying ? p.zx : p.xz, layer), c = surfRead(lying ? p.yx : p.xy, layer);
+  if (lying) { b.xy = b.yx; c.xy = c.yx; }
   surfGrad = vec3(0.0, a.y, a.x) * w.x + vec3(b.x, 0.0, b.y) * w.y + vec3(c.xy, 0.0) * w.z;
   surfT = vec4(a.zw * w.x + b.zw * w.y + c.zw * w.z, 0.0, 0.0);
   #endif

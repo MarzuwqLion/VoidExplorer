@@ -19,6 +19,11 @@ import { buildTerrainMesh } from '../../src/world/terrain';
 const tris = (g: THREE.BufferGeometry): number => (g.index ? g.index.count : g.attributes.position.count) / 3;
 const box = (g: THREE.BufferGeometry): THREE.Box3 => new THREE.Box3().setFromBufferAttribute(g.attributes.position as THREE.BufferAttribute);
 const clean = (g: THREE.BufferGeometry): boolean => Object.values(g.attributes).every((a) => (a.array as Float32Array).every((v) => Number.isFinite(v)));
+/** How many points have no direction, which would be drawn black. */
+const blind = (g: THREE.BufferGeometry): number => {
+  const n = g.attributes.normal as THREE.BufferAttribute, v = new THREE.Vector3();
+  return Array.from({ length: n.count }, (_, i) => v.fromBufferAttribute(n, i).length()).filter((l) => l < 0.5).length;
+};
 
 describe('plants and rocks', () => {
   it('trees fill their height and every simpler mesh is much lighter', () => {
@@ -107,6 +112,7 @@ describe('buildings and props', () => {
       if (name === 'lantern') continue;
       const g = buildModel(name, s), b = box(g);
       expect(clean(g), name).toBe(true);
+      expect(blind(g), name + ' points without a direction').toBe(0);
       expect(tris(g), name).toBeLessThan(name === 'housing' ? 34000 : 12000);
       if (loose.includes(name)) continue;
       expect(b.max.x - b.min.x, name + ' width').toBeGreaterThan(s.w * 0.9);
