@@ -7,7 +7,7 @@ import { Sculptor } from '../sculpt/sdf';
 import { LR, bodyField, dressUniform, type Kit } from './bodyShape';
 import { dressArmor, helmet } from './armorShape';
 import { addGear } from './gearShape';
-import { EYE, JAW_HINGE, sculptHead } from './headShape';
+import { EYE, JAW_HINGE, MOUTH, sculptHead } from './headShape';
 import { figureMaterial, type Face } from './figureMaterial';
 
 export type Gear = 'rank' | 'coat' | 'datapad' | 'headset' | 'goggles' | 'gloves' | 'toolbelt' | 'sleeves' | 'vest' | 'satchel' | 'scarf';
@@ -44,6 +44,8 @@ export interface HumanoidLook {
   /** Brow tilt (rad); positive lifts the inner ends. */
   brow?: number;
   beard?: 'full' | 'stubble';
+  /** Resting expression: -1 stern to 1 smiling. */
+  mood?: number;
   /** Face proportions, 1 = average. */
   face?: { jaw?: number; chin?: number; nose?: number; cheek?: number; brow?: number; soft?: number };
   /** Body proportions; hips and waist 1 = average, bust and belly from 0. */
@@ -137,7 +139,7 @@ export function buildHumanoid(look: HumanoidLook): Humanoid {
   for (const b of bones) b.rotation.set(0, 0, 0);
   const near = figureGeometry(look, bind, names, false);
   const headAt = new THREE.Vector3().setFromMatrixPosition(bind[names.get('head')!]);
-  const { material, face, pulse } = figureMaterial(look.helmet ? null : { eye: headAt.clone().add(new THREE.Vector3(...EYE)), jaw: headAt.clone().add(new THREE.Vector3(...JAW_HINGE)) });
+  const { material, face, pulse } = figureMaterial(look.helmet ? null : { eye: headAt.clone().add(new THREE.Vector3(...EYE)), jaw: headAt.clone().add(new THREE.Vector3(...JAW_HINGE)), mouth: headAt.clone().add(new THREE.Vector3(...MOUTH)) });
   const mesh = new THREE.SkinnedMesh(near, material);
   mesh.name = 'figure';
   mesh.castShadow = mesh.receiveShadow = true;

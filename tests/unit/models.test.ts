@@ -106,7 +106,7 @@ describe('character rigs', () => {
     const h = buildHumanoid(LOOKS.zhao);
     const closed: number[] = [];
     for (let t = 0; t < 10; t += 0.01) {
-      animateFace(h.face, t, 2, 0);
+      animateFace(h.face, t, 2);
       closed.push(h.face!.state.x);
     }
     expect(Math.max(...closed)).toBeGreaterThan(0.9);

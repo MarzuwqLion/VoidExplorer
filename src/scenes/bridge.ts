@@ -1,3 +1,4 @@
+import { UPGRADE_PITCH } from '../data/upgrades';
 import { counterShot } from '../player/shots';
 import * as THREE from 'three';
 import { BRIDGE_LIGHT, BRIDGE_ROOM, SPACE_LOOKS } from '../data/skies';
@@ -197,6 +198,7 @@ export class BridgeScene extends WalkScene {
     if (open !== !!this.portrait) {
       this.portrait = open ? { npc, shot: counterShot(npc.head(), npc.baseYaw, this.world.physics, this.camera.aspect) } : null;
       npc.faceToward(this.portrait?.shot.pos ?? null);
+      if (open) npc.speech.say(UPGRADE_PITCH);
       s.k = open ? 1 : 0;
       if (this.portrait) {
         const { pos, look, fov } = this.portrait.shot;

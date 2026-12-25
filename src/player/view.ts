@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { buildHumanoid, applyPose, type Humanoid } from '../world/models/humanoid';
+import { Speech } from '../world/speech';
 import { animateFace } from '../world/models/figureMaterial';
 import { buildWeapon } from '../world/models/weapons';
 import { dissolve } from '../world/figureLight';
@@ -26,6 +27,7 @@ export class CommanderView {
   readonly rig: Humanoid;
   readonly weapons: Record<WeaponId, THREE.Group>;
   readonly root: THREE.Group;
+  readonly speech = new Speech();
   private t = 0;
   private aim = 0;
   private sprint = 0;
@@ -117,7 +119,7 @@ export class CommanderView {
         free: Math.max(Math.sin(a.reload * Math.PI), Math.min(1, a.harvest * 4)),
         tilt: Math.sin(a.reload * Math.PI),
       });
-    animateFace(this.rig.face, this.t, 0.5, 0);
+    animateFace(this.rig.face, this.t, 0.5, this.speech.update(dt), LOOKS.kade.mood);
     // Dissolve when the camera is pushed up against the commander, before it can see inside the helmet.
     const [gone, whole] = CAMERA_FADE, solid = Math.min(1, Math.max(0, (headDist - gone) / (whole - gone)));
     if (solid !== this.solid) {

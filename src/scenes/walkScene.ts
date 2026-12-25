@@ -95,6 +95,7 @@ export abstract class WalkScene extends Scene {
   /** Cut between shots as the conversation moves on. */
   private direct(d: DialogueView): void {
     const n = d.runner.node, npc = this.talkingTo;
+    if (n) (n.speaker === 'player' ? this.commander : npc)?.speech.say(n.text);
     if (!n || !npc || !this.opening) return;
     if (n.id !== this.lineId) {
       this.lineId = n.id;
@@ -113,6 +114,7 @@ export abstract class WalkScene extends Scene {
     this.world.locked = false;
     this.world.cam.setDialogue(null);
     this.talkingTo?.faceToward(null);
+    this.commander.speech.say('');
     this.talkingTo = null;
     this.game.input.reset();
     const done = this.dialogueDone;

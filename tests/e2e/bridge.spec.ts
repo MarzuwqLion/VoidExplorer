@@ -45,6 +45,13 @@ test('talk to every crew member and buy an upgrade', async ({ page }) => {
     await page.evaluate(() => (window as any).__game.input.tap('interact'));
     await step(page, 0.6);
     expect(await page.evaluate(() => (window as any).__game.info().inDialogue)).toBe(true);
+    // Only the one whose line it is moves their lips.
+    const talkers = await page.evaluate(() => {
+      const sc = (window as any).__game.game.scene, who = sc.dialogue.runner.node.speaker;
+      return { player: who === 'player', me: sc.commander.speech.speaking, others: sc.npcs.filter((n: any) => n.speech.speaking).map((n: any) => n.id) };
+    });
+    expect(talkers.me).toBe(talkers.player);
+    expect(talkers.others).toEqual(talkers.player ? [] : [c.id]);
     if (c.id === 'xo') {
       await page.waitForTimeout(200);
       await shot(page, 'M5/dialogue-camera.png');
@@ -61,6 +68,7 @@ test('talk to every crew member and buy an upgrade', async ({ page }) => {
       await step(page, 0.2);
     }
     expect(await page.evaluate(() => (window as any).__game.info().inDialogue)).toBe(false);
+    expect(await page.evaluate(() => (window as any).__game.game.scene.commander.speech.speaking)).toBe(false);
     // Terminal may have opened from Brandt's upgrades topic; close it.
     await page.evaluate(() => (window as any).__game.input.tap('back'));
     await step(page, 0.2);

@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { FACE } from '../../data/tuning';
 import { FIGURE } from '../../data/figures';
+import { GAZE, LIPS } from '../../data/speech';
+import type { Lips } from '../speech';
 import { figureShade } from '../figureLight';
 import { extendMaterial, surface } from '../surfaces';
 
@@ -10,13 +12,19 @@ const LAMP_GLOW = 4.5;
 /** Hair thinning out at its edge (glow below 0): width of a strand (m), and how far it waves. */
 const STRAND = { width: 0.0011, wave: 0.0009 };
 
-/** Live face controls: x blink 0..1, y brow lift (m), z jaw opening 0..1. */
+/** Live face controls. aFace marks what a vertex belongs to: x above 0 is an eyelid, GUMS is inside the mouth, EYEBALL turns with the gaze. */
 export interface Face {
+  /** x blink 0..1, y brow lift (m), z jaw opening 0..1. */
   state: THREE.Vector3;
+  /** x lip width -1..1, y smile -1..1. */
+  lips: THREE.Vector2;
+  /** Where the eyes point, off straight ahead (rad): x to the side, y up. */
+  gaze: THREE.Vector2;
 }
+export const GUMS = -0.3, EYEBALL = -1;
 
 /** One material for a whole character. Each figure owns its copy, so fades and hit flashes stay its own. */
-export function figureMaterial(pivots: { eye: THREE.Vector3; jaw: THREE.Vector3 } | null): { material: THREE.MeshStandardMaterial; face: Face | null; pulse: { value: number } } {
+export function figureMaterial(pivots: { eye: THREE.Vector3; jaw: THREE.Vector3; mouth: THREE.Vector3 } | null): { material: THREE.MeshStandardMaterial; face: Face | null; pulse: { value: number } } {
   const material = figureShade(surface('fabric', { space: 'local', perVertex: true, vertexColors: true }));
   // Warning lamps (glow above LAMP_GLOW) follow the pulse; everything else glows steadily.
   const pulse = { value: 1 };
@@ -37,20 +45,32 @@ if (vSurfA.w < 0.0) {
       );
   });
   if (!pivots) return { material, face: null, pulse };
-  const face: Face = { state: new THREE.Vector3() };
-  const uniforms = { uFace: { value: face.state }, uEye: { value: pivots.eye }, uJaw: { value: pivots.jaw } };
+  const face: Face = { state: new THREE.Vector3(), lips: new THREE.Vector2(), gaze: new THREE.Vector2() };
+  const uniforms = { uFace: { value: face.state }, uEye: { value: pivots.eye }, uJaw: { value: pivots.jaw }, uMouth: { value: pivots.mouth }, uLips: { value: face.lips }, uGaze: { value: face.gaze } };
   extendMaterial(material, 'face', (s) => {
     Object.assign(s.uniforms, uniforms);
     s.vertexShader = s.vertexShader
       .replace(
         '#include <common>',
         `#include <common>
-attribute vec3 aFace; uniform vec3 uFace, uEye, uJaw;
+attribute vec3 aFace; uniform vec3 uFace, uEye, uJaw, uMouth; uniform vec2 uLips, uGaze;
 vec3 faceTurn(vec3 p, vec3 c, float a) { float s = sin(a), k = cos(a); vec2 q = p.yz - c.yz; return vec3(p.x, c.y + q.x * k - q.y * s, c.z + q.x * s + q.y * k); }`,
       )
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
+if (aFace.x < -0.6) {
+  vec3 c = vec3(sign(transformed.x) * uEye.x, uEye.yz), q = transformed - c;
+  float s = sin(uGaze.x), k = cos(uGaze.x);
+  transformed = faceTurn(c + vec3(q.x * k + q.z * s, q.y, q.z * k - q.x * s), c, uGaze.y);
+} else if (aFace.x > -0.1) {
+  // Lips and the skin around them: spread or pursed, corners up or down.
+  vec3 q = (transformed - uMouth) * vec3(${LIPS.reach.map((v) => v.toFixed(1)).join(', ')});
+  float m = exp(-dot(q, q)), corner = smoothstep(0.006, 0.026, abs(transformed.x - uMouth.x));
+  transformed.x += (transformed.x - uMouth.x) * uLips.x * ${LIPS.wide.toFixed(2)} * m;
+  transformed.z += min(uLips.x, 0.0) * ${LIPS.push.toFixed(4)} * m;
+  transformed.y += uLips.y * ${LIPS.smile.toFixed(4)} * corner * exp(-dot(q.yz, q.yz) * 0.6 - q.x * q.x * 0.25);
+}
 if (aFace.x > 0.0) transformed = faceTurn(transformed, uEye, -uFace.x * aFace.x * ${FIGURE.blinkAngle.toFixed(3)});
 transformed.y += uFace.y * aFace.y;
 if (aFace.z > 0.0) transformed = faceTurn(transformed, uJaw, -uFace.z * aFace.z * ${FIGURE.jawAngle.toFixed(3)});`,
@@ -59,13 +79,22 @@ if (aFace.z > 0.0) transformed = faceTurn(transformed, uJaw, -uFace.z * aFace.z 
   return { material, face, pulse };
 }
 
-/** Blinks, brow movement and speech. seed keeps characters out of step. */
-export function animateFace(face: Face | null, t: number, seed: number, talking: number): void {
+/** Blinks, darting eyes, brows and speech. seed keeps characters out of step; mood is the resting smile, -1 to 1. */
+export function animateFace(face: Face | null, t: number, seed: number, lips: Lips | null = null, mood = 0): void {
   if (!face) return;
   const period = FACE.blinkEvery + ((seed * 7.31) % 1) * FACE.blinkJitter;
   const ph = (t + seed * 1.93) % period;
   const blink = ph < FACE.blinkTime ? Math.sin((ph / FACE.blinkTime) * Math.PI) : 0;
-  // Speech: overlapping syllable rhythms with short rests, never a steady flap.
-  const talk = Math.max(0, Math.sin(t * 11.3 + seed) * 0.6 + Math.sin(t * 17.9 + seed * 2.1) * 0.4) * (0.55 + 0.45 * Math.sin(t * 2.1 + seed * 0.7));
-  face.state.set(blink, talking * Math.max(0, Math.sin(t * 2.7 + seed)) * FACE.browLift, talking * talk);
+  face.state.set(blink, (lips?.brow ?? 0) * FACE.browLift, lips?.open ?? 0);
+  // Lips stretched by a smile purse less.
+  face.lips.set((lips?.wide ?? 0) * (1 - 0.3 * Math.max(0, mood)) + Math.max(0, mood) * 0.35, mood);
+  // Eyes hold a point, then jump to the next.
+  const beat = GAZE.every[0] + (GAZE.every[1] - GAZE.every[0]) * ((seed * 3.77) % 1), i = Math.floor((t + seed) / beat), r = (n: number): number => {
+    const v = Math.sin((i + n) * 78.233 + seed * 12.9898) * 43758.5453;
+    return (v - Math.floor(v)) * 2 - 1;
+  };
+  const go = Math.min(1, ((t + seed) / beat - i) * beat * GAZE.speed);
+  // Every other point is straight ahead, at whoever they face.
+  const hold = (n: number, k: number): number => ((i + n) % 2 ? r(n * 2 + k) : 0);
+  face.gaze.set((hold(-1, 0) * (1 - go) + hold(0, 0) * go) * GAZE.side, (hold(-1, 1) * (1 - go) + hold(0, 1) * go) * GAZE.up);
 }

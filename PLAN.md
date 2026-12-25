@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M37 Faces that speak
+Next up: M38 Worlds worth orbiting
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -184,8 +184,13 @@ Next up: M37 Faces that speak
   - [x] distant people and all figure shadows use lighter meshes; low quality draws under 430k triangles in the Grove (420k) and at the Station (368k)
   - [x] contact shadows no longer stripe flat ground
   - [x] full suite green (236 unit, 35 browser, 1 skipped by design); screenshots reviewed
-- [ ] M37 Faces that speak
-  - [ ] mouths follow the words of each line, with teeth and tongue, and close when the line is said
-  - [ ] eyes dart and settle; every crew member has a resting expression
-  - [ ] figures stay within the triangle budget
+- [x] M37 Faces that speak
+  - [x] mouths follow the letters of each line, with teeth and tongue, and close when the line is said; a browser test checks that only the speaker's lips move
+  - [x] eyes dart and settle; every crew member has a resting expression
+  - [x] figures stay within the 48,000 triangle budget
+  - [x] full suite green (246 unit, 35 browser, 1 skipped by design); screenshots reviewed
+- [ ] M38 Worlds worth orbiting
+  - [ ] Amara has frayed cloud fronts with shaded sides, small cloud fields, deep and shallow seas
+  - [ ] relief on every planet is free of black specks and stair-steps on the map cards
+  - [ ] the night side of a card planet melts into the card with no black ring
   - [ ] full suite green; screenshots reviewed

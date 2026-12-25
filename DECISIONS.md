@@ -110,3 +110,4 @@ Format: what — why — how to reverse.
 - M35 The upgrades screen shows Brandt through the camera's staged layer and hides the commander while it is open; the game state and the real camera do not change. — Reverse: `serve` in src/scenes/bridge.ts and `.screen.shop` in src/ui.
 - M36 Figures and guns carry a second, coarse triangle list used only for shadows, and people past `figureNear` use their far mesh, so phones spend triangles on what is seen. — Reverse: `castLight` in src/world/sculpt/shadowMesh.ts and `figureNear` in src/data/quality.ts.
 - M36 Ruts and boot prints are drawn marks over the snow: they do not change the ground, the walk grid or sounds, and only the commander leaves prints. — Reverse: `Tracks` in src/scenes/planet.ts.
+- M37 Lips follow the letters of each line at speaking pace, which is slower than the text appears; skipping ahead cuts to the next line's shapes. No voices are played. — Reverse: `Speech` in src/world/speech.ts.

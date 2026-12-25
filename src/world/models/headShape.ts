@@ -2,18 +2,22 @@ import * as THREE from 'three';
 import type { FaceWeights, FigureBuilder, Finish } from '../sculpt/figure';
 import { Sculptor, evaluate, type Field, type Vec3 } from '../sculpt/sdf';
 import type { HumanoidLook } from './humanoid';
+import { EYEBALL, GUMS } from './figureMaterial';
 import { rbox, tube, shade, mix } from './shapes';
 
 /** Eye centre relative to the head joint; the eyelids turn about it. */
 export const EYE: Vec3 = [0.0322, 0.1155, -0.0722];
 /** Jaw hinge relative to the head joint. */
 export const JAW_HINGE: Vec3 = [0, 0.085, 0.005];
+/** Middle of the lips relative to the head joint. */
+export const MOUTH: Vec3 = [0, 0.0493, -0.092];
 const EYE_R = 0.0148;
 const SIDES = [-1, 1] as const;
 const ss = (a: number, b: number, v: number): number => {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
+const GUM = new THREE.Color(0x2c0e0d);
 type Make = (k?: number) => Sculptor;
 
 /** The bare head and neck as one blended form. */
@@ -42,13 +46,14 @@ function headField(make: Make, look: HumanoidLook): Field {
     s.ell('head', [m * 0.0785, 0.108, 0.012], [0.0065, 0.0285, 0.0175], { k: 0.005, rot: [0.18, m * 0.35, 0] });
     s.ell('head', [m * 0.0855, 0.11, 0.009], [0.0045, 0.0165, 0.0095], { k: 0.005, cut: true, rot: [0.18, m * 0.35, 0] });
   }
-  s.ell('head', [0, 0.0493, -0.1015], [0.0185, 0.0042, 0.014], { k: 0.003, cut: true });
+  s.ell('head', [0, 0.0493, -0.1015], [0.0142, 0.0062, 0.03], { k: 0.003, cut: true });
   s.cone('neck', [0, -0.05, 0.02], [0, 0.105, 0.01], (0.056 - f.soft * 0.009) * (0.6 + 0.4 * look.build), (0.05 - f.soft * 0.008) * (0.7 + 0.3 * look.build), { k: 0.03 });
   s.cone('chest', [-0.07, 0.262, 0.01], [0.07, 0.262, 0.01], 0.045, 0.045, { k: 0.04 });
   return { solids: s.solids };
 }
 
-const jawPull = (p: THREE.Vector3): FaceWeights => [0, ss(0.128, 0.142, p.y) * ss(-0.05, -0.085, p.z) * 0.8, ss(0.054, 0.045, p.y) * ss(0.01, -0.03, p.z) * ss(-0.03, 0, p.y)];
+/** How the skin follows brow and jaw. Beside the mouth the pull fades in over a taller band, so the corners stretch instead of tearing. */
+const jawPull = (p: THREE.Vector3): FaceWeights => [0, ss(0.128, 0.142, p.y) * ss(-0.05, -0.085, p.z) * 0.8, ss(0.054 + 0.012 * ss(0.012, 0.026, Math.abs(p.x)), 0.045 - 0.012 * ss(0.012, 0.026, Math.abs(p.x)), p.y) * ss(0.01, -0.03, p.z) * ss(-0.03, 0, p.y)];
 
 /** Bare head: skin, eyes, lids, brows, mouth, hair and beard. */
 export function sculptHead(b: FigureBuilder, make: Make, look: HumanoidLook, cell: number): void {
@@ -56,7 +61,8 @@ export function sculptHead(b: FigureBuilder, make: Make, look: HumanoidLook, cel
   const skin: Finish = { color: look.skin, surf: 'skin' };
   const warm = new THREE.Color(mix(look.skin, 0xb0453a, 0.35)), dark = new THREE.Color(shade(look.skin, 0.72)), stubble = new THREE.Color(mix(look.skin, look.hair, 0.42));
   const line = look.hairStyle === 'none' ? null : hairline(make), roots = new THREE.Color(mix(look.skin, look.hair, 0.8));
-  b.sculpt(head, cell * 0.0078, skin, {
+  // Coarser than this the mouth no longer closes behind the lips.
+  b.sculpt(head, (cell > 2 ? cell : Math.min(cell, 1.15)) * 0.0078, skin, {
     frame: 'head',
     soft: 0.03,
     face: jawPull,
@@ -66,6 +72,8 @@ export function sculptHead(b: FigureBuilder, make: Make, look: HumanoidLook, cel
       c.lerp(warm, 0.26 * Math.max(ss(0.03, 0.012, Math.hypot(ax - 0.042, p.y - 0.085)), ss(0.02, 0.006, Math.hypot(ax, p.y - 0.09)) * 0.8, ss(0.07, 0.082, ax) * 0.8));
       c.lerp(dark, 0.4 * ss(0.02, 0.012, Math.hypot(ax - EYE[0], (p.y - EYE[1]) * 1.3)) * ss(-0.04, -0.06, p.z));
       c.lerp(dark, 0.5 * ss(0.012, -0.02, p.y));
+      // Inside the mouth.
+      if (ax < 0.023 && Math.abs(p.y - MOUTH[1]) < 0.0105) c.lerp(GUM, ss(-0.0925, -0.0885, p.z - ax * ax * 16));
       if (look.beard === 'stubble') c.lerp(stubble, ss(0.082, 0.06, p.y) * ss(0.02, -0.02, p.z) * ss(-0.02, 0.0, p.y) * 0.9);
       // Roots showing between the strands.
       if (line) c.lerp(roots, 0.85 * ss(0.007, -0.007, evaluate(line, at.x, at.y, at.z)));
@@ -90,15 +98,41 @@ export function sculptHead(b: FigureBuilder, make: Make, look: HumanoidLook, cel
 function mouth(b: FigureBuilder, make: Make, look: HumanoidLook, cell: number): void {
   const soft = look.face?.soft ?? 0, full = 1 + soft * 0.3, lip: Finish = { color: mix(shade(look.skin, 0.84), 0x8e4a40, 0.2 + soft * 0.1), surf: 'skin', rough: 0.5 };
   const up = make(0.004), low = make(0.004);
-  up.ell('head', [0, 0.0535, -0.0965], [0.0075, 0.0036, 0.0048]);
+  up.ell('head', [0, 0.0535, -0.095], [0.0075, 0.0036, 0.0048]);
   for (const m of SIDES) {
-    up.cone('head', [m * 0.006, 0.0545, -0.0962], [m * 0.0268, 0.0506, -0.0835], 0.004 * full, 0.0022);
-    low.cone('head', [m * 0.004, 0.0452, -0.0955], [m * 0.0252, 0.049, -0.0838], 0.0056 * full, 0.0022);
+    up.cone('head', [m * 0.006, 0.0545, -0.0947], [m * 0.0268, 0.0506, -0.0835], 0.004 * full, 0.0022);
+    low.cone('head', [m * 0.004, 0.0452, -0.094], [m * 0.0252, 0.049, -0.0838], 0.0056 * full, 0.0022);
   }
-  b.sculpt({ solids: up.solids }, cell * 0.0036, lip, { rigid: 'head' });
-  b.sculpt({ solids: low.solids }, cell * 0.0036, lip, { rigid: 'head', face: () => [0, 0, 1] });
-  b.part(new THREE.SphereGeometry(1, 12, 8).scale(0.02, 0.013, 0.012), 'head', [0, 0.0485, -0.083], { color: 0x2a0d0c, surf: 'skin', rough: 0.5 });
-  b.part(rbox(0.026, 0.0065, 0.006, 0.002), 'head', [0, 0.0555, -0.089], { color: 0xe8e2d6, surf: 'skin', rough: 0.25 });
+  // Both lips follow the jaw halfway at the corners, where they join.
+  const corner = (p: THREE.Vector3): number => ss(0.011, 0.0245, Math.abs(p.x)) * 0.5;
+  b.sculpt({ solids: up.solids }, cell * 0.0036, lip, { frame: 'head', rigid: 'head', face: (p) => [0, 0, corner(p)] });
+  b.sculpt({ solids: low.solids }, cell * 0.0036, lip, { frame: 'head', rigid: 'head', face: (p) => [0, 0, 1 - corner(p)] });
+  // Too far off to look into, a closed mouth is enough.
+  if (cell > 2) return;
+  const tooth: Finish = { color: 0xddd5c6, surf: 'skin', rough: 0.22 };
+  b.part(teeth(0.0565, 0.0478), 'head', [0, 0, 0], tooth, [0, 0, 0], [GUMS, 0, 0]);
+  b.part(teeth(0.0405, 0.0462), 'head', [0, 0, 0.0014], tooth, [0, 0, 0], [GUMS, 0, 1]);
+  b.part(new THREE.SphereGeometry(1, 10, 5).scale(0.0125, 0.0046, 0.0135), 'head', [0, 0.0452, -0.0765], { color: 0x9a4644, surf: 'skin', rough: 0.35 }, [0.12, 0, 0], [GUMS, 0, 0.85]);
+}
+
+/** One row of teeth round the front of the jaw, from the gum to the biting edge (heights in m). */
+function teeth(gum: number, edge: number): THREE.BufferGeometry {
+  const count = 10, per = 3, n = count * per, pos: number[] = [], idx: number[] = [], up = Math.sign(edge - gum);
+  for (let i = 0; i <= n; i++) {
+    const a = (i / n - 0.5) * 2.1, q = Math.abs(Math.sin((i / per) * Math.PI)) ** 0.45, r = 0.0185 - 0.0011 * (1 - q), x = Math.sin(a), z = -Math.cos(a);
+    // Down the front, over the edge, and a little way back.
+    for (const [y, k] of [[gum, r], [edge - up * 0.0012, r + 0.0003], [edge - up * 0.0009 * (1 - q), r - 0.0006], [edge - up * 0.001, r - 0.0028]]) pos.push(x * k * 1.02, y, -0.0705 + z * k);
+  }
+  for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) {
+    const p = i * 4 + k, t = p + 4;
+    if (up < 0) idx.push(p, p + 1, t, t, p + 1, t + 1);
+    else idx.push(p, t, p + 1, t, t + 1, p + 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
 }
 
 /** Eyeball with crisp iris and pupil rings, a moving upper lid with a lash line, and a lower lid. */
@@ -128,7 +162,7 @@ function eye(b: FigureBuilder, look: HumanoidLook, m: number): void {
   g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((v) => v / EYE_R), 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.setIndex(idx);
-  b.part(g, 'head', at, { color: 0xffffff, surf: 'skin', rough: 0.09 }, [-0.02, -m * 0.03, 0]);
+  b.part(g, 'head', at, { color: 0xffffff, surf: 'skin', rough: 0.09 }, [-0.02, -m * 0.03, 0], [EYEBALL, 0, 0]);
   const lid = (theta: number, rot: number, lash: number, w: FaceWeights | undefined): void => {
     const d = new THREE.SphereGeometry(EYE_R * 1.13, 18, 8, 0, Math.PI * 2, 0, theta);
     const n = d.attributes.position.count, c = new Float32Array(n * 3);

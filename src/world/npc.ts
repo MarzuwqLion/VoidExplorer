@@ -3,6 +3,7 @@ import { buildHumanoid, applyPose, type Humanoid, type HumanoidLook } from './mo
 import { animateFace } from './models/figureMaterial';
 import { idlePose } from '../player/anim';
 import { FACE } from '../data/tuning';
+import { Speech } from './speech';
 import { active } from '../core/quality';
 
 const clamp = (v: number, a: number) => Math.max(-a, Math.min(a, v));
@@ -12,12 +13,15 @@ export class Npc {
   readonly rig: Humanoid;
   readonly root: THREE.Group;
   yaw: number;
+  /** How far they have turned to whoever faces them, and how much their hands move as they speak, 0 to 1. */
   talking = 0;
+  gesture = 0;
+  readonly speech = new Speech();
   private t = 0;
   private face: THREE.Vector3 | null = null;
   constructor(
     readonly id: string,
-    look: HumanoidLook,
+    private look: HumanoidLook,
     readonly pos: THREE.Vector3,
     readonly baseYaw: number,
     readonly seated = false,
@@ -39,6 +43,7 @@ export class Npc {
   /** Look at a point (the commander's head), or null to return to idle. */
   faceToward(p: THREE.Vector3 | null): void {
     this.face = p ? p.clone() : null;
+    if (!p) this.speech.say('');
   }
   /** eye: where the camera is. People too far off to make out are neither posed nor drawn. */
   update(dt: number, eye?: THREE.Vector3): void {
@@ -53,7 +58,8 @@ export class Npc {
     this.yaw += d * Math.min(1, dt * 4);
     this.root.rotation.y = this.yaw;
     this.talking += ((this.face ? 1 : 0) - this.talking) * Math.min(1, dt * 3);
-    applyPose(this.rig, idlePose(this.t, this.seed, this.talking, this.seated));
+    this.gesture += ((this.speech.speaking ? 1 : 0) - this.gesture) * Math.min(1, dt * 3);
+    applyPose(this.rig, idlePose(this.t, this.seed, this.gesture, this.seated));
     if (this.face && this.talking > 0.01) {
       // The head leads the body round and tilts toward the commander's eye line.
       const hd = this.head();
@@ -61,6 +67,6 @@ export class Npc {
       this.rig.head.rotation.y += clamp(d, FACE.headYaw) * this.talking;
       this.rig.head.rotation.x += clamp(pitch, FACE.headPitch) * this.talking;
     }
-    animateFace(this.rig.face, this.t, this.seed, this.talking);
+    animateFace(this.rig.face, this.t, this.seed, this.speech.update(dt), this.look.mood ?? 0);
   }
 }
