@@ -6,7 +6,8 @@ import { Scene } from './scene';
 import { MenuScreen, h } from '../ui/screens';
 import { openControls, openSettings } from '../ui/menus';
 import { hasSave, loadGame } from '../core/save';
-import { makeStarfield, makeStar } from '../world/space';
+import { makeStarfield } from '../world/space';
+import { makeStar, spaceTime } from '../world/star';
 import { NAMES } from '../data/names';
 import { INTRO_CARD } from '../data/dialogue/intro';
 import { TRANSITIONS } from '../data/tuning';
@@ -25,7 +26,7 @@ export class TitleScene extends Scene {
   enter(): void {
     const g = this.game;
     this.three.add(makeStarfield(2500, 1500));
-    const star = makeStar(60, undefined, { spriteCore: true });
+    const star = makeStar(60);
     star.position.set(-560, 260, -700);
     this.three.add(star);
     const space = buildSpaceRig(g.renderer, SPACE_LOOKS.title, star.position);
@@ -103,6 +104,7 @@ export class TitleScene extends Scene {
   }
 
   render(_a: number, dt: number): void {
+    spaceTime.value += dt;
     const k = this.introT >= 0 ? Math.min(1, this.introT / TRANSITIONS.introCard) : 0;
     this.ship.position.z = -24 - k * 60 - Math.sin(this.t * 0.3) * 0.3;
     this.ship.position.x = 6 - k * 8;

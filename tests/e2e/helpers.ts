@@ -8,7 +8,7 @@ export async function boot(page: Page, url = '/'): Promise<void> {
   });
   (page as unknown as { __errors: string[] }).__errors = errors;
   // Scripted play updates every step but draws at most this often (ms): software drawing takes most of a test's time.
-  await page.addInitScript(() => ((window as any).__drawGap = 700));
+  await page.addInitScript(() => ((window as any).__drawGap = 2500));
   await page.goto(url);
   await page.waitForFunction(() => (window as any).__game?.ready?.(), null, { timeout: 60000 });
   // The loading card fades out once the title is up.

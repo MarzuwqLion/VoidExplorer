@@ -10,6 +10,7 @@ import { LodField } from '../../src/world/flora/lodField';
 import { buildModel, MODEL_NAMES } from '../../src/world/models/registry';
 import { amaraLevel } from '../../src/world/planets/amara';
 import { korrLevel } from '../../src/world/planets/korr';
+import { bridgePrims } from '../../src/world/bridgeLayout';
 import { buildLevelView } from '../../src/world/levelView';
 import type { Prim } from '../../src/world/level';
 import { buildTerrainMesh } from '../../src/world/terrain';
@@ -61,7 +62,7 @@ describe('plants and rocks', () => {
 });
 
 describe('buildings and props', () => {
-  const levels = [amaraLevel(), korrLevel()], used = new Map<string, { w: number; h: number; d: number; color: number }>();
+  const levels = [amaraLevel(), korrLevel(), { prims: bridgePrims() }], used = new Map<string, { w: number; h: number; d: number; color: number }>();
   for (const l of levels) for (const p of l.prims) {
     if ((p.kind !== 'box' && p.kind !== 'cyl') || !p.model) continue;
     const s = p.kind === 'box' ? p : { w: p.r * 2, h: p.h, d: p.r * 2, color: p.color }, size = (b: { w: number; d: number }): number => b.w * b.d;

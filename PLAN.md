@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M24 Bridge interior.
+Next up: M25 Weapons, creatures, Foreman and combat effects.
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -107,7 +107,10 @@ Next up: M24 Bridge interior.
   - [x] unit tests: every model fits its collision box at the sizes the levels use, none unused, phones pay under 45% of the triangles
   - [x] draw calls 146 at most; both Korr routes completed by the bot
   - [x] screenshots reviewed: yard, hall, dock, cliffs, conveyor, drifts
-- [ ] M24 Bridge interior
+- [x] M24 Bridge interior
+  - [x] unit tests: the walkable room is clear, screens sit on their stations, every model is used
+  - [x] draw calls 112 at most; the browser test talks to every crew member and buys an upgrade
+  - [x] screenshots reviewed: room, viewport, map table, science station, armory; planets close up on the map
 - [ ] M25 Weapons, creatures, Foreman and combat effects
   - [ ] distant creatures and the Foreman animate instead of sliding in a frozen pose
 - [ ] M26 Space: planets, sun, nebula, ship, title, map and end screen

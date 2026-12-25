@@ -4,13 +4,14 @@ import { Kit } from './kit';
 import { MINE, floodMast, listeningMast, stairs } from './mine';
 import { OUTPOST, beaconTower, type ModelBox } from './outpost';
 import { PLANT } from './plant';
+import { STATIONS } from './bridgeStations';
 
 /** One material for every kit model: colour, surface, shine and glow all come from the mesh. */
 export function kitMaterial(): THREE.MeshStandardMaterial {
   return surface('panel', { perVertex: true, vertexColors: true });
 }
 const TOWERS: Record<string, (k: Kit, h: number) => void> = { beacon: beaconTower, flood: floodMast, mast: listeningMast };
-const BOXES = { ...OUTPOST, ...MINE, ...PLANT };
+const BOXES = { ...OUTPOST, ...MINE, ...PLANT, ...STATIONS };
 /** Models drawn along x. A box that is longer in z gets them turned a quarter. */
 const LONG = new Set(['wall', 'housing', 'rail', 'gate', 'frame', 'deck', 'conveyor', 'barrier', 'furnace']);
 

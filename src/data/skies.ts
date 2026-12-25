@@ -101,7 +101,7 @@ export const SPACE_LOOKS: Record<'title' | 'map' | 'end' | 'bridge', SpaceLook> 
   title: { deep: 0x04070f, gas: [0x1e6a86, 0x5a3a8c, 0xff9a5c], band: [0.35, 0.9, 0.28], key: 0xffb070, strength: 0.8, seed: 3.1, envDim: 0.9 },
   map: { deep: 0x03060e, gas: [0x17506e, 0x3a2f70, 0xe07a50], band: [0.15, 0.95, -0.25], key: 0xffb070, strength: 0.42, seed: 7.4, envDim: 0.6 },
   end: { deep: 0x050710, gas: [0x7a3a5a, 0x2a5a8a, 0xffb46a], band: [-0.4, 0.85, 0.3], key: 0xffb070, strength: 0.8, seed: 12.6, envDim: 0.9 },
-  bridge: { deep: 0x03060e, gas: [0x1e6a86, 0x4a3a80, 0xff9a5c], band: [0.6, 0.75, 0.2], key: 0xffb070, strength: 0.6, seed: 3.1, envDim: 0.6 },
+  bridge: { deep: 0x03060e, gas: [0x1a5f86, 0x37408c, 0x7a4a78], band: [0.6, 0.75, 0.2], key: 0xffb070, strength: 0.6, seed: 3.1, envDim: 0.6 },
 };
 
 /** Soft surroundings used for reflections indoors. */
@@ -115,3 +115,23 @@ export interface RoomLook {
   dim?: number;
 }
 export const BRIDGE_ROOM: RoomLook = { ceiling: 0x55708c, wall: 0x2c3c50, floor: 0x1a222c, strip: 0xd8ecff, strips: 5, key: 0xffb678 };
+
+type P3 = [number, number, number];
+/** Bridge lighting and what hangs outside its window. Lamps are the ceiling troughs, the armory and the glow of the map table. */
+export const BRIDGE_LIGHT = {
+  star: [-108, 46, -300] as P3,
+  starRadius: 15,
+  planet: [128, 0, -430] as P3,
+  planetScale: 32,
+  planetSpin: 0.006,
+  sky: [0xc8dcf8, 0x4a4038, 0.4] as [number, number, number],
+  key: [0xffd2a0, 2.4] as [number, number],
+  keyAt: [-4, 6.5, -13] as P3,
+  lamps: [
+    { at: [0, 3.3, -5.2] as P3, color: 0xcfe2ff, power: 7, reach: 9 },
+    { at: [0, 3.3, 2.4] as P3, color: 0xffe2c0, power: 9, reach: 10 },
+    { at: [-3, 3.2, 6.4] as P3, color: 0xffe2c0, power: 7, reach: 8 },
+    { at: [4.4, 3.1, 6] as P3, color: 0xffb060, power: 7, reach: 7 },
+    { at: [0, 1.5, -1] as P3, color: 0x4fb4ff, power: 3, reach: 4.5 },
+  ],
+};

@@ -124,7 +124,10 @@ export class MeshBuilder {
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
     g.setAttribute('aSurf', new THREE.Float32BufferAttribute(this.surf, 4));
     if (this.sway.some((s) => s > 0)) g.setAttribute('aSway', new THREE.Float32BufferAttribute(this.sway, 1));
-    g.setIndex(this.idx);
+    // Details are added last and sit on top, so draw them first: whatever they cover is then skipped, not shaded twice.
+    const idx: number[] = [];
+    for (let i = this.idx.length - 3; i >= 0; i -= 3) idx.push(this.idx[i], this.idx[i + 1], this.idx[i + 2]);
+    g.setIndex(idx);
     g.computeBoundingSphere();
     return g;
   }

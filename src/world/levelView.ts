@@ -66,7 +66,7 @@ export interface LevelView {
 /** Build every primitive. top is what settles on rocks: moss, snow or nothing. ground lets rocks on a slope reach down to the soil. */
 export function buildLevelView(prims: Prim[], top: RockTop | null = null, ground: ((x: number, z: number) => number) | null = null): LevelView {
   const out = new THREE.Group(), byId = new Map<string, THREE.Object3D>(), fields: LodField[] = [];
-  const of = <K extends Prim['kind']>(kind: K) => prims.filter((p) => p.kind === kind) as Extract<Prim, { kind: K }>[];
+  const of = <K extends Prim['kind']>(kind: K) => prims.filter((p) => p.kind === kind && p.draw !== false) as Extract<Prim, { kind: K }>[];
   const add = (o: THREE.Object3D, id?: string): void => {
     out.add(o);
     if (id) byId.set(id, o);

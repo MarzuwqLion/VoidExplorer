@@ -12,7 +12,8 @@ import { MAP_RADIO } from '../data/dialogue/radio';
 import { buildPlanetMesh } from '../world/planetMesh';
 import { buildShip } from '../world/models/ship';
 import { buildShuttle } from '../world/models/shuttle';
-import { makeStarfield, makeStar } from '../world/space';
+import { makeStarfield } from '../world/space';
+import { makeStar, spaceTime } from '../world/star';
 import { ShipTrail } from '../world/shipTrail';
 import { asteroid } from '../world/flora/rocks';
 import { surface } from '../world/surfaces';
@@ -21,6 +22,9 @@ import { h } from '../ui/screens';
 import { Rng } from '../core/rng';
 
 type Phase = 'fly' | 'landing' | 'takeoff';
+
+/** Sunlight for the survey card's close-up: over the viewer's left shoulder. */
+const CARD_SUN = new THREE.Vector3(-60, 35, 70);
 
 /** The steerable system map. */
 export class SystemMapScene extends Scene {
@@ -45,7 +49,7 @@ export class SystemMapScene extends Scene {
   private target: PlanetDef | null = null;
   private card: HTMLElement | null = null;
   private belt!: THREE.InstancedMesh;
-  private closeup: { renderer: THREE.WebGLRenderer | null; scene: THREE.Scene; cam: THREE.PerspectiveCamera; mesh: THREE.Group | null; id: string } | null = null;
+  private closeup: { renderer: THREE.WebGLRenderer | null; scene: THREE.Scene; cam: THREE.PerspectiveCamera; mesh: THREE.Group | null; id: string; warm: THREE.Object3D } | null = null;
   private wasSunWarn = false;
 
   enter(opts: Record<string, unknown>): void {
@@ -70,7 +74,7 @@ export class SystemMapScene extends Scene {
     this.three.add(sunLight);
     const orbitMat = new THREE.LineBasicMaterial({ color: 0x3a5a7a, transparent: true, opacity: 0.45 });
     for (const p of PLANETS) {
-      const mesh = buildPlanetMesh(p, p.size > 4 ? 4 : 3);
+      const mesh = buildPlanetMesh(p);
       this.planets.set(p.id, mesh);
       this.three.add(mesh);
       const pts: THREE.Vector3[] = [];
@@ -209,7 +213,11 @@ export class SystemMapScene extends Scene {
     } catch {
       renderer = null;
     }
-    this.closeup = { renderer, scene, cam, mesh: null, id: '' };
+    // One ringed planet drawn once while the map loads, and kept: its shaders stay compiled, so nearing a planet never stalls.
+    const warm = buildPlanetMesh(PLANETS.find((p) => p.rings && p.air)!, CARD_SUN);
+    cam.position.z = 40;
+    renderer?.render(new THREE.Scene().add(warm), cam);
+    this.closeup = { renderer, scene, cam, mesh: null, id: '', warm };
   }
   private canLand(): boolean {
     const p = this.sim.near ? PLANET_BY_ID[this.sim.near] : null;
@@ -307,6 +315,7 @@ export class SystemMapScene extends Scene {
   }
 
   render(_alpha: number, dt: number): void {
+    spaceTime.value += dt;
     const s = this.sim;
     for (const p of PLANETS) {
       const m = this.planets.get(p.id)!;
@@ -416,7 +425,7 @@ export class SystemMapScene extends Scene {
       }
       c.id = cur.id;
       const p = PLANET_BY_ID[cur.id];
-      c.mesh = p ? buildPlanetMesh(p, 3) : cur.id === STAR.id ? makeStar(2) : null;
+      c.mesh = p ? buildPlanetMesh(p, CARD_SUN) : cur.id === STAR.id ? makeStar(2) : null;
       if (cur.id === BELT.id) {
         c.mesh = new THREE.Group();
         const r = new Rng(5);

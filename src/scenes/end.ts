@@ -4,7 +4,8 @@ import { buildSpaceRig } from '../world/sky';
 import { GRADES } from '../data/atmosphere';
 import { Scene } from './scene';
 import { MenuScreen, h } from '../ui/screens';
-import { makeStarfield, makeStar } from '../world/space';
+import { makeStarfield } from '../world/space';
+import { makeStar, spaceTime } from '../world/star';
 import { NAMES } from '../data/names';
 import { UPGRADE_ORDER } from '../data/upgrades';
 import { PLANET_BY_ID } from '../data/planets';
@@ -25,7 +26,7 @@ export class EndScene extends Scene {
   enter(): void {
     const g = this.game;
     this.three.add(makeStarfield(2500, 1500, 9));
-    const star = makeStar(50, undefined, { spriteCore: true });
+    const star = makeStar(50);
     star.position.set(560, 170, -700);
     this.three.add(star);
     const space = buildSpaceRig(g.renderer, SPACE_LOOKS.end, star.position);
@@ -86,6 +87,7 @@ export class EndScene extends Scene {
   }
   update(): void {}
   render(_alpha: number, dt: number): void {
+    spaceTime.value += dt;
     // Menus pause the simulation here, so the backdrop runs on frame time.
     this.t += dt;
     this.camera.rotation.y = Math.sin(this.t * 0.05) * 0.05;

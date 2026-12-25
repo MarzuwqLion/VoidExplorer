@@ -98,5 +98,19 @@ export const SKIRT_STEP = 10;
 /** Terrain shading: crease darkening from the height field's curvature and fine colour variation. */
 export const TERRAIN_SHADE = { crease: 0.22, ridge: 0.08, variation: 0.1, variationScale: 0.35 };
 
-/** Bridge dressing: dust motes in the light, console animation speed, hull running-light blink period (s). */
-export const BRIDGE_FX = { motes: 160, moteColor: 0xcfe2ff, blink: 1.6, screenSpeed: 1 };
+/** Bridge dressing: dust motes in the light, hull running-light blink period (s). */
+export const BRIDGE_FX = {
+  motes: 90,
+  moteColor: 0xcfe2ff,
+  blink: 1.6,
+  /** Hologram height above the deck (m) and turning speed (rad/s); size of the guns on the rack. */
+  holoHeight: 1.5,
+  holoSpin: 0.12,
+  gunScale: 1.15,
+  /** Running lights along the bow outside the viewport. */
+  lamps: [[-4.6, -0.72, -13], [4.6, -0.72, -13], [-3, -1.1, -24], [3, -1.1, -24]] as [number, number, number][],
+};
+/** Instrument displays: highlight colour and brightness. */
+export const SCREEN_LOOK = { warm: 0xffa53a, gain: 1.5, glass: 0x3a6a9a, glassOpacity: 0.05 };
+/** Map table hologram: model radius (m), colours and brightness. */
+export const HOLO = { radius: 1.12, star: 0xffb060, orbit: 0x3a9ae0, planet: 0x8fd0ff, landing: 0x7dffa0, beam: 0x1c5f9c, gain: 1.35 };

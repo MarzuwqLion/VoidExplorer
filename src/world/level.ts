@@ -13,6 +13,8 @@ interface Common {
   emissive?: number;
   /** Excluded from nav blocking (e.g. thin decor). */
   noNav?: boolean;
+  /** False for collision-only pieces that something else draws. */
+  draw?: false;
   /** Visual only, no shadow casting. */
   noShadow?: boolean;
 }

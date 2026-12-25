@@ -76,3 +76,8 @@ Format: what — why — how to reverse.
 - Snow on ledges and rock beds is painted by the terrain shader instead of being modelled, so it follows every cliff at no triangle cost. — Reverse: `snow` in src/world/planets/korr.ts.
 - Bevels and round parts on props are cut per quality level, which halves the triangles phones draw on Korr. — Reverse: `bevel` and `round` in src/data/quality.ts.
 - Ice patches now appear only on open ground at terrain height; one used to spike up through a corridor wall. — Reverse: n/a, bug fix.
+- M24 Bridge: one hull mesh draws the room, while the old layout boxes stay as invisible collision (`draw: false`), so walking and tests are unchanged. The starboard screen moved to z -4.9 to clear a hull rib. — Reverse: remove `draw: false` in src/world/bridgeLayout.ts.
+- Planets, rings, air and the star are painted by shaders shared by the bridge window, map, title and end screen, with detail finer than a pixel faded out so small planets do not flicker. — Reverse: src/world/planetShader.ts.
+- Merged models draw their newest (outermost) parts first, which cut the bridge's drawing time by 10-20% in the software renderer used for tests. — Reverse: index order in src/world/meshBuilder.ts.
+- The map compiles the survey card's planet shader while loading instead of on first approach, which used to freeze the game for a moment. — Reverse: `warm` in the map's close-up setup.
+- Browser tests draw at most every 2.5 s between scripted steps (was 0.7 s): the new scenes take longer than 0.7 s in software, so every step was waiting for a frame. Screenshots still force a fresh frame. — Reverse: `__drawGap` in tests/e2e/helpers.ts.

@@ -1,83 +1,67 @@
 import * as THREE from 'three';
-import { BRIDGE_FX } from '../data/ambience';
+import { BRIDGE_FX, SCREEN_LOOK } from '../data/ambience';
 import { BRIDGE } from '../data/layouts';
 import { SoftParticles } from './fxParticles';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { bridgeScreens } from './bridgeLayout';
+import { buildHologram, hologramBeam } from './hologram';
+import { bowGeometry, bridgeShell } from './models/bridgeShell';
+import { RACK_ROWS } from './models/bridgeStations';
+import { kitMaterial } from './models/registry';
+import { buildWeapon } from './models/weapons';
+import { screenMaterial } from './screens';
 
-/** Console screen: scrolling readout rows, a live trace, scanlines and a frame, in the station's colour. */
-export function screenMaterial(color: number, seed: number): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uColor: { value: new THREE.Color(color) }, uSeed: { value: seed } },
-    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform float uTime; uniform vec3 uColor; uniform float uSeed; varying vec2 vUv;
-float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + uSeed * 17.0) * 43758.5453); }
-void main() {
-  vec2 uv = vUv;
-  float rows = 12.0;
-  float r = floor(uv.y * rows);
-  float tick = floor(uTime * 1.5 + h(vec2(r, 3.0)) * 4.0);
-  float len = h(vec2(r, tick)) * 0.45 + 0.08;
-  float cell = floor(uv.x * 48.0);
-  float fy = fract(uv.y * rows);
-  float bar = step(uv.x, len) * step(0.3, fy) * step(fy, 0.7) * step(0.2, h(vec2(cell, r + tick)));
-  float wave = 0.5 + 0.28 * sin(uv.x * 19.0 + uTime * 2.1 + uSeed) * sin(uv.x * 5.3 - uTime * 0.7);
-  float trace = smoothstep(0.03, 0.0, abs(uv.y - wave)) * step(0.62, uv.x);
-  float scan = 0.82 + 0.18 * sin(uv.y * 260.0 - uTime * 7.0);
-  vec3 c = uColor * (0.07 + bar * 0.9 + trace * 1.5) * scan;
-  float frame = step(0.015, uv.x) * step(uv.x, 0.985) * step(0.03, uv.y) * step(uv.y, 0.97);
-  c = mix(uColor * 0.6, c, frame);
-  gl_FragColor = vec4(c * 1.5, 1.0);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-}`,
-  });
-}
-
-/** Bridge dressing that moves: console screens, dust drifting in the light, the hull nose and its running lights. */
+/** Everything on the bridge that is not a station: the room itself, live screens, the hologram, dust, and the bow outside. */
 export class BridgeFx {
   readonly group = new THREE.Group();
-  readonly screens: THREE.ShaderMaterial[] = [];
+  private time = { value: 0 };
   private dust = new SoftParticles(BRIDGE_FX.motes, true);
-  private lights: THREE.MeshStandardMaterial;
-  private t = 0;
+  private lamps: THREE.MeshBasicMaterial;
+  private holo: THREE.Group;
   private acc = 0;
   constructor() {
-    this.group.add(this.dust.points);
-    // Hull nose beyond the viewport, sloping away below eye level.
-    const B = BRIDGE;
-    const hull = new THREE.BoxGeometry(1, 1, 1, 1, 1, 8);
-    const p = hull.attributes.position as THREE.BufferAttribute;
-    for (let i = 0; i < p.count; i++) {
-      const t = p.getZ(i) + 0.5;
-      p.setX(i, p.getX(i) * (0.35 + 0.65 * t));
-      p.setY(i, p.getY(i) - (1 - t) * 0.9);
+    const B = BRIDGE, mat = kitMaterial();
+    const shell = new THREE.Mesh(bridgeShell(), mat), bow = new THREE.Mesh(bowGeometry(), mat);
+    shell.castShadow = shell.receiveShadow = true;
+    this.group.add(shell, bow, this.dust.points);
+    // Glass catches a faint sheen instead of hard light spots.
+    const glass = new THREE.Mesh(new THREE.PlaneGeometry(10, 3.4), new THREE.MeshBasicMaterial({ color: SCREEN_LOOK.glass, transparent: true, opacity: SCREEN_LOOK.glassOpacity, depthWrite: false, blending: THREE.AdditiveBlending }));
+    glass.position.set(0, 2, B.viewport.z - 0.24);
+    this.group.add(glass);
+    for (const s of bridgeScreens()) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.h), screenMaterial(s.kind, s.color, s.w / s.h, this.time));
+      m.position.set(s.x, s.y, s.z);
+      m.rotation.set(s.pitch, s.yaw, 0, 'YXZ');
+      this.group.add(m);
     }
-    hull.computeVertexNormals();
-    const hullMesh = new THREE.Mesh(hull, new THREE.MeshStandardMaterial({ color: 0xb8bec6, roughness: 0.55, metalness: 0.4 }));
-    hullMesh.scale.set(16, 1.2, 30);
-    hullMesh.position.set(0, -0.9, B.viewport.z - 15.5);
-    this.group.add(hullMesh);
-    const seam = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.06, 26), new THREE.MeshStandardMaterial({ color: 0x5a6068, roughness: 0.6 }));
-    seam.position.set(0, -0.83, B.viewport.z - 16);
-    seam.rotation.x = -0.035;
-    this.group.add(seam);
-    this.lights = new THREE.MeshStandardMaterial({ color: 0xffa53a, emissive: 0xffa53a, emissiveIntensity: 3 });
-    // Running lights along the hull edges; the far pair sits lower where the nose slopes away.
-    const bulbs = [[-6.5, -0.3, -12], [6.5, -0.3, -12], [-3.2, -0.74, -24], [3.2, -0.74, -24]].map(([x, y, z]) => new THREE.SphereGeometry(0.16, 10, 8).translate(x, y, z));
-    this.group.add(new THREE.Mesh(mergeGeometries(bulbs), this.lights));
-    this.group.traverse((o) => (o.castShadow = false));
+    this.holo = buildHologram(this.time);
+    this.holo.position.set(B.mapTable.x, BRIDGE_FX.holoHeight, B.mapTable.z);
+    const beam = hologramBeam(BRIDGE_FX.holoHeight - 0.95, this.time);
+    beam.position.set(B.mapTable.x, 0.98, B.mapTable.z);
+    this.group.add(this.holo, beam);
+    // The guns the armory issues, hung on the rack.
+    (['rifle', 'smg', 'pistol'] as const).forEach((id, i) => {
+      const gun = buildWeapon(id);
+      gun.position.set(B.halfX - 0.4, 0.9 + 1.6 * RACK_ROWS[2 - i] + 0.05, B.armory.z - 0.5);
+      gun.scale.setScalar(BRIDGE_FX.gunScale);
+      this.group.add(gun);
+    });
+    this.lamps = new THREE.MeshBasicMaterial({ color: 0xffa53a });
+    const bulb = new THREE.SphereGeometry(0.07, 12, 8);
+    for (const [x, y, z] of BRIDGE_FX.lamps) {
+      const m = new THREE.Mesh(bulb, this.lamps);
+      m.position.set(x, y, z);
+      this.group.add(m);
+    }
   }
   update(dt: number): void {
-    this.t += dt;
-    for (const m of this.screens) m.uniforms.uTime.value = this.t;
-    const on = this.t % BRIDGE_FX.blink < 0.25;
-    this.lights.emissiveIntensity = on ? 4 : 0.15;
-    const B = BRIDGE;
+    const t = (this.time.value += dt), B = BRIDGE;
+    this.holo.rotation.y += dt * BRIDGE_FX.holoSpin;
+    this.lamps.color.set(0xffa53a).multiplyScalar(t % BRIDGE_FX.blink < 0.25 ? 5 : 0.4);
     this.acc += dt * (BRIDGE_FX.motes / 8);
     while (this.acc >= 1) {
       this.acc -= 1;
       const pos = { x: (Math.random() * 2 - 1) * (B.halfX - 0.5), y: 0.4 + Math.random() * (B.height - 0.8), z: (Math.random() * 2 - 1) * (B.halfZ - 0.5) };
-      this.dust.emit(pos, { x: (Math.random() - 0.5) * 0.08, y: (Math.random() - 0.3) * 0.05, z: (Math.random() - 0.5) * 0.08 }, 8, 0.025, 0.035, 0.45, BRIDGE_FX.moteColor);
+      this.dust.emit(pos, { x: (Math.random() - 0.5) * 0.08, y: (Math.random() - 0.3) * 0.05, z: (Math.random() - 0.5) * 0.08 }, 8, 0.012, 0.018, 0.4, BRIDGE_FX.moteColor);
     }
     this.dust.update(dt);
   }
