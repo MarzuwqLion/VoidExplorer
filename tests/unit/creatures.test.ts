@@ -58,9 +58,14 @@ describe('creatures and the Foreman', () => {
     it(type + ': falls when it dies', () => {
       const v = buildEnemyVisual(type);
       settle(v, {});
-      const up = Math.max(...posed(v).map((p) => p.y));
+      // All of it comes down. A leg may still stick up, depending on which side it rolls to.
+      const high = (): number => {
+        const p = posed(v);
+        return p.reduce((s, q) => s + q.y, 0) / p.length;
+      };
+      const up = high();
       settle(v, { state: 'dead', stateT: 3, deadT: 3 });
-      expect(Math.max(...posed(v).map((p) => p.y))).toBeLessThan(up * 0.92);
+      expect(high()).toBeLessThan(up * 0.55);
     });
   }
   /** Something of the model must lie inside each weak-spot sphere, or shots at what you see would miss. */

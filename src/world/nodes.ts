@@ -5,7 +5,6 @@ import { NAMES } from '../data/names';
 import { BULB } from '../data/flora';
 import { HARVEST } from '../data/tuning';
 import { Rng } from '../core/rng';
-import { dimInHaze } from './haze';
 import { glow } from './materials';
 import { archLeaf, podGeometry } from './flora/plants';
 import { rockGeometry } from './flora/rocks';
@@ -75,29 +74,6 @@ export function nodeLabel(n: NodeDef): string {
   return 'Harvest ' + NAMES.resources[n.type];
 }
 export const HARVEST_TIME = HARVEST.holdTime;
-
-/** Scanner beam from the commander's hand to a node while harvesting. */
-export class ScanBeam {
-  readonly mesh: THREE.Mesh;
-  constructor() {
-    this.mesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.03, 0.08, 1, 6, 1, true).translate(0, 0.5, 0).rotateX(Math.PI / 2),
-      dimInHaze(new THREE.MeshBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false })),
-    );
-    this.mesh.visible = false;
-  }
-  set(from: THREE.Vector3 | null, to?: THREE.Vector3): void {
-    if (!from || !to) {
-      this.mesh.visible = false;
-      return;
-    }
-    this.mesh.visible = true;
-    this.mesh.position.copy(from);
-    this.mesh.lookAt(to);
-    this.mesh.scale.set(1, 1, from.distanceTo(to));
-    (this.mesh.material as THREE.MeshBasicMaterial).opacity = 0.5 + Math.random() * 0.3;
-  }
-}
 
 /** Ammo crate: ribbed case with a stepped lid, straps and a status lamp (red locked, green unlocked). */
 export function buildCrate(): THREE.Group {

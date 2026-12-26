@@ -17,6 +17,8 @@ export interface Interactable {
   /** Seconds to hold interact (harvesting). 0 = press. */
   hold?: number;
   range?: number;
+  /** How far up a hand goes to it (m). Without it, using it takes no hand. */
+  hand?: number;
   enabled?: () => boolean;
   onUse: () => void;
 }
@@ -43,6 +45,8 @@ export class WalkWorld {
   interactables: Interactable[] = [];
   focus: Interactable | null = null;
   holdT = 0;
+  /** Told when something that takes a hand is used. */
+  onHand?: (at: THREE.Vector3) => void;
   readonly ground: (x: number, z: number) => number;
   readonly bounds: WalkWorldOpts['bounds'];
   /** Locks movement (dialogue, transitions). */
@@ -151,6 +155,7 @@ export class WalkWorld {
     }
     if (input.pressed('interact')) {
       input.consume('interact');
+      if (f.hand !== undefined) this.onHand?.(new THREE.Vector3(f.x, f.y + f.hand, f.z));
       f.onUse();
       return true;
     }

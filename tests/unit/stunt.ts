@@ -9,7 +9,8 @@ import type { Solid } from '../../src/world/models/ragdoll';
 export class Stunt {
   readonly view = new CommanderView(true, true);
   readonly p = { prev: new THREE.Vector3(), pos: new THREE.Vector3(), vel: new THREE.Vector3(), vy: 0, facing: 0, prevFacing: 0, state: 'move' as PlayerState, stateT: 0, aiming: false, sprinting: false, crouched: false, popUp: 0, grounded: true, blow: null as PlayerController['blow'] };
-  private w: WeaponPose = { current: 'rifle', reload: 0, swap: 0, recoil: 0, harvest: 0, hit: 0, aimPitch: 0 };
+  /** What the weapon and the hands are doing. */
+  readonly w: WeaponPose = { current: 'rifle', reload: 0, swap: 0, recoil: 0, scan: null, hit: 0, aimPitch: 0, heal: -1 };
   private way = new THREE.Vector3();
 
   constructor(readonly ground: (x: number, z: number) => number, readonly hz = 60, private speed = 0) {

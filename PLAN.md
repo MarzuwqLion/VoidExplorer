@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M63 Hands at work
+Next up: M64 Play with one click, handover, merge to main
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -331,9 +331,9 @@ Next up: M63 Hands at work
   - [x] scrap on Korr is torn, bent and rusty, half snowed in, and heaped against walls and machines where nobody walks through it (unit)
   - [x] nothing in the two landscapes ends in a cut edge or stands in an even row: the smeared snow at the foot of Korr's cliff, the boulders along Amara's river (unit: the bank still holds)
   - [x] full suite green; screenshots reviewed
-- [ ] M63 Hands at work
-  - [ ] reloading: the spent magazine drops out and lies on the ground, the left hand takes a new one from the belt and pushes it home, with the clicks at those moments; all three weapons, standing, crouching, running and aiming (unit: the magazine is in the hand until it sits exactly in its well; cutting it short leaves nothing behind)
-  - [ ] weapons go to the back and the thigh and come from there in the hand, without a jump (unit: no jump at the change)
-  - [ ] a medkit is pressed to the chest; the wrist scanner opens a display of light over the forearm and its beam starts at the hand
-  - [ ] the commander turns to and reaches for what they use: crates, terminals, the star map
-  - [ ] full suite green; screenshots reviewed
+- [x] M63 Hands at work
+  - [x] reloading: the spent magazine drops out and lies on the ground, the left hand takes a new one from the belt and pushes it home, with the clicks at those moments; all three weapons, standing, crouching, running and aiming (unit: the magazine is in the hand until it sits exactly in its well; cutting it short leaves nothing behind)
+  - [x] weapons go to the back and the thigh and come from there in the hand, without a jump (unit: no jump at the change)
+  - [x] a medkit is pressed to the chest; the wrist scanner opens a display of light over the forearm and its beam starts at the hand
+  - [x] the commander turns to and reaches for what they use: crates, terminals, the star map
+  - [x] full suite green: 627 unit, 36 browser (1 skipped), production build checked; screenshots reviewed at medium and phone quality

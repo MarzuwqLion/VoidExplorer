@@ -40,6 +40,8 @@ export const HOLD = {
   aimPistol: { at: [0.03, 0.27, -0.47], rot: [0, 0.12, 0], twist: 0.12 },
   sprint: { at: [0.07, -0.03, -0.27], rot: [0.42, 0.95, 0.18] },
   lowered: { at: [0.09, -0.1, -0.24], rot: [-1.05, 0.3, 0.2] },
+  /** Held up before the chest for a new magazine, tipped so that the well faces the left hand. */
+  reload: { at: [0.13, 0.07, -0.27], rot: [0.55, 0.42, -0.5] },
   /** Raised overhead for a charge. */
   brandish: { at: [0.2, 0.62, -0.12], rot: [0.5, 0.9, 0.3] },
   /** Hugged to the chest for a roll. */

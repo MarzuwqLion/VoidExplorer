@@ -186,7 +186,7 @@ export class Combat {
     if (input.pressed('weapon3')) this.swapTo('rifle');
     if (input.pressed('nextWeapon') && ws.next(1)) this.events.emit('sound', { id: 'swap' });
     if (input.pressed('prevWeapon') && ws.next(-1)) this.events.emit('sound', { id: 'swap' });
-    if (input.pressed('reload') && ws.startReload()) this.events.emit('sound', { id: ws.def.reloadSound });
+    if (input.pressed('reload')) ws.startReload();
     if (input.pressed('melee') && p.startMelee()) {
       ws.cancelReload();
       this.meleeDone = false;
@@ -203,10 +203,7 @@ export class Combat {
         this.fireShot(p.aiming);
         firing = true;
         this.firedThisStep = true;
-      } else if (r === 'dry') {
-        this.events.emit('sound', { id: 'dry_fire' });
-        if (ws.reloading) this.events.emit('sound', { id: ws.def.reloadSound });
-      }
+      } else if (r === 'dry') this.events.emit('sound', { id: 'dry_fire' });
     }
     return { firing: firing || (wantFire && p.canFire()) };
   }
@@ -221,8 +218,12 @@ export class Combat {
     if (this.medkits <= 0 || this.health >= SURVIVAL.health || p.state === 'roll' || this.dead || this.healLeft > 0) return false;
     this.medkits--;
     this.healLeft = SURVIVAL.medkitHeal;
-    this.events.emit('sound', { id: 'medkit' });
     return true;
+  }
+
+  /** Seconds since the medkit in use was opened, below 0 if none is. */
+  get healT(): number {
+    return this.healLeft > 0 ? (1 - this.healLeft / SURVIVAL.medkitHeal) * SURVIVAL.medkitTime : -1;
   }
 
   /** After the player has moved: regen, healing, melee resolution, death timer. */

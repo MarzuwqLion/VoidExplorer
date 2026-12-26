@@ -172,7 +172,7 @@ describe('feet hold the ground', () => {
   });
 });
 
-const still: Omit<CommanderAnim, 'step'> = { t: 0, armed: true, crouch: 0, aim: 0, aimPitch: 0, sprint: 0, roll: 0, reload: 0, swap: 0, melee: 0, hit: 0, harvest: 0, recoil: 0, heavy: false };
+const still: Omit<CommanderAnim, 'step'> = { t: 0, armed: true, crouch: 0, aim: 0, aimPitch: 0, sprint: 0, roll: 0, reload: 0, swap: 0, melee: 0, hit: 0, scan: 0, stoop: 0, recoil: 0, heavy: false };
 /** Lowest point of each boot of a posed figure (m). */
 function boots(h: Humanoid): number[] {
   const g = h.mesh.geometry, bi = g.attributes.skinIndex, s = g.attributes.aSurf, v = new THREE.Vector3(), low = [9, 9];

@@ -52,6 +52,11 @@ export class FigureBuilder {
     private names: Map<string, number>,
   ) {}
 
+  /** How many corners of triangles there are so far. */
+  get corners(): number {
+    return this.idx.length;
+  }
+
   private push(p: THREE.Vector3, n: THREE.Vector3, c: THREE.Color, f: Finish, bi: number[], bw: number[], face?: FaceWeights): void {
     const s = SURFACES[f.surf];
     this.pos.push(p.x, p.y, p.z);

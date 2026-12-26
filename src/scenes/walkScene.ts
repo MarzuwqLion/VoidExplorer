@@ -45,6 +45,7 @@ export abstract class WalkScene extends Scene {
     this.world = world;
     this.commander = new CommanderView(this.armed, this.helmet);
     this.commander.ground = world.footing;
+    world.onHand = (at) => this.commander.use(at);
     this.three.add(this.commander.root);
     this.three.add(this.keyLight, this.rimLight);
     this.hud = new Hud(this.game.ui.hud, this.hudMode);
@@ -132,6 +133,10 @@ export abstract class WalkScene extends Scene {
     return {};
   }
   protected postStep(_dt: number): void {}
+  /** What the commander is using, to turn to. */
+  protected busyWith(): THREE.Vector3 | null {
+    return this.commander.busyWith;
+  }
 
   update(dt: number): void {
     const input = this.game.input;
@@ -142,8 +147,8 @@ export abstract class WalkScene extends Scene {
     }
     this.world.applyLook(input, dt, this.lookSlowdown());
     if (input.pressed('shoulder') && this.world.player.mode === 'field') this.world.cam.shoulder *= -1;
-    const extra = this.preStep(dt);
-    this.world.stepPlayer(dt, this.world.cmdFromInput(input, extra));
+    const extra = this.preStep(dt), at = this.busyWith(), me = this.world.player.pos;
+    this.world.stepPlayer(dt, this.world.cmdFromInput(input, { ...extra, face: at && Math.atan2(me.x - at.x, me.z - at.z) }));
     if (!this.dialogue) this.world.updateInteract(input, dt);
     this.postStep(dt);
     this.stepSounds();

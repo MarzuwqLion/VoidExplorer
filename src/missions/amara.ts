@@ -1,3 +1,4 @@
+import { TOUCH } from '../data/scan';
 import { BeatMission, type Beat } from './beatMission';
 import type { PlanetScene } from '../scenes/planet';
 import type { EncounterDef } from '../ai/encounter';
@@ -95,6 +96,7 @@ export function amaraMission(host: PlanetScene): BeatMission {
       y: host.world.nav.heightAt(c.x, c.z),
       z: c.z,
       range: 2.6,
+      hand: TOUCH.hand.core,
       label: 'Take relay core ' + (i + 1),
       enabled: () => !cores[i] && cleared(m, enc),
       onUse: () => {
@@ -125,6 +127,7 @@ export function amaraMission(host: PlanetScene): BeatMission {
     y: host.world.nav.heightAt(AMARA.beacon.x + 1.5, AMARA.beacon.z),
     z: AMARA.beacon.z,
     range: 2.8,
+    hand: TOUCH.hand.beacon,
     label: 'Install relay cores',
     enabled: () => cores.every(Boolean) && !installed,
     onUse: () => {

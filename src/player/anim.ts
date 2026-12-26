@@ -2,6 +2,8 @@ import { MathUtils } from 'three';
 import type { Pose } from '../world/models/humanoid';
 import type { Footing } from '../world/models/gait';
 import { CARRY, GAIT } from '../data/gait';
+import { RELOAD } from '../data/hands';
+import { SCAN_POSE } from '../data/scan';
 import { ROADIE } from '../data/tuning';
 import { rollOver, strike } from './moves';
 
@@ -18,11 +20,15 @@ export interface CommanderAnim {
   aimPitch: number;
   sprint: number;
   roll: number;
+  /** How far the weapon is up for a new magazine, 0 to 1. */
   reload: number;
   swap: number;
   melee: number;
   hit: number;
-  harvest: number;
+  /** Scanning, 0 to 1. */
+  scan: number;
+  /** Bending down to something on the ground (rad). */
+  stoop: number;
   recoil: number;
   heavy: boolean;
   /** Turn rate (rad/s, positive turning left), for leaning into roadie-run turns. */
@@ -96,23 +102,21 @@ export function commanderPose(a: CommanderAnim): Pose {
     p.handR = [-0.2, 0, 0];
     p.handL = [-0.2, 0, 0];
     p.shoulderL = [0, -0.25, 0];
-    if (a.reload > 0) {
-      const k = sin(a.reload * PI);
-      p.upperArmL![0] -= k * 0.9;
-      p.lowerArmL![0] += k * 0.4;
-      p.chest[1] += k * 0.15;
-    }
-    if (a.swap > 0) {
-      const k = sin(a.swap * PI);
-      p.upperArmR![0] -= k * 0.8;
-      p.upperArmL![0] -= k * 0.9;
-    }
-    if (a.harvest > 0) {
-      p.upperArmL = [1.45, 0, 0.1];
-      p.lowerArmL = [0.15, 0, 0];
-      p.head = [-0.25, 0, 0];
-    }
+    // Eyes on the magazine well.
+    p.head = [-RELOAD.look * a.reload, 0, 0];
+    p.chest[1] += a.reload * 0.12;
+    // The shoulder goes back with the weapon.
+    p.chest[1] -= sin(a.swap * PI) * 0.22;
+    p.neck[1] += sin(a.swap * PI) * 0.22;
+    // Behind the arm that scans, eyes on its display.
+    p.head[0] -= SCAN_POSE.bow * a.scan;
+    p.head[1] += SCAN_POSE.turn * 0.4 * a.scan;
+    p.chest[1] -= SCAN_POSE.turn * a.scan;
+    p.neck[1] += SCAN_POSE.turn * a.scan;
   } else swingArms(p, f, breathe);
+  p.torso[0] -= a.stoop * 0.6;
+  p.chest[0] -= a.stoop * 0.4;
+  p.neck[0] += a.stoop * 0.35;
   if (a.hit > 0) {
     p.chest[0] += a.hit * 0.3;
     p.head![0] += a.hit * 0.25;

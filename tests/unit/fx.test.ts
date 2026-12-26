@@ -63,9 +63,15 @@ describe('combat effect pools', () => {
     hostile(a, 1);
     ripple(a, new THREE.Vector3(1, 2, 3), 0.5);
     expect(a.userData.foe.value).toBe(1);
-    expect(a.userData.ripple.value.toArray()).toEqual([1, 2, 3, 0.5]);
+    expect(a.userData.ripple.at.value.toArray()).toEqual([1, 2, 3, 0.5]);
+    expect(a.userData.ripple.color.value.b).toBeGreaterThan(a.userData.ripple.color.value.r);
+    // A wave of another colour, and the shield's own again after it.
+    ripple(a, new THREE.Vector3(), 1, 0x00ff00, 2);
+    expect(a.userData.ripple.color.value.toArray()).toEqual([0, 2, 0]);
+    ripple(a, new THREE.Vector3(), 1);
+    expect(a.userData.ripple.color.value.b).toBeGreaterThan(1);
     expect(b.userData.foe.value).toBe(0);
-    expect(b.userData.ripple.value.w).toBe(0);
+    expect(b.userData.ripple.at.value.w).toBe(0);
     expect(FOE_LIGHT.near).toBeLessThan(1);
   });
   it('body hits leave no marks on the target', () => {

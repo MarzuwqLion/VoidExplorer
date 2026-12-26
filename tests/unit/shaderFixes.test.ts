@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { Fx } from '../../src/world/fx';
-import { ScanBeam } from '../../src/world/nodes';
 import { dimInHaze, installHaze } from '../../src/world/haze';
 import { SoftParticles } from '../../src/world/fxParticles';
 import { installShaderFixes } from '../../src/world/shaderFixes';
@@ -28,7 +27,7 @@ describe('light in haze', () => {
   });
   it('holds for everything that adds light to a scene with haze', () => {
     const found: string[] = [];
-    for (const o of [new Fx(() => 0).group, new ScanBeam().mesh, new SoftParticles(4, true).points]) o.traverse((c) => {
+    for (const o of [new Fx(() => 0).group, new SoftParticles(4, true).points]) o.traverse((c) => {
       const m = (c as THREE.Mesh).material as THREE.ShaderMaterial | undefined;
       // Shader materials take part in haze only if they say so; all others do unless they opt out.
       if (!m || m.blending !== THREE.AdditiveBlending || !(m as { fog?: boolean }).fog) return;

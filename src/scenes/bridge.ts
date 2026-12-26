@@ -1,3 +1,4 @@
+import { TOUCH } from '../data/scan';
 import { UPGRADE_PITCH } from '../data/upgrades';
 import { counterShot } from '../player/shots';
 import * as THREE from 'three';
@@ -75,6 +76,7 @@ export class BridgeScene extends WalkScene {
       y: 0,
       z: B.mapTable.z,
       range: B.mapTable.r + 1.2,
+      hand: TOUCH.hand.starmap,
       label: 'Use the star map',
       onUse: () => this.useStarMap(),
     });
@@ -83,6 +85,7 @@ export class BridgeScene extends WalkScene {
       x: B.terminal.x,
       y: 0,
       z: B.terminal.z,
+      hand: TOUCH.hand.terminal,
       label: 'Upgrade terminal',
       onUse: () => openUpgradeTerminal(g),
     });

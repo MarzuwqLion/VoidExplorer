@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SCAN_CAMERA } from '../data/scan';
 import { FEEL, BODY, SHAKE, TALK_SHOTS } from '../data/tuning';
 import type { PhysicsWorld } from '../world/physics';
 import type { PlayerController } from './controller';
@@ -29,7 +30,11 @@ export class CameraRig {
   kickPitch = 0;
   kickYaw = 0;
   shoulder = 1;
+  /** The commander works with the left hand: watch over that shoulder. */
+  working = false;
   private shoulderCur = 1;
+  /** How fast it changes sides (1/s): slower for work, and on the way back from it. */
+  private sideRate = 10;
   readonly cur: Framing = { behind: FEEL.camBehind, right: FEEL.camRight, height: FEEL.camHeight, fov: FEEL.camFov };
   readonly pos = new THREE.Vector3();
   readonly prevPos = new THREE.Vector3();
@@ -101,7 +106,10 @@ export class CameraRig {
     this.kickYaw -= this.kickYaw * rec;
     this.trauma = Math.max(0, this.trauma - dt * SHAKE.decay);
     this.runK += ((opts.running ? 1 : 0) - this.runK) * Math.min(1, dt * 6);
-    this.shoulderCur += (this.shoulder - this.shoulderCur) * Math.min(1, dt * 10);
+    const side = this.working ? -1 : this.shoulder;
+    if (this.working) this.sideRate = SCAN_CAMERA.rate;
+    else if (Math.abs(side - this.shoulderCur) < 0.02 || opts.aiming) this.sideRate = 10;
+    this.shoulderCur += (side - this.shoulderCur) * Math.min(1, dt * this.sideRate);
 
     const crouchDrop = p.crouched ? (FEEL.camHeight - 1.05) * (1 - p.popUp) : 0;
     let target: Framing;
@@ -109,6 +117,10 @@ export class CameraRig {
     if (opts.aiming) {
       target = { behind: FEEL.aimBehind, right: FEEL.aimRight, height: FEEL.aimHeight - crouchDrop, fov: FEEL.aimFov };
       blend = FEEL.aimBlend;
+    } else if (this.working) {
+      const { behind, right, height, fov } = SCAN_CAMERA;
+      target = { behind, right, height: height - crouchDrop, fov };
+      blend = SCAN_CAMERA.blend;
     } else if (opts.running) {
       target = { behind: FEEL.runBehind, right: FEEL.runRight, height: FEEL.runHeight, fov: FEEL.runFov };
     } else {

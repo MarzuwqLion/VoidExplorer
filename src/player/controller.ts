@@ -19,6 +19,8 @@ export interface PlayerCmd {
   roll: boolean;
   firing: boolean;
   locked: boolean;
+  /** Where to turn to while standing still (rad), for something they are busy with. */
+  face?: number | null;
 }
 export const EMPTY_CMD: PlayerCmd = { move: { x: 0, y: 0 }, camYaw: 0, sprintHeld: false, sprintTap: false, padSprint: false, aim: false, crouch: false, roll: false, firing: false, locked: false };
 
@@ -294,6 +296,9 @@ export class PlayerController {
         const want = Math.atan2(-this.vel.x, -this.vel.z);
         const maxTurn = FEEL.turnRate * DEG * dt;
         this.facing += Math.max(-maxTurn, Math.min(maxTurn, angDiff(this.facing, want)));
+      } else if (cmd.face != null) {
+        const most = FEEL.turnRate * DEG * dt;
+        this.facing += Math.max(-most, Math.min(most, angDiff(this.facing, cmd.face)));
       }
     }
 

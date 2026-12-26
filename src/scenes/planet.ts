@@ -25,13 +25,15 @@ import { PlanetLight } from '../world/planetLight';
 import { buildShuttle, rigShuttle } from '../world/models/shuttle';
 import { NAMES, speakerName, type MissionPlanet, type ResourceId } from '../data/names';
 import { PLANET_BY_ID } from '../data/planets';
+import { SCAN_LIGHT, SCAN_POSE, TOUCH } from '../data/scan';
 import { BOUNDARY, HARVEST } from '../data/tuning';
 import type { Landing } from '../world/models/gait';
 import { LAND_DUST } from '../data/fx';
 import type { Mission, PlanetLevel } from '../missions/types';
 import { createPlanet } from '../missions/registry';
 import type { NodeDef, XZ } from '../data/layouts';
-import { buildBeacon, buildNodeView, nodeLabel, ScanBeam, buildCrate, setCrateUnlocked, NODE_COLORS } from '../world/nodes';
+import { buildBeacon, buildNodeView, nodeLabel, buildCrate, setCrateUnlocked, NODE_COLORS } from '../world/nodes';
+import { Scanner, type ScanTarget } from '../world/scanner';
 import { Npc } from '../world/npc';
 import { LOOKS } from '../data/characters';
 import type { DGraph, Effect } from '../data/dialogue/types';
@@ -59,9 +61,11 @@ export class PlanetScene extends FieldScene {
   private byId = new Map<string, THREE.Object3D>();
   private view!: LevelView;
   private meadow: Meadow | null = null;
-  readonly nodes = new Map<string, { def: NodeDef; view: THREE.Group; y: number; done: boolean }>();
+  readonly nodes = new Map<string, { def: NodeDef; view: THREE.Group; y: number; done: boolean; target: ScanTarget }>();
   private crates = new Map<string, { view: THREE.Group; unlocked: boolean }>();
-  private beam = new ScanBeam();
+  private scanner = new Scanner();
+  /** How much longer the hand stays out after a scan (s). */
+  private catching = 0;
   private beacon: THREE.Mesh | null = null;
   private snow: Snow | null = null;
   private tracks: Tracks | null = null;
@@ -106,7 +110,8 @@ export class PlanetScene extends FieldScene {
     this.onExit(() => this.light.dispose());
     if (level.water) this.grow(buildGroundMap(level.terrain, (terrain.children[0] as THREE.Mesh).geometry, [...world.level.prims, ...siteFootprints(level.site)], COVER.slope), vines);
     this.camera.far = 1200;
-    this.three.add(this.beam.mesh);
+    this.three.add(this.scanner.group);
+    this.onExit(() => this.scanner.dispose());
     // Work lights, mist, shafts, steam, motes and the flock; ground scatter and drifts.
     this.ambience = new Ambience(this.planet, this.light.sunDir, level.lamps ?? [], world.physics, world.level.prims, (at, loud) => {
       this.fx.sparks.spray(at, THREE.Object3D.DEFAULT_UP, PRESS_SPARKS.n, PRESS_SPARKS.speed, PRESS_SPARKS.color);
@@ -203,6 +208,7 @@ export class PlanetScene extends FieldScene {
       x: at.x,
       y: v.position.y,
       z: at.z,
+      hand: TOUCH.hand.crate,
       label: 'Refill ammo and medkits',
       enabled: () => this.crates.get(id)!.unlocked,
       onUse: () => {
@@ -236,7 +242,7 @@ export class PlanetScene extends FieldScene {
       const view = buildNodeView(n);
       view.position.set(n.x, y, n.z);
       this.three.add(view);
-      const rec = { def: n, view, y, done: false };
+      const rec = { def: n, view, y, done: false, target: { view, at: view.position.clone(), color: NODE_COLORS[n.type] } };
       this.nodes.set(n.id, rec);
       this.addInteract({
         id: 'node-' + n.id,
@@ -249,6 +255,9 @@ export class PlanetScene extends FieldScene {
         onUse: () => {
           rec.done = true;
           view.visible = false;
+          this.scanner.finish(rec.target);
+          this.catching = SCAN_POSE.after;
+          if (this.scan) this.scan.done = 1;
           this.giveResource(n.type, 1);
           this.game.audio.play('scan_chime');
         },
@@ -333,12 +342,14 @@ export class PlanetScene extends FieldScene {
     if (sh) sh.label = this.mission.complete ? 'Extract' : 'Abort mission';
     this.mission.update(dt);
     const p = this.world.player.pos;
-    // Harvest beam and pose.
-    const f = this.world.focus;
-    const harvesting = !!f && f.id.startsWith('node-') && this.world.holdT > 0;
-    this.harvestPose = harvesting ? 1 : 0;
-    if (harvesting && this.t % 0.5 < dt) this.game.audio.play('harvest_beam');
-    this.beam.set(harvesting ? new THREE.Vector3(p.x, p.y + 1.3, p.z) : null, f ? new THREE.Vector3(f.x, f.y + 0.4, f.z) : undefined);
+    // The wrist scanner on a resource.
+    const f = this.world.focus, node = f?.id.startsWith('node-') && this.world.holdT > 0 ? this.nodes.get(f.id.slice(5)) : undefined, done = node ? this.world.holdT / HARVEST.holdTime : 0;
+    this.catching = this.world.player.speed > 0.5 || this.world.player.aiming ? 0 : Math.max(0, this.catching - dt);
+    if (node) this.scan = { at: new THREE.Vector3(node.def.x, node.y + SCAN_LIGHT.high[1] / 2, node.def.z), done, color: node.target.color };
+    else if (this.catching <= 0) this.scan = null;
+    this.scanner.scan(node?.target ?? null, done);
+    this.world.cam.working = !!this.scan;
+    if (node && this.t % 0.5 < dt) this.game.audio.play('harvest_beam');
     // Mission area boundary.
     if (this.level.inside(p.x, p.z) || this.combat.dead) {
       this.outsideT = 0;
@@ -363,6 +374,9 @@ export class PlanetScene extends FieldScene {
   protected footstep() {
     return this.level.footstep;
   }
+  protected busyWith(): THREE.Vector3 | null {
+    return this.scan?.at ?? super.busyWith();
+  }
 
   protected onStep(s: Landing): void {
     super.onStep(s);
@@ -377,6 +391,7 @@ export class PlanetScene extends FieldScene {
     this.staging.render(frameDt);
     if (!this.dialogue) this.hud.setTalking(this.leaving || this.staging.showing);
     super.render(alpha, frameDt);
+    this.scanner.update(frameDt, this.commander.wrist.source());
     const p = this.commander.root.position;
     this.light.follow(p);
     this.camera.updateMatrixWorld();

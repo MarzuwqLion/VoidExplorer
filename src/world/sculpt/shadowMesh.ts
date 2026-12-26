@@ -48,6 +48,17 @@ export function addShadowIndex(g: THREE.BufferGeometry, small?: ReadonlySet<numb
   g.userData.shadow = [idx.length, coarse.length];
 }
 
+/** A second look at a geometry's buffers that draws only the corners from start on. It throws the same shadow. */
+export function partOf(g: THREE.BufferGeometry, start: number, count: number): THREE.BufferGeometry {
+  const p = new THREE.BufferGeometry();
+  for (const [k, a] of Object.entries(g.attributes)) p.setAttribute(k, a);
+  p.setIndex(g.index);
+  p.setDrawRange(start, count);
+  p.boundingSphere = g.boundingSphere;
+  p.userData = { shadow: g.userData.shadow, shown: count };
+  return p;
+}
+
 /** Makes a mesh throw its shadow from the coarse list. */
 export function castLight(m: THREE.Mesh): void {
   m.onBeforeShadow = (_r, _o, _c, _s, g) => {
@@ -56,6 +67,6 @@ export function castLight(m: THREE.Mesh): void {
   };
   m.onAfterShadow = (_r, _o, _c, _s, g) => {
     const s = g.userData.shadow as [number, number] | undefined;
-    if (s) g.setDrawRange(0, s[0]);
+    if (s) g.setDrawRange(0, (g.userData.shown as number | undefined) ?? s[0]);
   };
 }

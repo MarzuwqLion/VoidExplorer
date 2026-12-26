@@ -30,10 +30,12 @@ export function hostile(m: THREE.Material, k: number): void {
   if (u) u.value = k;
 }
 
-/** Sends a ripple of shield light over a figure from a point in the world. k runs from 1 as the shot lands to 0. */
-export function ripple(m: THREE.Material, at: THREE.Vector3, k: number): void {
-  const u = m.userData.ripple as { value: THREE.Vector4 } | undefined;
-  if (u) u.value.set(at.x, at.y, at.z, k);
+/** Sends a ripple of light over a figure from a point in the world, the shield's unless it has a colour of its own. k runs from 1 as it starts to 0. */
+export function ripple(m: THREE.Material, at: THREE.Vector3, k: number, color: number = SHIELD_LOOK.color, glow: number = SHIELD_LOOK.glow): void {
+  const u = m.userData.ripple as { at: { value: THREE.Vector4 }; color: { value: THREE.Color } } | undefined;
+  if (!u) return;
+  u.at.value.set(at.x, at.y, at.z, k);
+  u.color.value.set(color).multiplyScalar(glow);
 }
 
 export function figureShade<T extends THREE.Material>(m: T): T {
@@ -41,7 +43,7 @@ export function figureShade<T extends THREE.Material>(m: T): T {
   m.userData.solid = solid;
   const rip = { value: new THREE.Vector4(0, 0, 0, 0) }, ripColor = { value: new THREE.Color(W.color).multiplyScalar(W.glow) };
   m.userData.foe = foe;
-  m.userData.ripple = rip;
+  m.userData.ripple = { at: rip, color: ripColor };
   return extendMaterial(m, 'figure', (s) => {
     Object.assign(s.uniforms, { uFigRim: rim, uFigFill: fill, uSolid: solid, uFoe: foe, uFoeColor: foeColor, uRipple: rip, uRippleColor: ripColor });
     s.fragmentShader = s.fragmentShader.replace('#include <common>', 'uniform vec3 uFigRim, uFigFill, uFoeColor, uRippleColor; uniform vec4 uRipple; uniform float uSolid, uFoe;\n' + HEX_GLSL + '\n#include <common>').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (uSolid < 1.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) >= uSolid) discard;').replace(

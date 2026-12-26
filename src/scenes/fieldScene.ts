@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { WalkScene } from './walkScene';
+import type { WeaponPose } from '../player/view';
 import type { WalkWorld } from '../world/walkWorld';
 import { Combat } from '../world/combat';
 import { Fx } from '../world/fx';
@@ -29,7 +30,8 @@ export abstract class FieldScene extends WalkScene {
   overlay!: DebugOverlay;
   protected recoil = 0;
   protected hitReact = 0;
-  harvestPose = 0;
+  /** What the wrist scanner is on. */
+  protected scan: WeaponPose['scan'] = null;
   checkpoint = new THREE.Vector3();
   checkpointYaw = 0;
   private heartT = 0;
@@ -165,6 +167,12 @@ export abstract class FieldScene extends WalkScene {
 
   protected onKill(_t: Damageable): void {}
 
+  /** The injector, or a magazine coming out, going in or dropping. On grass and snow it lands as softly as a foot. */
+  private clicks(id: 'mag_out' | 'mag_in' | 'mag_drop' | 'medkit'): void {
+    const step = this.footstep(), soft = id === 'mag_drop' && (step === 'footstep_snow' || step === 'footstep_grass');
+    this.game.audio.play(soft ? step : id, { pitch: id === 'medkit' ? 1 : this.combat.weapons.def.click });
+  }
+
   protected onRollStart(): void {
     super.onRollStart();
     this.fx.thump(this.world.player.pos, ROLL.dust[0], this.dust);
@@ -215,9 +223,10 @@ export abstract class FieldScene extends WalkScene {
       reload: ws.reloadProgress,
       swap: ws.swapProgress,
       recoil: this.recoil,
-      harvest: this.harvestPose,
+      scan: this.scan,
       hit: this.hitReact,
       aimPitch: this.world.cam.pitch,
+      heal: c.healT,
     };
     const hud = this.hud;
     hud.setBars(c.shield, c.shieldMax, c.health, 100, c.medkits, c.medkitMax);
@@ -255,6 +264,7 @@ export abstract class FieldScene extends WalkScene {
   render(alpha: number, frameDt: number): void {
     super.render(alpha, frameDt);
     if (this.commander.landed) this.thump(this.commander.landed);
+    for (const id of this.commander.heard) this.clicks(id);
     this.post.hit = this.hitReact;
     this.fx.setShieldCenter(this.world.chest());
     this.fx.update(frameDt);

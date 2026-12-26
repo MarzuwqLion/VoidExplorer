@@ -1,3 +1,4 @@
+import { TOUCH } from '../data/scan';
 import { BeatMission, type Beat } from './beatMission';
 import type { PlanetScene } from '../scenes/planet';
 import type { EncounterDef, SpawnDef } from '../ai/encounter';
@@ -125,6 +126,7 @@ export function korrMission(host: PlanetScene): BeatMission {
     y: 0,
     z: KORR.vault.z + 1.4,
     range: 2.6,
+    hand: TOUCH.hand.vault,
     label: 'Take the isotope samples',
     enabled: () => host.game.state.flag('korr_vault') && !vaultTaken,
     onUse: () => {
