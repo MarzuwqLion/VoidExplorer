@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M73 The lake off Amara's landing site (rock stacks with trees on top in place of the pointed islets, mirrored in the water; gusts cross the water in patches).
+Next up: M74 The far mesas (the smooth hills beyond the play area on both planets become stepped mesas with cliff faces).
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -407,3 +407,13 @@ Next up: M73 The lake off Amara's landing site (rock stacks with trees on top in
   - [x] One draw call, no shadow thrown, fewer leaves at the low level (110 / 300 / 420). Measured in the grove: 177 draw calls at medium against 176 before, Korr unchanged at 173; moving them takes 0.11 ms a frame at medium and 0.16 ms at low on this machine's processor, with about 400 and 170 rays a second
   - [x] Unit tests: shape, where they come loose, falling and landing, grass, no trees near, blast, kick, the wind, quality levels (9 tests)
   - [x] Full suite green, production build checked: browser suite 37 passed and 1 skipped by design (11.4 min), served code check 293 files 0 differ, preview passed; unit tests 59 files, 692 passed; 0 type errors, 0 lint problems. Not measured on a real graphics card or phone
+- [x] M73 The lake off Amara's landing site
+  - [x] Rock stacks stand in the lake in place of the pointed islets and the dark slab: layered towers with worn-back soft layers, blocks fallen from their corners, shoulders, a foot the waves have cut back, moss on their ledges and trees on top (before and after from the landing site: `tests/screenshots/M73/`)
+  - [x] No two alike, the same every time; the nearest stands off the landing site and the rest fall back into the haze (ten stacks, 12 to 54 m tall)
+  - [x] They are mirrored in the water at the medium and high levels, with foam and pale shallows round every foot
+  - [x] Gusts cross the water in patches (in the shader and unit-tested; in the pictures they show only faintly, as duller water far out)
+  - [x] Out of reach and clear of one another; the lake bed lies under water all round each (unit test; the far giant was moved 18 m east after the test found its west side on land)
+  - [x] Low quality looked at: coarser rock, far trees, no mirror images
+  - [x] Cost measured against the version before, at the landing site: draw calls 208 to 211 at medium and 184 to 187 at low; triangles 1.643M to 1.692M at medium and 529k to 547k at low; load time 18.4 s and 11.8 s before, 17.5 s and 11.7 s after; frame time 2216 ms before and 2253 ms after on this machine's software renderer, which is within its noise
+  - [x] Unit tests: shape, foot and shading, repeatability, rocks at the foot and trees, where they stand, how they are drawn, the water's patches (7 tests)
+  - [x] Full suite green, production build checked: browser suite 37 passed and 1 skipped by design (13.4 min), served code check 295 files 0 differ, preview passed; unit tests 60 files, 699 passed; 0 type errors, 0 lint problems. Not measured on a real graphics card or phone

@@ -99,8 +99,15 @@ export const WIND = { lean: 0.35, gust: 0.045, speed: 1.15, flutter: 0.35 };
 /** Glowing pods: brightness on wild plants and on plants to harvest, how much of it is left at the ends of a pod, and along its ribs. */
 export const BULB = { glow: 2.1, node: 1.3, edge: 0.3, rib: 0.42 };
 
-/** River: colours, ripple sizes (m), ripple height and how fast it calms with distance, flow speed (m/s), and the depth at which the bed disappears (m). */
-export const WATER = { deep: 0x0d4a58, shallow: 0x4f9c92, foam: 0xe8f2ea, rough: 0.07, ripple: [5.5, 3.1], height: 0.11, calm: 0.0012, flow: 0.55, clear: 1.7 };
+/**
+ * River and lake: colours, ripple sizes (m), ripple height and how fast it calms with distance, flow speed (m/s), and the depth at
+ * which the bed disappears (m). gust: patches of wind on the water: how many per metre, how fast they travel, how much ripple is left
+ * between them, how much duller the water is under one, and the distances (m) between which that dullness takes over from the ripples.
+ */
+export const WATER = {
+  deep: 0x0d4a58, shallow: 0x4f9c92, foam: 0xe8f2ea, rough: 0.07, ripple: [5.5, 3.1], height: 0.11, calm: 0.0012, flow: 0.55, clear: 1.7,
+  gust: { size: 0.011, speed: 0.022, calm: 0.3, dull: 0.2, from: [25, 110] as [number, number] },
+};
 
 /**
  * Leaves that come off the trees near the commander. reach: how far away a tree may be (m), and perTree: how many of its leaves are

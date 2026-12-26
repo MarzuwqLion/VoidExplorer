@@ -8,6 +8,7 @@ import type { XZ } from '../data/layouts';
 import type { SiteDress } from '../data/camp';
 import type { PaintJob } from '../data/markings';
 import type { WaterDef } from '../world/water';
+import type { StackDef } from '../data/lake';
 
 export interface PlanetLevel {
   id: MissionPlanet;
@@ -22,6 +23,8 @@ export interface PlanetLevel {
   inside: (x: number, z: number) => boolean;
   /** Open water. */
   water?: WaterDef;
+  /** Rock stacks that stand in it, and the two colours of their rock. */
+  stacks?: { at: StackDef[]; rock: [number, number] };
   /** Colour that settles on top of rocks. */
   rockTop?: RockTop;
   /** Places bushes must stay clear of. */

@@ -19,6 +19,8 @@ import { buildGroundMap, disposeGroundMap, type GroundMap } from '../world/flora
 import { Meadow } from '../world/flora/meadow';
 import { Scars } from '../world/flora/scars';
 import { buildWater } from '../world/water';
+import { buildStacks, stackMirror } from '../world/stacks';
+import { STACK_TREE } from '../data/lake';
 import { COVER, SCAR } from '../data/flora';
 import { SPITTER } from '../data/enemies';
 import { Tracks } from '../world/tracks';
@@ -170,7 +172,10 @@ export class PlanetScene extends FieldScene {
   /** Meadow and river: both read the terrain as textures. */
   private grow(map: GroundMap, vines: VineSpot[]): void {
     this.meadow = new Meadow(map, this.level.terrain.height, this.world.level.prims, this.level.keepClear ?? [], vines);
-    this.three.add(this.meadow.group, buildWater(this.level.water!, map));
+    const st = this.level.stacks, tree = this.world.level.prims.find((p) => p.kind === 'tree' && p.style !== 'dead');
+    const look = st && { rockA: new THREE.Color(st.rock[0]), rockB: new THREE.Color(st.rock[1]), top: this.level.rockTop ?? null, bark: tree?.color ?? STACK_TREE.bark, canopy: (tree?.kind === 'tree' && tree.canopy) || STACK_TREE.canopy };
+    if (st && look) this.three.add(buildStacks(st.at, this.level.water!.y, look));
+    this.three.add(this.meadow.group, buildWater(this.level.water!, map, st && look && active.q.waterMirror ? stackMirror(st.at, look, this.planet, this.light.sunDir) : null));
     this.meadow.shed(this.view.shedding, this.world.physics);
 
     this.onExit(() => disposeGroundMap(map));

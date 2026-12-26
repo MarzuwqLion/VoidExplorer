@@ -3,6 +3,7 @@ import type { PlanetLevel } from '../../missions/types';
 import { CAMP, CAMP_PAINT } from '../../data/camp';
 import { AMARA, type XZ } from '../../data/layouts';
 import { ROCK } from '../../data/flora';
+import { AMARA_STACKS } from '../../data/lake';
 import { fbm, valueNoise } from '../../core/rng';
 import { amaraProps, riverX, gateSpot } from './amaraProps';
 
@@ -152,14 +153,13 @@ function height(x: number, z: number): number {
   return h;
 }
 
-/** Beyond the play area: a lake with islets to the west, stepped mesas everywhere else. */
+/** Beyond the play area: a lake to the west, stepped mesas everywhere else. The rock stacks in the lake are models (world/stacks.ts), not ground. */
 function outer(x: number, z: number, near: number, far: number): number {
   const n = fbm(x * 0.006 + 11, z * 0.006 - 3, SEED + 31, 4), mesa = ss(0.46, 0.52, n) * 26 + ss(0.56, 0.61, n) * 24 + ss(0.66, 0.7, n) * 20;
   const land = 12 + mesa * ss(20, 110, far) + 6 * fbm(x * 0.03, z * 0.03, SEED + 32, 3) + far * 0.05;
   // The lake opens westward and narrows to north and south.
   const lake = ss(-104, -118, x) * (1 - ss(150, 215, Math.abs(z + 20) - (-110 - x) * 0.25)) * (1 - ss(-285, -335, x + 34 * (n - 0.5)));
-  const bed = -5 + 13 * ss(0.6, 0.72, fbm(x * 0.021 + 4, z * 0.021, SEED + 33, 3)) * ss(-150, -175, x);
-  return lerp(near, lerp(land, bed, lake), ss(4, 50, far));
+  return lerp(near, lerp(land, -5, lake), ss(4, 50, far));
 }
 
 const COL = {
@@ -217,6 +217,7 @@ export function amaraLevel(): PlanetLevel {
     inside,
     weather: 'pollen',
     water: { y: -2, x0: -420, x1: -88, z0: -420, z1: 420 },
+    stacks: { at: AMARA_STACKS, rock: [COL.rockA.getHex(), COL.rockB.getHex()] },
     rockTop: { color: ROCK.moss },
     keepClear: [...A.nodes, ...Object.values(A.npcs), ...A.cores, ...W.spots],
     site: CAMP.dress,
