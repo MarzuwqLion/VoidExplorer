@@ -11,15 +11,15 @@ export interface PlanetMaps {
   dispose(): void;
 }
 
-/** The painters are shared by every planet and kept, so only the first planet waits for them to compile. */
+/** The painters are kept, with a program for each kind of planet and level of detail, so only the first planet of a kind waits for its program. */
 let painters: Record<'skin' | 'height' | 'relief', THREE.ShaderMaterial> | null = null;
 
-function paintersFor(oct: number): NonNullable<typeof painters> {
-  const paint = () => ({ uC0: new THREE.Color(), uC1: new THREE.Color(), uC2: new THREE.Color(), uRing: new THREE.Vector2(), uSeed: 0, uKind: 0 });
+function paintersFor(oct: number, kind: number): NonNullable<typeof painters> {
+  const paint = () => ({ uC0: new THREE.Color(), uC1: new THREE.Color(), uC2: new THREE.Color(), uRing: new THREE.Vector2(), uSeed: 0 });
   painters ??= { skin: dirMaterial(SKIN_BAKE, paint()), height: dirMaterial(HEIGHT_BAKE, paint()), relief: dirMaterial(RELIEF_BAKE, { uHeight: null, uStep: 0 }) };
   for (const m of [painters.skin, painters.height]) {
-    if (m.defines.OCT === oct) continue;
-    m.defines = { OCT: oct };
+    if (m.defines.OCT === oct && m.defines.KIND === kind) continue;
+    m.defines = { OCT: oct, KIND: kind };
     m.needsUpdate = true;
   }
   return painters;
@@ -28,12 +28,11 @@ function paintersFor(oct: number): NonNullable<typeof painters> {
 /** Paint a planet once into cube maps with faces of the given size. Without a renderer there is nothing to paint on. */
 export function bakePlanet(r: THREE.WebGLRenderer | null, p: PlanetDef, size: number): PlanetMaps {
   if (!r) return { skin: null, relief: null, dispose: () => undefined };
-  const { skin, height, relief } = paintersFor(size >= PLANET_BAKE.fine ? 6 : 5);
+  const { skin, height, relief } = paintersFor(size >= PLANET_BAKE.fine ? 6 : 5, PLANET_KIND[p.feature ?? 'craters']);
   for (const m of [skin, height]) {
     p.colors.forEach((c, i) => (m.uniforms['uC' + i].value as THREE.Color).set(c));
     (m.uniforms.uRing.value as THREE.Vector2).set(p.rings?.inner ?? 0, p.rings?.outer ?? 0);
     m.uniforms.uSeed.value = p.index * PLANET_BAKE.seed;
-    m.uniforms.uKind.value = PLANET_KIND[p.feature ?? 'craters'];
     m.uniformsNeedUpdate = true;
   }
   const skinMap = bakeCube(r, skin, size, { bytes: true, keep: true }), heightMap = bakeCube(r, height, size, { keep: true });

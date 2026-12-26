@@ -22,7 +22,10 @@ import { setFigureLight } from '../world/figureLight';
 import { installHaze, setHaze } from '../world/haze';
 import { installCloudShade, setCloudShade } from '../world/cloudShade';
 import { installFarShade } from '../world/farShade';
+import { gpuIdle } from './gpu';
 import { initSurfaces } from '../world/surfaces';
+import { BOOT_STEPS } from '../data/names';
+import { SURF_COUNT } from '../data/surfaces';
 
 export type SceneFactory = (game: Game) => Scene;
 export interface GameEvents extends Record<string, unknown> {
@@ -66,6 +69,10 @@ export class Game {
   private kept = new WeakSet<object>();
   /** Shaders are being built for the scene about to appear; drawing it now would stall. */
   private warming = false;
+  /** Told what start-up is busy with, for the loading card. */
+  onBoot: (step: string) => void = () => undefined;
+  /** Done once the surface textures for the current quality are in use. */
+  private surfaces: Promise<void> = Promise.resolve();
   /** Game state captured at the moment of landing, restored by "Abort mission". */
   landingSnapshot: import('./state').GameStateData | null = null;
 
@@ -142,6 +149,9 @@ export class Game {
     });
     window.addEventListener('resize', () => this.resize());
     this.resize();
+    this.onBoot(BOOT_STEPS.surfaces(0, SURF_COUNT));
+    await this.surfaces;
+    this.onBoot(BOOT_STEPS.title);
     await this.goto('title');
     requestAnimationFrame(this.frame);
   }
@@ -199,7 +209,7 @@ export class Game {
     this.input.settings.invertY = s.invertY;
     const before = active.q;
     resolveQuality(s.quality, this.device, new URLSearchParams(location.search).get('quality'));
-    if (this.renderer) initSurfaces(this.renderer, active.q);
+    if (this.renderer) this.surfaces = initSurfaces(this.renderer, active.q, (done, of) => this.onBoot(done < of ? BOOT_STEPS.surfaces(done, of) : ''));
     if (before !== active.q) this.scaler = new ResolutionScaler();
     this.resize();
     this.audio.setVolumes({ master: s.master, effects: s.effects, ambient: s.ambient, music: s.music });
@@ -308,6 +318,9 @@ export class Game {
       this.warming = true;
       await this.pipeline?.warm(s.three, s.camera).finally(() => (this.warming = false));
       this.renderNow();
+      // The scene counts as up once its first picture is really drawn; until then nothing more is queued behind it.
+      this.warming = true;
+      await gpuIdle(this.renderer).finally(() => (this.warming = false));
       void this.ui.fade(false, fadeTime);
     } finally {
       this.transitioning = false;

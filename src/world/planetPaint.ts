@@ -1,17 +1,21 @@
-import { NOISE_GLSL } from './skyShader';
+import { BAKE_NOISE_GLSL } from './skyShader';
 
 /**
  * Paints one direction of a planet: its colour, height, gloss, and what floats over it (cloud thickness, or heat on a
  * molten world). Far too costly to run every frame, so it runs once per planet, into cube maps.
+ *
+ * KIND is set per program, so each kind of planet gets a small program of its own. One program for all kinds took
+ * Windows' shader compiler about twenty seconds, and every loop's bound adds uZero for the same reason (see surfaceBake).
  */
 const PAINT_GLSL = `
 varying vec3 vDir;
-uniform vec3 uC0, uC1, uC2; uniform vec2 uRing; uniform float uSeed; uniform int uKind;
-${NOISE_GLSL}
+uniform vec3 uC0, uC1, uC2; uniform vec2 uRing; uniform float uSeed;
+const int uKind = KIND;
+${BAKE_NOISE_GLSL}
 /** Craters: depth of bowls and height of rims from scattered points. */
 float craters(vec3 p, float s) {
   vec3 q = p * s, i = floor(q), f = fract(q); float h = 0.0;
-  for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
+  for (int x = -1; x <= 1 + uZero; x++) for (int y = -1; y <= 1 + uZero; y++) for (int z = -1; z <= 1 + uZero; z++) {
     vec3 c = vec3(float(x), float(y), float(z)), o = vec3(h31(i + c), h31(i + c + 19.7), h31(i + c + 41.3));
     float r = 0.18 + 0.32 * h31(i + c + 7.7), d = length(c + o - f) / r;
     if (d < 1.4) h += (smoothstep(0.0, 1.0, d) - 1.0) * step(d, 1.0) * r + 0.35 * r * smoothstep(1.4, 1.0, d) * smoothstep(0.75, 1.0, d);

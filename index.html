@@ -14,6 +14,7 @@
       #boot .name { --cap: 2.4rem; color: #f1f6fa; min-height: 2.4rem; }
       #boot .bar { width: 14rem; height: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; position: relative; }
       #boot .bar::after { content: ''; position: absolute; top: 0; bottom: 0; width: 35%; background: #ffb454; animation: boot 1.1s ease-in-out infinite; }
+      #boot .step { min-height: 1.2rem; font-size: 0.8rem; letter-spacing: 0.08em; color: #7f8fa0; margin-top: -1rem; }
       #boot .msg { max-width: 28rem; text-align: center; line-height: 1.6; font-size: 0.95rem; color: #dfe6ee; }
       #boot.done { opacity: 0; pointer-events: none; }
       @keyframes boot { from { left: -35%; } to { left: 100%; } }
@@ -21,7 +22,7 @@
   </head>
   <body>
     <div id="app"><canvas id="view"></canvas><div id="ui"></div></div>
-    <div id="boot"><div class="name"></div><div class="bar"></div></div>
+    <div id="boot"><div class="name"></div><div class="bar"></div><div class="step"></div></div>
     <script type="module" src="./src/main.ts"></script>
   </body>
 </html>

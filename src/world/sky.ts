@@ -24,6 +24,7 @@ function bakeMaterial(s: SkyLook): THREE.ShaderMaterial {
     vertexShader: DIR_VERT,
     fragmentShader: SKY_BAKE_FRAG,
     uniforms: {
+      uZero: u(0),
       uTop: u(col(s.top)), uMid: u(col(s.mid)), uHorizon: u(col(s.horizon)), uSunward: u(col(s.sunward)),
       uSunDir: u(sunDirection(s)), uSunColor: u(col(s.sunColor)), uGlow: u(s.glow),
       uStars: u(s.stars), uLit: u(col(s.clouds.lit)), uWisps: u(s.clouds.wisps),
@@ -185,7 +186,7 @@ export function dirMaterial(frag: string, uniforms: Record<string, unknown>): TH
     toneMapped: false,
     vertexShader: DIR_VERT,
     fragmentShader: frag,
-    uniforms: Object.fromEntries(Object.entries(uniforms).map(([k, v]) => [k, { value: v }])),
+    uniforms: Object.fromEntries(Object.entries({ ...uniforms, uZero: 0 }).map(([k, v]) => [k, { value: v }])),
   });
 }
 

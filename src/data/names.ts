@@ -87,6 +87,14 @@ export function headedFor(scene: string, planet?: string): { name: string; note:
   return undefined;
 }
 
+/** What the loading card says start-up is doing, and what the page says if the graphics driver stops. */
+export const BOOT_STEPS = {
+  surfaces: (done: number, of: number): string => `Preparing surfaces ${done} of ${of}`,
+  title: 'Opening the title screen',
+  noWebgl: `${NAMES.game} needs WebGL, which this browser has turned off or does not support. Enable hardware acceleration or try a current desktop browser.`,
+  lost: (step: string): string => `The graphics driver stopped answering${step ? ` (${step.toLowerCase()})` : ''}. Reload the page to try again. If it keeps happening, add ?quality=low to the address.`,
+};
+
 /** What a speaker does aboard, shown beside their name. */
 export function speakerRole(id: string): string {
   return id in NAMES.crew ? NAMES.crew[id as CrewId].role : '';

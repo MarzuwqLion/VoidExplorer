@@ -184,6 +184,12 @@ export const HARVEST = { holdTime: 1.0, compassRange: 25 };
 /** Transitions (s). */
 export const TRANSITIONS = { landing: 4, takeoff: 3, fade: 0.4, introCard: 9 };
 
+/**
+ * Waiting for the graphics card to catch up (ms): how long to ask again straight away, how often after that, and when
+ * to stop waiting and carry on regardless.
+ */
+export const GPU_WAIT = { eagerMs: 8, pollMs: 8, limitMs: 30000 };
+
 /** Rendering budget. */
 export const RENDER = { maxPixelRatio: 1.5, shadowMapSize: 2048, maxDrawCalls: 300, maxActiveEnemies: 12 };
 

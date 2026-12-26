@@ -9,11 +9,28 @@ import { BUMP_RANGE, bakeSurfaces } from './surfaceBake';
 export const surfaceTexture: { value: THREE.Texture | null } = { value: null };
 let baked: { rt: THREE.WebGLArrayRenderTarget; size: number } | null = null;
 
-export function initSurfaces(r: THREE.WebGLRenderer, q: Quality): void {
-  if (baked?.size === q.textureSize) return;
-  baked?.rt.dispose();
-  baked = { rt: bakeSurfaces(r, q.textureSize, q.anisotropy), size: q.textureSize };
-  surfaceTexture.value = baked.rt.texture;
+let wanted = 0, work: Promise<void> = Promise.resolve();
+
+/**
+ * Make the surface textures for a quality level. Resolves once they are in use. Until then materials keep the textures
+ * they had, so a change of quality in the middle of play shows no gap. Asked again before it is done, the newest size wins.
+ */
+export function initSurfaces(r: THREE.WebGLRenderer, q: Quality, onStep?: (done: number, of: number) => void): Promise<void> {
+  const size = q.textureSize;
+  if (wanted === size) return work;
+  wanted = size;
+  work = work.then(async () => {
+    if (wanted !== size || baked?.size === size) return;
+    const rt = await bakeSurfaces(r, size, q.anisotropy, onStep);
+    baked?.rt.dispose();
+    baked = { rt, size };
+    surfaceTexture.value = rt.texture;
+  }).catch((e: unknown) => {
+    // Surfaces then draw flat, which is better than no game; the next change of quality tries again.
+    wanted = 0;
+    console.error('Surface textures could not be made', e);
+  });
+  return work;
 }
 
 export { extendMaterial };

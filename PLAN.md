@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: the crash in Chrome on the owner's computer (KNOWN_ISSUES.md, first item), then M79 Korr's loading dock (not started). Work was stopped by the owner after M78. M65 to M78 are on the branch and not on `main`.
+Next up: the owner tries the repaired start-up on their Windows laptop (KNOWN_ISSUES.md, first item). After that M80 Korr's loading dock (not started). Work on looks was stopped by the owner after M78. M65 to M79 are on the branch and not on `main`.
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -466,3 +466,17 @@ Next up: the crash in Chrome on the owner's computer (KNOWN_ISSUES.md, first ite
   - [x] Cost measured at the landing spot: draw calls 173 to 177 and triangles 859,000 to 881,000 at medium (2.6% more); 164 calls and 459,000 triangles at low
   - [x] Unit tests: markers placed and spaced, none in the way, a lamp per wand at the lantern's height, model budgets, the trail's prints (6 tests)
   - [x] Full suite green, production build checked: browser suite 37 passed and 1 skipped by design (18.2 min), served code check 298 files 0 differ, preview passed; unit tests 65 files, 726 passed; 0 type errors, 0 lint problems
+- [x] M79 A start-up Chrome on Windows can get through
+  - [x] Reported by the owner: the published build (M64) froze Chrome before anything was drawn on a Razer Blade 14 (2025, RTX 5070, Windows), at low quality too, while the same page ran on their phone
+  - [x] Cause found by measuring, not by guessing: every program the game hands the graphics card was put through Microsoft's shader compiler, the one Chrome uses on Windows and nothing else does. The single program that painted all 28 surface textures took 195 s; the planet painters 17 to 28 s each; the other 210 programs under 2 s each. The surface painter runs before the first picture, at every quality level
+  - [x] How it was measured is kept as a script so it can be done again: `scripts/shader-times.mjs` (needs Wine and two files from the Windows SDK; it is a stand-in for Chrome's own converter, see DECISIONS.md). Run on the published build it fails, naming the surface painter (not done after 40 s) and four planet painters (19 to 26 s); run on this build it passes, 300 programs, none over 3 s
+  - [x] Each surface now has a small program of its own, each kind of planet a painter of its own, and loops in the painters stay loops. Measured the same way: slowest of 300 programs 0.5 s; the 91 needed to reach the title screen 11 s between them (was over 240 s), all 300 together 37 s
+  - [x] The pictures did not change: all 28 surface textures compared byte for byte, old code against new (7.3 million bytes, none differ); title screen and star map compared side by side (`tests/screenshots/M79/title-and-map-before-after.jpg`)
+  - [x] Start-up no longer holds the page while the surfaces are made: their programs are built in the background, and the loading card counts surfaces as the graphics card finishes them (`tests/screenshots/M79/loading-card.jpg`). On this machine's software renderer at medium the game is ready 12 s after the page opens, where it was 16 s, and the freezes of 2.7 s and 4.0 s became one of 4.4 s (building the title scene)
+  - [x] A scene now counts as up when its first picture is really drawn, so a loading card or a fade never lifts on work still queued; the wait does not hold the page and gives up after 30 s
+  - [x] If the graphics driver stops, the page says so and names the step it stopped in, where it used to stay frozen and blank
+  - [x] A change of quality during play keeps the old textures until the new ones are ready, and reuses the programs
+  - [x] Logged, not passed: none of this has been tried on the owner's laptop or on any real graphics card. Nothing here runs Windows; the compiler was run on its own, outside a browser (KNOWN_ISSUES.md, first item)
+  - [x] Unit tests: a program per surface and per kind of planet, every painter loop steady, the noise unchanged, building before drawing, one surface per layer in order, programs kept between sizes, the wait for the graphics card and its limit, the card's wording (10 tests). Browser test: the loading card counts up and lifts on a drawn title (1 test)
+  - [x] Full suite green, production build checked: browser suite 38 passed and 1 skipped by design (9.1 min, where M78 took 18.2: start-up is quicker on the software renderer too), served code check 299 files 0 differ, preview passed; unit tests 66 files, 736 passed; 0 type errors, 0 lint problems
+  - [x] One-file game rebuilt from this build (`play/Sojourner.html`, 6.0 MB) so it can be tried on the laptop without publishing; its unit tests (3) and its browser test pass

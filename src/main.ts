@@ -3,7 +3,7 @@ import { TitleScene } from './scenes/title';
 import { installDebugApi } from './debug/api';
 import { DebugPanel } from './debug/panel';
 import { registerScenes } from './scenes/registry';
-import { NAMES } from './data/names';
+import { BOOT_STEPS, NAMES } from './data/names';
 import { display } from './ui/lettering';
 
 document.title = NAMES.game;
@@ -14,6 +14,25 @@ if (bootName) display('div', NAMES.game, bootName as HTMLElement, { planet: true
 const canvas = document.getElementById('view') as HTMLCanvasElement;
 const ui = document.getElementById('ui') as HTMLElement;
 const game = new Game(canvas, ui);
+const bootStep = boot?.querySelector('.step');
+let doing = '';
+game.onBoot = (step) => {
+  doing = step;
+  if (bootStep) bootStep.textContent = step;
+};
+
+/** Put a plain explanation over the page in place of an empty or frozen screen. */
+function explain(text: string): void {
+  const card = document.getElementById('boot') ?? document.body.appendChild(Object.assign(document.createElement('div'), { id: 'boot' }));
+  card.classList.remove('done');
+  card.innerHTML = '';
+  const msg = document.createElement('div');
+  msg.className = 'msg';
+  msg.textContent = text;
+  card.appendChild(msg);
+}
+// A driver that hangs or is restarted takes the picture with it; say so, with the step it happened in.
+canvas.addEventListener('webglcontextlost', () => explain(BOOT_STEPS.lost(doing)));
 game.register('title', (g) => new TitleScene(g));
 registerScenes(game);
 
@@ -26,15 +45,9 @@ if (debugOn) {
 }
 void game.start().then(() => {
   if (!boot) return;
-  if (!game.webgl) {
-    // Keep the boot card up with a plain explanation instead of an empty screen.
-    boot.innerHTML = '';
-    const msg = document.createElement('div');
-    msg.className = 'msg';
-    msg.textContent = NAMES.game + ' needs WebGL, which this browser has turned off or does not support. Enable hardware acceleration or try a current desktop browser.';
-    boot.appendChild(msg);
-    return;
-  }
+  if (!game.webgl) return explain(BOOT_STEPS.noWebgl);
+  doing = '';
   boot.classList.add('done');
-  setTimeout(() => boot.remove(), 700);
+  // Only if it is still the loading card: a driver failure may have put its message here in the meantime.
+  setTimeout(() => boot.classList.contains('done') && boot.remove(), 700);
 });

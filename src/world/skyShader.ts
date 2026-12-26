@@ -1,5 +1,4 @@
-/** Shared noise for baked shaders (values 0 to 1). */
-export const NOISE_GLSL = `
+const noise = (loop: string): string => `
 float h31(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 float vnoise(vec3 p) {
   vec3 i = floor(p), f = fract(p); f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
@@ -8,9 +7,17 @@ float vnoise(vec3 p) {
 }
 float fbm3(vec3 p, int oct) {
   float s = 0.0, a = 0.5, n = 0.0;
-  for (int i = 0; i < 8; i++) { if (i >= oct) break; s += a * vnoise(p); n += a; a *= 0.5; p = p * 2.03 + vec3(17.1, 9.2, 5.7); }
+  ${loop} s += a * vnoise(p); n += a; a *= 0.5; p = p * 2.03 + vec3(17.1, 9.2, 5.7); }
   return s / n;
 }`;
+/** Shared noise for shaders that run every frame (values 0 to 1). */
+export const NOISE_GLSL = noise('for (int i = 0; i < 8; i++) { if (i >= oct) break;');
+/**
+ * The same noise for shaders that paint a texture once and call it dozens of times. uZero is always 0: with it in the
+ * bound the loop stays a loop, where Windows' shader compiler would copy its body out for every call and take many
+ * seconds over the result (see surfaceBake).
+ */
+export const BAKE_NOISE_GLSL = 'uniform int uZero;' + noise('for (int i = 0; i < min(oct, 8) + uZero; i++) {');
 
 /** Paints a sky without its clouds and aurora for one direction: air, high wisps, far ridges, moons and stars. Runs once, into a cube map. */
 export const SKY_BAKE_FRAG = `
@@ -19,7 +26,7 @@ uniform vec3 uTop, uMid, uHorizon, uSunward, uSunDir, uSunColor, uLit;
 uniform float uGlow, uStars, uWisps;
 uniform vec3 uRidgeColor[3]; uniform vec3 uRidge[3];
 uniform vec4 uBody[2]; uniform vec3 uBodyColor[2]; uniform vec3 uBodyBand[2]; uniform vec4 uBodyRing[2]; uniform float uBodyStrength[2];
-${NOISE_GLSL}
+${BAKE_NOISE_GLSL}
 vec3 air(vec3 d) {
   float h = max(d.y, 0.0);
   vec3 c = mix(uMid, uTop, smoothstep(0.08, 0.75, h));
@@ -105,7 +112,7 @@ export const AURORA_BAKE_FRAG = `
 varying vec3 vDir;
 uniform vec3 uSunDir, uAurLow, uAurHigh;
 uniform float uAurora;
-${NOISE_GLSL}
+${BAKE_NOISE_GLSL}
 void main() {
   vec3 d = normalize(vDir);
   vec3 a = vec3(0.0);
@@ -134,7 +141,7 @@ export const CLOUD_RING = { reach: 0.16, count: 6 };
 export const CLOUD_BAKE_FRAG = `
 varying vec3 vDir;
 uniform float uScale, uStretch;
-${NOISE_GLSL}
+${BAKE_NOISE_GLSL}
 float cloudAt(vec2 p) {
   vec3 q = vec3(p.x, 0.0, p.y * uStretch) * uScale;
   float warp = fbm3(q * 0.7 + 4.0, 4);
@@ -161,7 +168,7 @@ void main() {
 export const SPACE_BAKE_FRAG = `
 varying vec3 vDir;
 uniform vec3 uDeep, uGasA, uGasB, uGasC, uBand, uKeyDir, uKeyColor; uniform float uGas, uSeed;
-${NOISE_GLSL}
+${BAKE_NOISE_GLSL}
 void main() {
   vec3 d = normalize(vDir), s = d + uSeed;
   vec3 col = uDeep;

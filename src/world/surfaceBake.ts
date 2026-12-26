@@ -1,12 +1,20 @@
 import * as THREE from 'three';
+import { gpuIdle } from '../core/gpu';
 import { SURF_COUNT } from '../data/surfaces';
 
 /**
- * Draws every surface into one layer of a texture array. Red and green hold the bump gradient, blue the tone and alpha
+ * Draws one surface into one layer of a texture array. Red and green hold the bump gradient, blue the tone and alpha
  * the roughness detail (0.5 is neutral), so a material needs a single texture read per projection.
+ *
+ * Each surface gets a program of its own (LAYER is set per program), and every loop's bound adds uZero, which is always 0.
+ * Both are for Chrome on Windows, which hands each program to Microsoft's shader compiler. That compiler copies every
+ * function into its caller and every loop body out once per pass, and its time grows much faster than the program does:
+ * all surfaces in one program took it over three minutes, long enough for the browser to give up on the graphics card.
+ * A bound it cannot work out keeps a loop a loop.
  */
-const BAKE_FRAG = `
-varying vec2 vUv; uniform int uLayer; uniform float uTexel;
+export const BAKE_FRAG = `
+varying vec2 vUv; uniform float uTexel; uniform int uZero;
+const int uLayer = LAYER;
 float h21(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 vec2 h22(vec2 p) { return vec2(h21(p), h21(p + 71.7)); }
 float n2(vec2 p, vec2 per) {
@@ -15,23 +23,23 @@ float n2(vec2 p, vec2 per) {
 }
 float fbm(vec2 uv, vec2 per, int oct) {
   float s = 0.0, a = 0.5, n = 0.0; vec2 p = uv * per;
-  for (int i = 0; i < 9; i++) { if (i >= oct) break; s += a * n2(p, per); n += a; a *= 0.53; p *= 2.0; per *= 2.0; p += 0.37; }
+  for (int i = 0; i < min(oct, 9) + uZero; i++) { s += a * n2(p, per); n += a; a *= 0.53; p *= 2.0; per *= 2.0; p += 0.37; }
   return s / n;
 }
 float ridged(vec2 uv, vec2 per, int oct) {
   float s = 0.0, a = 0.5, n = 0.0; vec2 p = uv * per;
-  for (int i = 0; i < 9; i++) { if (i >= oct) break; s += a * (1.0 - abs(n2(p, per) * 2.0 - 1.0)); n += a; a *= 0.55; p *= 2.0; per *= 2.0; p += 0.61; }
+  for (int i = 0; i < min(oct, 9) + uZero; i++) { s += a * (1.0 - abs(n2(p, per) * 2.0 - 1.0)); n += a; a *= 0.55; p *= 2.0; per *= 2.0; p += 0.61; }
   return s / n;
 }
 /** Distance to the nearest cell point, distance to the nearest cell border (in cell widths), and a random value per cell. */
 vec3 cells(vec2 uv, vec2 per) {
   vec2 p = uv * per, i = floor(p), f = fract(p), mr = vec2(0.0); float md = 8.0, id = 0.0; vec2 mg = vec2(0.0);
-  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+  for (int y = -1; y <= 1 + uZero; y++) for (int x = -1; x <= 1 + uZero; x++) {
     vec2 g = vec2(float(x), float(y)), c = mod(i + g, per), r = g + h22(c) * 0.85 + 0.075 - f; float d = dot(r, r);
     if (d < md) { md = d; mr = r; mg = g; id = h21(c + 3.3); }
   }
   float e = 8.0;
-  for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) {
+  for (int y = -2; y <= 2 + uZero; y++) for (int x = -2; x <= 2 + uZero; x++) {
     vec2 g = mg + vec2(float(x), float(y)), r = g + h22(mod(i + g, per)) * 0.85 + 0.075 - f;
     if (dot(mr - r, mr - r) > 1e-5) { vec2 m = normalize(r - mr); e = min(e, dot(0.5 * (mr + r), m) * per.x / length(m * per)); }
   }
@@ -41,7 +49,7 @@ vec3 cells(vec2 uv, float per) { return cells(uv, vec2(per)); }
 /** A field of randomly tilted flat faces, 0 to 1. */
 float facet(vec2 uv, vec2 per) {
   vec2 p = uv * per, i = floor(p), f = fract(p); float best = -1.0;
-  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+  for (int y = -1; y <= 1 + uZero; y++) for (int x = -1; x <= 1 + uZero; x++) {
     vec2 g = vec2(float(x), float(y)), c = mod(i + g, per), r = f - g - h22(c); vec2 tilt = h22(c + 9.1) * 2.0 - 1.0;
     best = max(best, h21(c + 4.7) * 0.35 + 0.65 + dot(r, tilt) * 0.55 - dot(r, r) * 0.55);
   }
@@ -52,7 +60,7 @@ float fold(float n) { float x = n * 2.0 - 1.0; return clamp((1.044 - sqrt(x * x 
 /** Six-sided pads in a honeycomb, n across and down (down must be even): how far a point is from the nearest border, in pad widths, and a random value per pad. */
 vec2 comb(vec2 uv, vec2 n) {
   vec2 p = uv * n, i = floor(p); float d1 = 9.0, d2 = 9.0, id = 0.0;
-  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+  for (int y = -1; y <= 1 + uZero; y++) for (int x = -1; x <= 1 + uZero; x++) {
     vec2 c = i + vec2(float(x), float(y)), r = (c + vec2(0.5 + 0.5 * mod(c.y, 2.0), 0.5) - p) * vec2(1.0, 0.866); float d = dot(r, r);
     if (d < d1) { d2 = d1; d1 = d; id = h21(mod(c, n)); } else d2 = min(d2, d);
   }
@@ -67,7 +75,7 @@ vec2 plate(vec2 uv, vec2 n, float shift) {
 }
 float scratches(vec2 uv) {
   float s = 0.0;
-  for (int i = 0; i < 4; i++) {
+  for (int i = 0; i < 4 + uZero; i++) {
     float fi = float(i);
     vec2 q = uv + vec2(fbm(uv + fi * 0.17, vec2(3.0), 2) * 0.05, 0.0);
     vec2 per = i < 2 ? vec2(3.0, 90.0) : vec2(90.0, 3.0);
@@ -78,10 +86,10 @@ float scratches(vec2 uv) {
 /** Short grass seen from above: curved blades lying every way, nearer ones over farther ones. x height, y tone. */
 vec2 turf(vec2 uv) {
   vec2 best = vec2(0.0, 0.16);
-  for (int l = 0; l < 3; l++) {
+  for (int l = 0; l < 3 + uZero; l++) {
     float per = l == 0 ? 15.0 : l == 1 ? 19.0 : 25.0, up = float(l) * 0.2;
     vec2 p = uv * per + float(l) * 0.37, i = floor(p), f = fract(p);
-    for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) {
+    for (int y = -2; y <= 2 + uZero; y++) for (int x = -2; x <= 2 + uZero; x++) {
       vec2 g = vec2(float(x), float(y)), c = mod(i + g, per), r = f - g - h22(c + 2.7 * float(l));
       float k = h21(c + 5.1 + float(l)), a = 6.2832 * h21(c + 11.3 + float(l)), len = 1.15 + 0.8 * k;
       vec2 d = vec2(cos(a), sin(a)); float t = dot(r, d) / len;
@@ -131,7 +139,7 @@ vec3 surf(vec2 uv) {
     // Trodden dirt with stones of three sizes sunk into it, thick in places and bare in others.
     vec2 w = uv + (vec2(fbm(uv, vec2(9.0), 4), fbm(uv + 0.4, vec2(9.0), 4)) - 0.5) * 0.06;
     float f = fbm(uv, vec2(5.0), 8), much = fbm(uv + 0.23, vec2(3.0), 3) - 0.5, h = 0.16 + f * 0.26, t = 0.16 + f * 0.34, g = 0.72;
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 3 + uZero; i++) {
       float per = i == 0 ? 46.0 : i == 1 ? 21.0 : 9.0, keep = i == 0 ? 0.42 : i == 1 ? 0.56 : 0.74, tall = i == 0 ? 0.16 : i == 1 ? 0.3 : 0.44;
       vec3 c = cells(w + float(i) * 0.31, per);
       float r = 0.24 + 0.24 * fract(c.z * 7.3), d = min(c.y * 1.5, r - c.x), s = smoothstep(0.0, 0.06, d) * step(keep - much * 0.9, c.z);
@@ -263,7 +271,7 @@ vec3 surf(vec2 uv) {
   if (uLayer == 20) {
     // Moss: cushions of three sizes crowding each other, dark where they meet, with a stipple of tips.
     vec2 w = uv + (vec2(fbm(uv, vec2(6.0), 3), fbm(uv + 0.4, vec2(6.0), 3)) - 0.5) * 0.1; float h = 0.0, k = 0.0;
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 3 + uZero; i++) {
       float per = i == 0 ? 7.0 : i == 1 ? 16.0 : 39.0, a = i == 0 ? 0.46 : i == 1 ? 0.34 : 0.2; vec3 c = cells(w + float(i) * 0.27, per);
       float d = sqrt(clamp(c.y * 2.1, 0.0, 1.0)); h += a * d * (0.65 + 0.35 * c.z); k += a * d;
     }
@@ -283,15 +291,53 @@ vec3 surf(vec2 uv) {
   return vec3(0.6 + g * 0.1 - s * 0.35 - chip * 0.4, 0.34 + g * 0.24 + s * 0.2 + chip * 0.14, 0.25 + g * 0.5 + chip * 0.2);
 }
 void main() {
-  vec3 c = surf(vUv), x = surf(vUv + vec2(uTexel, 0.0)), y = surf(vUv + vec2(0.0, uTexel));
-  vec2 grad = (vec2(x.x, y.x) - c.x) / uTexel;
+  // Here, then one texel right, then one texel up: a loop, so the surface is written into the program once and not three times.
+  vec3 c = vec3(0.0); vec2 near = vec2(0.0);
+  for (int k = 0; k < 3 + uZero; k++) {
+    vec3 s = surf(vUv + vec2(k == 1 ? uTexel : 0.0, k == 2 ? uTexel : 0.0));
+    if (k == 0) c = s; else if (k == 1) near.x = s.x; else near.y = s.x;
+  }
+  vec2 grad = (near - c.x) / uTexel;
   gl_FragColor = vec4(clamp(grad / 48.0, -1.0, 1.0) * 0.5 + 0.5, clamp(c.yz, 0.0, 1.0));
 }`;
 
 /** Largest bump gradient the texture can store, in height units per texture repeat. */
 export const BUMP_RANGE = 48;
 
-export function bakeSurfaces(r: THREE.WebGLRenderer, size: number, anisotropy: number): THREE.WebGLArrayRenderTarget {
+/** The program that draws one surface. */
+export function surfaceBakeMaterial(layer: number): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    defines: { LAYER: layer },
+    uniforms: { uTexel: { value: 1 }, uZero: { value: 0 } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: BAKE_FRAG,
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: false,
+  });
+}
+
+/** Kept between bakes, so a change of quality draws again with programs that are already built. */
+let stage: { scene: THREE.Scene; cam: THREE.Camera; quads: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>[] } | null = null;
+
+function bakeStage(): NonNullable<typeof stage> {
+  if (stage) return stage;
+  const scene = new THREE.Scene(), plane = new THREE.PlaneGeometry(2, 2);
+  const quads = Array.from({ length: SURF_COUNT }, (_, i) => {
+    const quad = new THREE.Mesh(plane, surfaceBakeMaterial(i));
+    quad.frustumCulled = false;
+    scene.add(quad);
+    return quad;
+  });
+  return (stage = { scene, cam: new THREE.Camera(), quads });
+}
+
+/**
+ * Draw every surface into a texture array without holding the page up. The programs are built in the background where
+ * the browser can do that, and after each surface the page is free until the graphics card has finished it, so the
+ * count passed to onStep is work done and not work queued.
+ */
+export async function bakeSurfaces(r: THREE.WebGLRenderer, size: number, anisotropy: number, onStep?: (done: number, of: number) => void): Promise<THREE.WebGLArrayRenderTarget> {
   const rt = new THREE.WebGLArrayRenderTarget(size, size, SURF_COUNT, {
     depthBuffer: false,
     generateMipmaps: true,
@@ -301,28 +347,28 @@ export function bakeSurfaces(r: THREE.WebGLRenderer, size: number, anisotropy: n
     wrapT: THREE.RepeatWrapping,
     anisotropy: Math.min(anisotropy, r.capabilities.getMaxAnisotropy()),
   });
-  const mat = new THREE.ShaderMaterial({
-    uniforms: { uLayer: { value: 0 }, uTexel: { value: 1 / size } },
-    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-    fragmentShader: BAKE_FRAG,
-    depthTest: false,
-    depthWrite: false,
-    toneMapped: false,
-  });
-  const scene = new THREE.Scene(), cam = new THREE.Camera();
-  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
-  quad.frustumCulled = false;
-  scene.add(quad);
-  const before = r.getRenderTarget();
+  const { scene, cam, quads } = bakeStage();
+  for (const q of quads) {
+    q.visible = true;
+    q.material.uniforms.uTexel.value = 1 / size;
+  }
+  // A program is built for the target it will draw into, so the target is set while the building is started.
+  const start = r.getRenderTarget();
+  r.setRenderTarget(rt, 0);
+  const built = r.compileAsync(scene, cam);
+  r.setRenderTarget(start);
+  await built;
   for (let i = 0; i < SURF_COUNT; i++) {
+    // The game may have drawn a frame since the last surface, so what it was drawing into is looked up each time.
+    const before = r.getRenderTarget();
+    quads.forEach((q, k) => (q.visible = k === i));
     // Mipmaps are built once, after the last layer.
     rt.texture.mipmapsAutoUpdate = i === SURF_COUNT - 1;
-    mat.uniforms.uLayer.value = i;
     r.setRenderTarget(rt, i);
     r.render(scene, cam);
+    r.setRenderTarget(before);
+    await gpuIdle(r);
+    onStep?.(i + 1, SURF_COUNT);
   }
-  r.setRenderTarget(before);
-  quad.geometry.dispose();
-  mat.dispose();
   return rt;
 }
