@@ -26,7 +26,17 @@ export interface AmbienceDef {
 }
 
 /** Mist puffs: ground covered by each (square metres), radius range (m), depth over which they fade into the ground (m), and the distance at which they thin out near the camera (m). */
-export const MIST = { area: 46, size: [4, 7.5] as [number, number], fade: 1.6, near: [3, 13] as [number, number] };
+export const MIST = {
+  area: 46, size: [4, 7.5] as [number, number], near: [3, 13] as [number, number],
+  /** A puff's height as a share of its width, how far its middle is lifted off the ground (share of width), and the height (m) over which it melts into the ground. */
+  squat: 0.17, lift: 0.13, fade: 0.5,
+  /** Seen from above a puff lies down: its depth along the ground as a share of its width, and the steepness of the view (0 level, 1 straight down) between which it does so. */
+  pool: 0.8, poolFrom: [0.05, 0.5] as [number, number],
+  /** Wisps: how much of a puff is broken up (0 to 1), their size (per m) and how much faster they drift than the puffs. */
+  wisp: 0.7, wispScale: 0.3, wispDrift: 0.5,
+  /** Light: mist glows in its full colour toward the sun and is `shade` times that elsewhere, tinted. `lit` is the share of full colour it keeps away from the sun. */
+  shade: 0.42, shadeTint: [0.82, 0.95, 1.12] as [number, number, number], lit: 0.22, sunPower: 3,
+};
 
 export const AMBIENCE: Record<'amara' | 'korr', AmbienceDef> = {
   amara: {

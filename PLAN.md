@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M69 Mist that lies low (the boss den on Amara is veiled by its mist; it should sit on the ground and take the light).
+Next up: M70 A crisp picture on small screens (sharpen the picture by how much it is stretched; soften the blur at the screen edge while sprinting).
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -373,4 +373,11 @@ Next up: M69 Mist that lies low (the boss den on Amara is veiled by its mist; it
   - [x] Nothing outside the deck shines by mistake: walls, ceiling, stations, the bow outside the window (looked at, and the bow has its own material)
   - [x] Draw calls on the bridge unchanged (112, 108 and 105 from the three spots, as before)
   - [x] Unit tests: the mirror's lamps are where the room's lamps are, the patch only touches the deck (5 new, 665 in all)
+  - [x] Full suite green (37 passed, 1 skipped by design), production build checked
+- [x] M69 Mist that lies low
+  - [x] In the boss den the mist sits on the ground, knee to waist high, and no longer hangs as pale bars at head height (looked at from two sides and twice from above, before and after)
+  - [x] Mist is ragged and drifting, not smooth ovals; it glows toward the sun and is dull and cooler away from it. Seen from above it lies down as a pool instead of showing as thin bars
+  - [x] The other mist on Amara (the canyon, the station) and Korr's (the landing canyon, the yard) still reads as mist (looked at, low and medium)
+  - [x] Draw calls unchanged: still one mesh (unit test)
+  - [x] Unit tests: the mist's shape numbers, the shader takes the sun's direction, one mesh, fewer puffs at lower quality (5 new, 670 in all)
   - [x] Full suite green (37 passed, 1 skipped by design), production build checked

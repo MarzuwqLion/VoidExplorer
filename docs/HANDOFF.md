@@ -43,6 +43,7 @@ This round (milestones M20 to M64) rebuilt how almost everything looks and moves
 | Marks of a fight | Acid pools look liquid, fume and spit; acid and blasts lay the grass down and darken the soil for a while; blasts roll into thick smoke, throw dust or snow and embers. Fixed: on Korr, far snow drifts were drawn over near fireballs | M66 | `src/world/acidFx.ts`, `src/world/flora/scars.ts`, `src/world/fx.ts`, `src/ai/hazardViews.ts`, `src/data/fx.ts` |
 | Star map close up | The dust breaks into fine ringlets near the ship; planets throw shadows through it | M67 | `src/world/dustDisc.ts`, `MAP_DUST` in `src/data/systemMap.ts` |
 | Bridge deck | The deck and the walkway mirror the ceiling lights and the lit lines on the walls | M68 | `src/world/deckShine.ts`, `DECK_SHINE` in `src/data/ambience.ts`, `SHELL_LAMPS` in `src/world/models/bridgeShell.ts` |
+| Mist | Ground mist lies low, breaks into wisps, takes the sun's light and pools when seen from above | M69 | `src/world/mist.ts`, `MIST` in `src/data/ambience.ts` |
 | Playing | One-file build and batch file | M64 | `Play Sojourner.bat`, `scripts/one-file.mjs` |
 
 `PLAN.md` has the detail and the measurements for every milestone. `DECISIONS.md` has the reason for each choice and how to reverse it. `tests/screenshots/M<n>/` has the pictures.
