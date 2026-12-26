@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FACING, GRAIN, JOINTS, SETTLED, STRATA, SURF, SURFACES, TERRAIN_BLEND, type SurfId } from '../data/surfaces';
+import { FACING, GRAIN, JOINTS, SETTLED, STRATA, SURF, SURFACES, TERRAIN_BLEND, type BedLook, type SurfId } from '../data/surfaces';
 import { COVER, SCAR } from '../data/flora';
 import { scarSpots } from './flora/scars';
 import { litByLamps } from './lampLight';
@@ -14,13 +14,15 @@ const vec = (hex: number): string => {
   return `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
 };
 
-export function terrainMaterial(layers: [SurfId, SurfId, SurfId], grassRange = 0, snow?: number, border?: { rock: THREE.Color; soil: THREE.Color }): THREE.MeshStandardMaterial {
+export function terrainMaterial(layers: [SurfId, SurfId, SurfId], grassRange = 0, snow?: number, border?: { rock: THREE.Color; soil: THREE.Color }, beds?: BedLook): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
   const pack = layers.map((id) => new THREE.Vector4(SURFACES[id].size, SURFACES[id].bump, SURFACES[id].tone, SURF[id]));
   const rough = new THREE.Vector3(...layers.map((id) => SURFACES[id].rough));
-  return litByLamps(extendMaterial(m, 'terrain' + (snow === undefined ? '' : ':snow'), (s) => {
+  const from = beds?.from ?? STRATA.from, to = beds?.to ?? STRATA.to, tint = (i: number): string => `vec3(${beds!.tints[i].map((v) => v.toFixed(3)).join(', ')})`;
+  return litByLamps(extendMaterial(m, 'terrain' + (snow === undefined ? '' : ':snow') + (beds ? ':beds' : ''), (s) => {
     Object.assign(s.uniforms, { uScar: scarSpots, uSurfTex: surfaceTexture, uLay: { value: pack }, uLayRough: { value: rough }, uGrassTo: { value: grassRange }, uSnow: { value: new THREE.Color(snow ?? 0) }, uBorder: { value: border ? new THREE.Vector3(border.rock.r - border.soil.r, border.rock.g - border.soil.g, border.rock.b - border.soil.b) : new THREE.Vector3() } });
     if (snow !== undefined) s.fragmentShader = '#define SETTLED_SNOW\n' + s.fragmentShader;
+    if (beds) s.fragmentShader = '#define PAINTED_BEDS\n' + s.fragmentShader;
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec3 aMix; attribute float aSteep; varying vec3 vMix; varying float vSteep; varying vec3 vGp; varying vec3 vGn;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvMix = aMix; vSteep = aSteep; vGp = (modelMatrix * vec4(transformed, 1.0)).xyz; vGn = normal;');
@@ -30,11 +32,22 @@ varying vec3 vMix; varying float vSteep; varying vec3 vGp; varying vec3 vGn;
 uniform vec4 uLay[3]; uniform vec3 uLayRough; uniform float uGrassTo; uniform vec3 uSnow; uniform vec3 uBorder; uniform vec4 uScar[${SCAR.max}];
 ${SURF_SAMPLE}
 vec3 gGrad; float gRough;
-// Snow caught on the worn edge above some beds.
-float bedSnow(float y) {
+// What lies on the worn edge above some beds, snow or growth: the share of beds left bare, and how far it frays.
+float bedTop(float y, float bare, float fray) {
   float b = floor(y), f = y - b, h = fract(sin(b * 91.7) * 43758.5), edge = 0.62 + 0.24 * h;
-  return step(${SETTLED.beds.toFixed(2)}, fract(h * 7.3)) * smoothstep(edge, edge + 0.06, f) * (1.0 - smoothstep(0.84, 0.97, f));
+  return step(bare, fract(h * 7.3)) * smoothstep(edge + fray, edge + 0.06 + fray, f) * (1.0 - smoothstep(0.84 + fray, 0.97 + fray, f));
 }
+float bedSnow(float y) { return bedTop(y, ${SETTLED.beds.toFixed(2)}, 0.0); }
+#ifdef PAINTED_BEDS
+// Formations: runs of beds of one colour, some a single bed thick and some several.
+float formationOf(float bed) { return floor(bed * ${(1 / (beds?.formation ?? 1)).toFixed(4)} + ${(beds?.uneven ?? 0).toFixed(2)} * sin(bed * 1.3)); }
+vec3 formationTint(float f) {
+  float h = fract(sin(f * 12.7 + 4.1) * 43758.5);
+  return h < ${(beds?.shares[0] ?? 0).toFixed(3)} ? ${beds ? tint(0) : 'vec3(1.0)'} : h < ${((beds?.shares[0] ?? 0) + (beds?.shares[1] ?? 0)).toFixed(3)} ? ${beds ? tint(1) : 'vec3(1.0)'} : h < ${((beds?.shares[0] ?? 0) + (beds?.shares[1] ?? 0) + (beds?.shares[2] ?? 0)).toFixed(3)} ? ${beds ? tint(2) : 'vec3(1.0)'} : ${beds ? tint(3) : 'vec3(1.0)'};
+}
+float formationHard(float f) { return step(0.45, fract(sin(f * 12.7 + 4.1) * 43758.5 * 3.3)); }
+#endif
+vec3 gBedTint; float gGrowth;
 // Blocks along a wall between upright cracks, for one pair of beds: x = tone, y = lean of the face along the wall.
 vec2 joints(float u, float y, float near) {
   float row = floor(y / ${JOINTS.beds.toFixed(1)}), h = fract(sin(row * 57.3 + 3.1) * 43758.5), size = mix(${JOINTS.block[0].toFixed(2)}, ${JOINTS.block[1].toFixed(2)}, h);
@@ -89,7 +102,8 @@ vec2 strata(float y) {
     gGrad += chip / (1.0 + length(chip) * ${GRAIN.soften.toFixed(1)}) * grain;
     tone += (fx.z * w.x + fy.z * w.y + fz.z * w.z) * ${SURFACES.stone.tone.toFixed(2)} * grain;
   }
-  float steep = smoothstep(${STRATA.from.toFixed(2)}, ${STRATA.to.toFixed(2)}, 1.0 - n.y) * smoothstep(${FACING.beds[0].toFixed(2)}, ${FACING.beds[1].toFixed(2)}, 1.0 - face.y) * k.z;
+  float steep = smoothstep(${from.toFixed(2)}, ${to.toFixed(2)}, 1.0 - n.y) * smoothstep(${FACING.beds[0].toFixed(2)}, ${FACING.beds[1].toFixed(2)}, 1.0 - face.y) * k.z;
+  gBedTint = vec3(1.0); gGrowth = 0.0;
   if (steep > 0.0) {
     vec4 bend = surfRead(vec2(vGp.x + vGp.z, vGp.z - vGp.x) / ${STRATA.warpSize.toFixed(1)}, ${SURF.snow.toFixed(1)});
     vec2 a1 = strata((vGp.y + bend.z * ${STRATA.warp.toFixed(2)} + rt.x * ${STRATA.rough.toFixed(2)}) / ${STRATA.bed.toFixed(2)}), a2 = strata((vGp.y + bend.z * ${STRATA.warp.toFixed(2)} + rt.x * ${STRATA.rough.toFixed(2)}) / ${(STRATA.bed * 0.27).toFixed(3)} + 7.0);
@@ -101,8 +115,24 @@ vec2 strata(float y) {
     float wet = surfRead(vec2(vGp.z, vGp.y * ${(JOINTS.stain[0] / JOINTS.stain[1]).toFixed(3)}) / ${JOINTS.stain[0].toFixed(1)}, ${SURF.soil.toFixed(1)}).z * w.x / side + surfRead(vec2(vGp.x, vGp.y * ${(JOINTS.stain[0] / JOINTS.stain[1]).toFixed(3)}) / ${JOINTS.stain[0].toFixed(1)}, ${SURF.soil.toFixed(1)}).z * w.z / side;
     tone += (jx.x + jz.x - smoothstep(0.02, 0.2, wet + far * 0.4) * ${JOINTS.stainDark.toFixed(2)}) * steep;
     gGrad += vec3(jz.y, 0.0, jx.y) * steep * fade;
+#ifdef PAINTED_BEDS
+    {
+      // A formation changes colour at the lip of a bed, where the bed above begins.
+      float py = jy + rt.x * ${(STRATA.rough / STRATA.bed).toFixed(3)}, pb = floor(py), pf = py - pb, lip = 0.62 + 0.24 * fract(sin(pb * 91.7) * 43758.5);
+      float fa = formationOf(pb), fb = formationOf(pb + 1.0), up = smoothstep(lip - 0.02, lip + 0.03 + fwidth(py) * 1.5, pf);
+      vec3 paint = mix(formationTint(fa), formationTint(fb), up);
+      // A hard formation stands out over the one below it and shades the rock under its lip.
+      paint *= 1.0 - ${(beds?.shade ?? 0).toFixed(2)} * step(0.5, fb - fa) * formationHard(fb) * smoothstep(lip - ${(beds?.under ?? 0).toFixed(2)}, lip, pf) * (1.0 - up);
+      gBedTint = mix(vec3(1.0), paint, steep);
+      float runs = surfRead(vec2((vGp.x + vGp.z) / ${(beds?.growth.run ?? 1).toFixed(1)}, pb * 0.37), ${SURF.soil.toFixed(1)}).z;
+      gGrowth = bedTop(py, ${(1 - (beds?.growth.beds ?? 0)).toFixed(2)}, (a.z - 0.1) * ${((beds?.growth.rag ?? 0) * 0.2).toFixed(3)}) * steep * smoothstep(0.0, 0.14, runs + far * 0.5) * ${(beds?.growth.cover ?? 0).toFixed(2)};
+    }
+#endif
   }
   diffuseColor.rgb *= max((1.0 + tone * 2.0) * (1.0 + far * ${TERRAIN_BLEND.macroStrength.toFixed(2)} * (1.0 - 0.6 * k.y)), 0.05);
+#ifdef PAINTED_BEDS
+  diffuseColor.rgb = mix(diffuseColor.rgb * gBedTint, ${beds ? vec(beds.growth.color) : 'vec3(0.0)'} * (1.0 + a.z * uLay[0].z * 2.0), gGrowth);
+#endif
 #ifdef SETTLED_SNOW
   {
     float rag = b.z * ${SETTLED.rag.toFixed(2)} * fade + far * ${SETTLED.patch.toFixed(2)};

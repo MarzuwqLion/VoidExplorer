@@ -5,7 +5,7 @@ import { COVER } from '../data/flora';
 import { active } from '../core/quality';
 import { valueNoise } from '../core/rng';
 import { terrainMaterial } from './terrainMaterial';
-import type { SurfId } from '../data/surfaces';
+import type { BedLook, SurfId } from '../data/surfaces';
 
 export interface TerrainDef {
   min: number;
@@ -21,6 +21,8 @@ export interface TerrainDef {
   grass?: boolean;
   /** Typical colours of the rock and the first layer, so the border between them is as crisp in colour as in texture. */
   border?: { rock: THREE.Color; soil: THREE.Color };
+  /** Rock walls painted in formations of different colours, with growth on their ledges. */
+  beds?: BedLook;
   /** Colour of the snow that settles on ledges and gentle faces. */
   snow?: number;
   /** Extra visual ring beyond the playable area (m). */
@@ -85,7 +87,7 @@ export function buildTerrainMesh(d: TerrainDef, arrays = terrainArrays(d)): THRE
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.setAttribute('aMix', new THREE.BufferAttribute(mix, 3));
   if (d.snow !== undefined) geo.setAttribute('aSteep', new THREE.BufferAttribute(steepest(arrays), 1));
-  const m = terrainMaterial(d.layers, d.grass ? active.q.grassRange * (1 + COVER.ahead) : 0, d.snow, d.border);
+  const m = terrainMaterial(d.layers, d.grass ? active.q.grassRange * (1 + COVER.ahead) : 0, d.snow, d.border, d.beds);
   for (const p of patches(geo, n)) {
     const mesh = new THREE.Mesh(p, m);
     mesh.receiveShadow = true;

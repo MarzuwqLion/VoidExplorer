@@ -70,6 +70,37 @@ export const FACING = { share: 0.75, smooth: [38, 80], beds: [0.08, 0.26] };
  * how much the rock texture breaks their edges (m), and the steepness where they appear. */
 export const STRATA = { bed: 1.9, warp: 1.6, warpSize: 26, rough: 0.55, tone: 0.3, ledge: 0.7, from: 0.28, to: 0.6 };
 
+/**
+ * Rock walls painted in formations, for land where no snow picks out the beds. from, to: the steepness (1 minus the upward part
+ * of the normal) where beds appear and are complete, gentler than STRATA's, because these hills are slopes more than cliffs.
+ * formation: how many beds a run of one colour has on average, and uneven: how much that varies (under 1 / (1.3 formation), or
+ * formations would fold back on themselves). tints: what each kind of formation multiplies the rock's colour by, and shares:
+ * how much of the wall the first three kinds take. shade: how dark the rock is under the lip of a hard formation, and under:
+ * how much of a bed's height that shadow takes. growth: colour of what grows on ledges, the share of beds that carry any, how
+ * long its runs are (m), how ragged its edges are and how much of it shows. even: how much of the soft banding by height is
+ * left in the corner colours (0 none).
+ */
+export interface BedLook {
+  from: number;
+  to: number;
+  formation: number;
+  uneven: number;
+  tints: [number, number, number][];
+  shares: number[];
+  shade: number;
+  under: number;
+  growth: { color: number; beds: number; run: number; rag: number; cover: number };
+  even: number;
+}
+export const PAINTED_BEDS: BedLook = {
+  from: 0.2, to: 0.42, formation: 2.6, uneven: 0.28,
+  tints: [[1.24, 1.17, 1.02], [1.02, 0.98, 0.95], [0.97, 0.74, 0.6], [0.68, 0.56, 0.52]],
+  shares: [0.24, 0.3, 0.28],
+  shade: 0.32, under: 0.3,
+  growth: { color: 0x4a8a5c, beds: 0.55, run: 17, rag: 0.5, cover: 0.85 },
+  even: 0.3,
+};
+
 /** Chipped stone, the close-up look of a cliff: the distances (m) over which it fades out, and how strongly its steepest creases are levelled. */
 export const GRAIN = { fade: [7, 20], soften: 3.5 };
 

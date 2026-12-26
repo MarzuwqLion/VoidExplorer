@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M75, chosen from a fresh look at both planets from the player's eye level.
+Next up: M76 Far shadows (trees, rocks and buildings beyond the 24 to 48 m reach of the moving shadow map cast none today).
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -426,3 +426,13 @@ Next up: M75, chosen from a fresh look at both planets from the player's eye lev
   - [x] Cost measured against the version before at the same spot by the landing site: draw calls unchanged, 199 at medium and 187 at low; triangles 1.649M to 1.660M at medium and 538k to 545k at low; load time 17.0 s and 11.7 s before, 17.3 s and 11.8 s after; frame time 2341 ms before and 2296 ms after on this machine's software renderer, which is within its noise
   - [x] Unit tests: bird shape, flock paths, clearances, heading and banking, mesa tiers, the border cliff, the corner butte (7 tests), and the far land's triangle budgets brought up to the measured numbers
   - [x] Full suite green, production build checked: browser suite 37 passed and 1 skipped by design (14.5 min), served code check 296 files 0 differ, preview passed; unit tests 61 files, 706 passed; 0 type errors, 0 lint problems. Not measured on a real graphics card or phone; the birds were looked at in stills, not in motion
+- [x] M75 Amara's painted walls
+  - [x] A look at both planets from the player's eye level found Korr's canyon walls crisp and Amara's valley walls soft: broad blurred bands of orange (`tests/screenshots/M75/`, left column)
+  - [x] Amara's rock is now painted in formations: runs of one to several beds in cream, plain rock, rust and dark umber, changing colour exactly at a bed's lip, with shade under the lip of a hard formation
+  - [x] Thin runs of green grow on the ledges of some beds, the way snow lies on Korr's
+  - [x] Beds show on gentler slopes than before (from 37 degrees, complete at 55), because Amara's hills are slopes more than cliffs
+  - [x] The far buttes and mesas wear the same paint; Korr is unchanged (compared picture for picture)
+  - [x] Low quality looked at: the same paint and growth
+  - [x] Cost measured with the paint on and off: draw calls and triangles unchanged (199 and 1.660M at medium by the landing site); frame time on this machine's software renderer 2682 ms with the paint and 2884 ms without at medium, 1532 ms with and 1387 ms without at low. The same build measured 2296 and 2754 ms an hour apart, so these differences are inside the noise and say only that the paint is not a large cost
+  - [x] Unit tests: which planet is painted and that every shader patch took hold, formations never fold back, the tints, the growth and the corner colours (4 tests)
+  - [x] Full suite green, production build checked: browser suite 37 passed and 1 skipped by design (13.6 min), served code check 296 files 0 differ, preview passed; unit tests 62 files, 710 passed; 0 type errors, 0 lint problems. Not measured on a real graphics card or phone

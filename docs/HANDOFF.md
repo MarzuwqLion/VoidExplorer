@@ -49,6 +49,7 @@ This round (milestones M20 to M64) rebuilt how almost everything looks and moves
 | Falling leaves | Leaves come off Amara's trees near the player, slide down the wind, land on soil, grass tops and boulders, and fly up from a blast or a runner's feet | M72 | `src/world/flora/leafFall.ts`, `LEAF_FALL` in `src/data/flora.ts`, `leaves` in `src/data/quality.ts` |
 | The lake | Ten rock stacks with trees on top stand in Amara's lake, mirrored in the water, with foam round their feet; gusts cross the water | M73 | `src/world/stacks.ts`, `src/world/water.ts`, `src/data/lake.ts`, `waterMirror` in `src/data/quality.ts` |
 | The far land and the birds | High ground at the border of a map ends in a cliff instead of a cone, far mesas step up in ledges, and three flocks of birds with beating wings wheel over Amara | M74 | `src/world/outerLand.ts` (`edgeBlend`, `mesaHeight`), `src/world/birds.ts`, `MESAS`, `MESA_EDGE`, `BIRD` and `flocks` in `src/data/ambience.ts` |
+| Painted walls | Amara's rock walls are painted in crisp formations of cream, rust and umber with green growing on their ledges, where they were soft orange bands | M75 | `PAINTED_BEDS` in `src/data/surfaces.ts`, `src/world/terrainMaterial.ts`, `beds` in `src/world/planets/amara.ts` |
 | Playing | One-file build and batch file | M64 | `Play Sojourner.bat`, `scripts/one-file.mjs` |
 
 `PLAN.md` has the detail and the measurements for every milestone. `DECISIONS.md` has the reason for each choice and how to reverse it. `tests/screenshots/M<n>/` has the pictures.
@@ -93,7 +94,6 @@ await page.screenshot({ path: 'korr.png' });
 - When climbing stairs, a boot's toe can pass a few centimetres through the step.
 - Fallen bodies can overlap small loose stones, and sink slightly into snow.
 - The dead Alpha can come to rest with one leg in the air.
-- Amara's upper slopes look soft, and one bare rock face near x 69, z 42 is plain.
 
 ## What to do next
 

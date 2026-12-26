@@ -5,6 +5,7 @@ import { AMARA, type XZ } from '../../data/layouts';
 import { ROCK } from '../../data/flora';
 import { AMARA_STACKS } from '../../data/lake';
 import { MESAS, MESA_EDGE } from '../../data/ambience';
+import { PAINTED_BEDS } from '../../data/surfaces';
 import { edgeBlend, mesaHeight } from '../outerLand';
 import { fbm, valueNoise } from '../../core/rng';
 import { amaraProps, riverX, gateSpot } from './amaraProps';
@@ -184,7 +185,8 @@ function color(x: number, z: number, h: number, slope: number): THREE.Color {
   const c = new THREE.Color();
   const n = fbm(x * 0.05, z * 0.05, SEED + 21, 3);
   if (slope > 0.22) {
-    c.copy(COL.rockA).lerp(COL.rockB, (0.5 + 0.5 * Math.sin(h * 0.9 + n * 5)) * 0.75);
+    // The beds themselves are painted by the ground's material: here only a faint drift of tone with height is left.
+    c.copy(COL.rockA).lerp(COL.rockB, (0.5 + 0.5 * PAINTED_BEDS.even * Math.sin(h * 0.9 + n * 5)) * 0.75);
     return slope < 0.32 ? c.lerp(COL.moss, 0.4) : c;
   }
   if (x < riverX(z) + 4 && h < -0.2 + 1.2 * n) return c.copy(COL.sand).lerp(COL.bed, ss(-0.5, -3.5, h));
@@ -210,7 +212,7 @@ export function amaraLevel(): PlanetLevel {
   const inside = (x: number, z: number): boolean => x > riverX(z) + 2 && x < 104 && z > -104 && z < 104, back = returnPath.s;
   return {
     id: 'amara',
-    terrain: { min: -110, max: 110, step: 1, height, color, layers: ['turf', 'gravel', 'rock'], mix, skirt: 300, outer, grass: true, border: { rock: COL.rockA.clone().lerp(COL.rockB, 0.4), soil: COL.moss } },
+    terrain: { min: -110, max: 110, step: 1, height, color, layers: ['turf', 'gravel', 'rock'], mix, skirt: 300, outer, grass: true, beds: PAINTED_BEDS, border: { rock: COL.rockA.clone().lerp(COL.rockB, 0.4), soil: COL.moss } },
     navGround: (x, z) => (inside(x, z) ? height(x, z) : null),
     prims: amaraProps({ ground: height, gateTunnel: gateSpot(A.tunnel[0], A.tunnel[1], 4), gateDen: gateSpot({ x: back[0], z: back[1] }, { x: back[7], z: back[8] }, 3.5) }),
     spawn: { ...A.spawn },
