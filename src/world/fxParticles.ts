@@ -71,7 +71,8 @@ export class SoftParticles {
   private items: Puff[] = [];
   private next = 0;
   private mat: THREE.ShaderMaterial;
-  constructor(max: number = FX.maxSmoke, additive = false) {
+  /** thick: rolling blast smoke in place of thin wisps. */
+  constructor(max: number = FX.maxSmoke, additive = false, thick = false) {
     this.pos = new Float32Array(max * 3);
     this.size = new Float32Array(max);
     this.alpha = new Float32Array(max);
@@ -92,7 +93,7 @@ export class SoftParticles {
       defines: additive ? {} : { WISPS: 1 },
     });
     if (additive) dimInHaze(this.mat);
-    this.mat.uniforms.map.value = additive ? puffTexture() : smokeTexture();
+    this.mat.uniforms.map.value = additive ? puffTexture() : smokeTexture(thick);
     this.points = new THREE.Points(geo, this.mat);
     // Sizes are in metres, so they follow whatever resolution is being drawn.
     this.points.onBeforeRender = (r) => {

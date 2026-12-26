@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { FACING, GRAIN, JOINTS, SETTLED, STRATA, SURF, SURFACES, TERRAIN_BLEND, type SurfId } from '../data/surfaces';
-import { COVER } from '../data/flora';
+import { COVER, SCAR } from '../data/flora';
+import { scarSpots } from './flora/scars';
 import { litByLamps } from './lampLight';
 import { SURF_SAMPLE, extendMaterial, surfaceTexture } from './surfaces';
 
@@ -8,12 +9,17 @@ import { SURF_SAMPLE, extendMaterial, surfaceTexture } from './surfaces';
  * Ground material: three surfaces blended by the vertex attribute aMix, with the third (rock) also projected onto
  * steep faces. Where two meet, the taller texture wins, so gravel pokes through snow instead of fading into it.
  */
+const vec = (hex: number): string => {
+  const c = new THREE.Color(hex);
+  return `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
+};
+
 export function terrainMaterial(layers: [SurfId, SurfId, SurfId], grassRange = 0, snow?: number, border?: { rock: THREE.Color; soil: THREE.Color }): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
   const pack = layers.map((id) => new THREE.Vector4(SURFACES[id].size, SURFACES[id].bump, SURFACES[id].tone, SURF[id]));
   const rough = new THREE.Vector3(...layers.map((id) => SURFACES[id].rough));
   return litByLamps(extendMaterial(m, 'terrain' + (snow === undefined ? '' : ':snow'), (s) => {
-    Object.assign(s.uniforms, { uSurfTex: surfaceTexture, uLay: { value: pack }, uLayRough: { value: rough }, uGrassTo: { value: grassRange }, uSnow: { value: new THREE.Color(snow ?? 0) }, uBorder: { value: border ? new THREE.Vector3(border.rock.r - border.soil.r, border.rock.g - border.soil.g, border.rock.b - border.soil.b) : new THREE.Vector3() } });
+    Object.assign(s.uniforms, { uScar: scarSpots, uSurfTex: surfaceTexture, uLay: { value: pack }, uLayRough: { value: rough }, uGrassTo: { value: grassRange }, uSnow: { value: new THREE.Color(snow ?? 0) }, uBorder: { value: border ? new THREE.Vector3(border.rock.r - border.soil.r, border.rock.g - border.soil.g, border.rock.b - border.soil.b) : new THREE.Vector3() } });
     if (snow !== undefined) s.fragmentShader = '#define SETTLED_SNOW\n' + s.fragmentShader;
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec3 aMix; attribute float aSteep; varying vec3 vMix; varying float vSteep; varying vec3 vGp; varying vec3 vGn;')
@@ -21,7 +27,7 @@ export function terrainMaterial(layers: [SurfId, SurfId, SurfId], grassRange = 0
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
 varying vec3 vMix; varying float vSteep; varying vec3 vGp; varying vec3 vGn;
-uniform vec4 uLay[3]; uniform vec3 uLayRough; uniform float uGrassTo; uniform vec3 uSnow; uniform vec3 uBorder;
+uniform vec4 uLay[3]; uniform vec3 uLayRough; uniform float uGrassTo; uniform vec3 uSnow; uniform vec3 uBorder; uniform vec4 uScar[${SCAR.max}];
 ${SURF_SAMPLE}
 vec3 gGrad; float gRough;
 // Snow caught on the worn edge above some beds.
@@ -110,6 +116,12 @@ vec2 strata(float y) {
 #endif
   // Soil sits in shade between the blades, out to where the grass thins away.
   if (uGrassTo > 0.0) diffuseColor.rgb *= mix(1.0, ${COVER.under.toFixed(2)}, smoothstep(0.35, 0.8, vMix.x) * smoothstep(${STRATA.to.toFixed(2)}, ${(STRATA.from * 0.5).toFixed(2)}, 1.0 - n.y) * (1.0 - smoothstep(0.45, 1.15, length(vViewPosition) / uGrassTo)));
+  // Marks eaten or burnt into the ground: soot in the middle of a burn, scorched earth round it. They go as the grass comes back.
+  for (int i = 0; i < ${SCAR.max}; i++) {
+    vec4 sc = uScar[i]; float burnt = step(sc.z, 0.0);
+    float sk = min(1.0, sc.w * 2.5) * (1.0 - smoothstep(mix(0.6, 0.15, burnt), 1.0, length(vGp.xz - sc.xy) / abs(sc.z) + (a.z + b.z) * 0.4));
+    diffuseColor.rgb = mix(diffuseColor.rgb, mix(${vec(SCAR.acid.ground)}, mix(${vec(SCAR.burn.singe)} * 0.5, ${vec(SCAR.burn.ground)}, smoothstep(0.25, 0.8, sk)), burnt), sk * mix(0.7, 0.95, burnt));
+  }
   gRough = dot(uLayRough, k) + (a.w * k.x + b.w * k.y + rt.y * k.z) * 0.35;
 }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(gRough, 0.05, 1.0);')

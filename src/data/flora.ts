@@ -9,6 +9,24 @@ export const LOD = {
 /** One-off props are joined into one mesh per square of this size (m). */
 export const PROP_PATCH = 45;
 /** Re-sort plants after the camera moves this far (m) or turns past this cosine; padding (m) kept around the view. */
+/**
+ * Marks left in the grass. max: how many at once. down: seconds to lie flat. flat: share of its height a blade loses, and how
+ * far it falls sideways (share of its height). Per kind: seconds it stays down, seconds to stand back up, and the colour it
+ * takes. burn.r: radius of a blast's mark (m).
+ */
+export const SCAR = {
+  max: 6,
+  down: 0.3,
+  flat: 0.86,
+  fall: 0.85,
+  /** How far past an acid pool's edge the grass goes down, as a share of its radius. */
+  reach: 1.12,
+  /** ground: the colour the soil under it takes. */
+  acid: { hold: 4.5, back: 9, tint: 0x9a8a2a, ground: 0x4a4418 },
+  /** singe: the colour at the edge of a burn, where the grass is only scorched. */
+  burn: { hold: 20, back: 8, tint: 0x0b0906, singe: 0x5a4416, ground: 0x0c0a08, r: 2.6 },
+} as const;
+
 export const LOD_STEP = { move: 1.2, turn: 0.997, pad: 5 };
 
 /** Coral-fan trees, modelled 10 m tall and scaled to fit. Leaves per mesh, leaf length per mesh, tube sides per mesh. */

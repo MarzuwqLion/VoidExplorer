@@ -1,10 +1,11 @@
 import * as THREE from 'three';
-import { COVER } from '../../data/flora';
+import { COVER, SCAR } from '../../data/flora';
 import { Rng } from '../../core/rng';
 import { extendMaterial, surface } from '../surfaces';
 import { swayTime } from '../sway';
 import type { GroundMap } from './groundMap';
 import { THROUGH_GLSL, WIND_GLSL, leafShade } from './leafMaterial';
+import { scarSpots } from './scars';
 
 export interface CoverOpts {
   count: number;
@@ -20,12 +21,16 @@ export interface CoverOpts {
 }
 
 const f = (n: number): string => n.toFixed(4);
+const vec = (hex: number): string => {
+  const c = new THREE.Color(hex);
+  return `vec3(${f(c.r)}, ${f(c.g)}, ${f(c.b)})`;
+};
 /** Everything one plant needs, worked out from its fixed seed and the terrain textures. */
 const PLACE = `
 attribute vec4 aSeed;
 uniform sampler2D uGround; uniform sampler2D uGroundCol; uniform sampler2D uGrow;
-uniform vec4 uPatch; uniform vec4 uMap; uniform vec4 uKind; uniform vec3 uFoot;
-varying vec4 vCover;
+uniform vec4 uPatch; uniform vec4 uMap; uniform vec4 uKind; uniform vec3 uFoot; uniform vec4 uScar[${SCAR.max}];
+varying vec4 vCover; varying vec2 vScar;
 ${WIND_GLSL}
 vec2 cvW; float cvS; float cvY; vec2 cvR;
 void placeCover() {
@@ -41,14 +46,25 @@ void placeCover() {
   cvY = textureLod(uGround, q, 0.0).r;
   cvR = vec2(cos(aSeed.z), sin(aSeed.z));
   vCover = vec4(textureLod(uGroundCol, q, 0.0).rgb, 0.0);
+  // Marks in the grass: x is how far down it lies, y how much of that is burnt.
+  vScar = vec2(0.0);
+  for (int i = 0; i < ${SCAR.max}; i++) {
+    vec4 s = uScar[i]; float rr = abs(s.z), burnt = step(s.z, 0.0), k = s.w * (1.0 - smoothstep(rr * mix(0.7, 0.3, burnt), rr * 1.05, length(cvW - s.xy)));
+    vScar = max(vScar, vec2(k, k * burnt));
+  }
 }
 vec3 turnCover(vec3 v) { return vec3(v.x * cvR.x + v.z * cvR.y, v.y, v.z * cvR.x - v.x * cvR.y); }
 `;
 const MOVE = `
 vec3 transformed = turnCover(position) * cvS;
 {
-  float h = max(position.y, 0.0);
-  vec3 w = windAt(cvW, aSeed.w) * uKind.w * h * h * (0.6 + cvS);
+  float h = max(position.y, 0.0), lie = vScar.x;
+#ifdef COVER_SHRINKS
+  transformed *= 1.0 - lie;
+#else
+  transformed = vec3(transformed.x + cvR.x * transformed.y * lie * ${f(SCAR.fall)}, transformed.y * (1.0 - lie * ${f(SCAR.flat)}), transformed.z + cvR.y * transformed.y * lie * ${f(SCAR.fall)});
+#endif
+  vec3 w = windAt(cvW, aSeed.w) * uKind.w * h * h * (0.6 + cvS) * (1.0 - lie);
   vec2 away = cvW - uFoot.xz; float d = length(away);
   float press = (1.0 - smoothstep(${f(COVER.press * 0.35)}, ${f(COVER.press)}, d)) * step(abs(cvY - uFoot.y), 1.5);
   w.xz += away / max(d, 0.05) * press * h * 0.42; w.y -= press * h * cvS * 0.62;
@@ -89,19 +105,20 @@ export class GroundCover {
     return extendMaterial(m, 'cover' + (o.blades ? ':blades' : ''), (s) => {
       Object.assign(s.uniforms, {
         uGround: { value: map.height }, uGroundCol: { value: map.color }, uGrow: { value: map.grow }, uWindT: swayTime,
-        uPatch: { value: this.patch }, uFoot: { value: this.foot }, uMap: { value: new THREE.Vector4(map.min, map.size, 1 / map.n, 1 / grow.width) }, uKind: { value: new THREE.Vector4(o.size[0], o.size[1], o.clear, o.sway) },
+        uPatch: { value: this.patch }, uFoot: { value: this.foot }, uScar: scarSpots, uMap: { value: new THREE.Vector4(map.min, map.size, 1 / map.n, 1 / grow.width) }, uKind: { value: new THREE.Vector4(o.size[0], o.size[1], o.clear, o.sway) },
       });
-      s.vertexShader = s.vertexShader
+      s.vertexShader = (o.blades ? '' : '#define COVER_SHRINKS\n') + s.vertexShader
         .replace('#include <common>', '#include <common>\n' + PLACE)
         .replace('#include <beginnormal_vertex>', 'placeCover();\n#include <beginnormal_vertex>\nobjectNormal = turnCover(objectNormal);')
         .replace('#include <begin_vertex>', MOVE);
       if (!o.blades) return;
       s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec4 vCover;')
+        .replace('#include <common>', '#include <common>\nvarying vec4 vCover; varying vec2 vScar;')
         .replace('#include <color_fragment>', `
 float bladeT = vCover.a;
 vec3 bladeTip = mix(vCover.rgb, vec3(${f(tip.r)}, ${f(tip.g)}, ${f(tip.b)}), ${f(COVER.tip.mix)} * bladeT) * ${f(COVER.tip.bright)};
-diffuseColor.rgb = mix(vCover.rgb * ${f(COVER.root)}, bladeTip, bladeT);`)
+diffuseColor.rgb = mix(vCover.rgb * ${f(COVER.root)}, bladeTip, bladeT);
+diffuseColor.rgb = mix(diffuseColor.rgb, mix(${vec(SCAR.acid.tint)}, mix(${vec(SCAR.burn.singe)}, ${vec(SCAR.burn.tint)}, smoothstep(0.45, 0.95, vScar.x)), step(0.5 * vScar.x, vScar.y)) * (0.6 + 0.4 * bladeT), min(1.0, vScar.x * 1.5) * 0.92);`)
         .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);')
         .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>' + THROUGH_GLSL.replace('LEAF_MASK', '(bladeT * bladeT)'));
     });

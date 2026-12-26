@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { valueNoise } from '../core/rng';
-import { FX } from '../data/fx';
+import { BLAST_LOOK, FX } from '../data/fx';
 
 const hasDoc = typeof document !== 'undefined';
 const tmpM = new THREE.Matrix4();
@@ -34,15 +34,17 @@ export function puffTexture(): THREE.Texture | null {
 }
 
 /** Four wisps of smoke in a square: alpha is how thick it is, brightness how much light reaches it from above. */
-let wisps: THREE.DataTexture | null = null;
-export function smokeTexture(): THREE.DataTexture {
-  if (wisps) return wisps;
+const wisps: Record<string, THREE.DataTexture> = {};
+/** rolling: thick smoke with hardly a gap in it, for blasts. Otherwise thin wisps. */
+export function smokeTexture(rolling = false): THREE.DataTexture {
+  const key = rolling ? 'thick' : 'thin', look = rolling ? BLAST_LOOK.billow : FX.wisp;
+  if (wisps[key]) return wisps[key];
   const n = FX.wisp.size, px = new Uint8Array(n * n * 4), half = n / 2;
   const thick = (x: number, y: number, seed: number): number => {
     let s = 0, a = 0.5, f = 2.6;
     for (let i = 0; i < 4; i++, a *= 0.55, f *= 2.05) s += a * valueNoise(x * f + seed * 9.7, y * f + i * 5.1, seed + i);
     const r = Math.hypot(x, y);
-    return Math.min(1, Math.max(0, (s - FX.wisp.gap - r * r * 0.62) * FX.wisp.dense)) * Math.max(0, 1 - r) ** 0.35;
+    return Math.min(1, Math.max(0, (s - look.gap - r * r * look.round) * look.dense)) * Math.max(0, 1 - r) ** 0.35;
   };
   for (let y = 0; y < n; y++)
     for (let x = 0; x < n; x++) {
@@ -50,10 +52,10 @@ export function smokeTexture(): THREE.DataTexture {
       px[i] = px[i + 1] = px[i + 2] = 255 * Math.min(1, Math.max(0, 0.72 + (d - thick(u, v - 0.14, seed + 3)) * 1.1));
       px[i + 3] = 255 * d;
     }
-  wisps = new THREE.DataTexture(px, n, n);
-  wisps.magFilter = wisps.minFilter = THREE.LinearFilter;
-  wisps.needsUpdate = true;
-  return wisps;
+  const tex = (wisps[key] = new THREE.DataTexture(px, n, n));
+  tex.magFilter = tex.minFilter = THREE.LinearFilter;
+  tex.needsUpdate = true;
+  return tex;
 }
 
 /** Muzzle flash: a white-hot core throwing uneven petals of flame. */

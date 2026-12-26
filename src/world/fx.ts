@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FX } from '../data/fx';
+import { BLAST_LOOK, FX } from '../data/fx';
 import { Chunks, Decals, Rings, flashTexture, puffTexture } from './fxPools';
 import { Beams } from './beams';
 import { Fireballs } from './fireballs';
@@ -23,10 +23,15 @@ export class Fx {
   readonly decals = new Decals();
   readonly rings = new Rings();
   readonly smoke = new SoftParticles();
+  /** Thick rolling smoke that blasts leave behind. */
+  readonly billow = new SoftParticles(BLAST_LOOK.maxPuffs, false, true);
   readonly sparks = new Sparks();
   readonly shield = new ShieldBubble();
   private blastLight: THREE.PointLight;
   private blastT = 0;
+  private glowPower: number = FX.blastLight;
+  private glowTime: number = FX.blastLightTime;
+  private tint = new THREE.Color();
   private shieldCenter = new THREE.Vector3();
   readonly fire = new Fireballs();
   private beams = new Beams(FX.maxTracers);
@@ -50,7 +55,7 @@ export class Fx {
     const chipMat = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0.1, flatShading: true });
     this.chips = new Chunks(new THREE.IcosahedronGeometry(0.5, 0), chipMat, FX.maxChunks);
     this.blastLight = new THREE.PointLight(0xffa050, 0, FX.blastLightRange, 2);
-    this.group.add(this.casings.mesh, this.chips.mesh, this.decals.mesh, this.rings.mesh, this.smoke.points, this.sparks.lines, this.shield.mesh, this.fire.mesh, this.beams.mesh, this.blastLight);
+    this.group.add(this.casings.mesh, this.chips.mesh, this.decals.mesh, this.rings.mesh, this.smoke.points, this.billow.points, this.sparks.lines, this.shield.mesh, this.fire.mesh, this.beams.mesh, this.blastLight);
     this.pPos = new Float32Array(MAX_PARTS * 3);
     this.pCol = new Float32Array(MAX_PARTS * 3);
     this.partGeo = new THREE.BufferGeometry();
@@ -70,6 +75,9 @@ export class Fx {
     this.group.add(this.flash);
     this.flashLight = new THREE.PointLight(0xffc070, 0, 8, 2);
     this.group.add(this.flashLight);
+    // Snow drifts, ice and glass are see-through too, and three draws see-through things of one rank in no fixed order: a far
+    // drift would be painted over a near fireball. Effects take a later rank.
+    for (const o of this.group.children) o.renderOrder ||= FX.order;
   }
 
   tracer(a: THREE.Vector3, b: THREE.Vector3, color: number, life = 0.07): void {
@@ -105,18 +113,45 @@ export class Fx {
     if (y === null || p.y - y > 3) return;
     this.decals.add(new THREE.Vector3(p.x, y, p.z), UP, size * (0.7 + Math.random() * 0.6), color);
   }
-  /** Mortar or explosive blast: flash, fireball sparks, chips, smoke column, shockwave ring and a scorch mark. */
-  blast(p: THREE.Vector3): void {
+  /** A flash of coloured light from a point that dies away over time (s). */
+  glow(p: THREE.Vector3Like, color: number, power: number, time: number): void {
+    this.blastLight.position.set(p.x, p.y + 1, p.z);
+    this.blastLight.color.set(color);
+    this.glowPower = power;
+    this.blastT = this.glowTime = time;
+  }
+  /** One glowing drop thrown with a set velocity. */
+  fling(p: THREE.Vector3Like, v: THREE.Vector3Like, color: number, life: number, gravity = -9): void {
+    const i = this.partIdx++ % MAX_PARTS, c = this.tint.set(color);
+    Object.assign(this.parts[i], { vx: v.x, vy: v.y, vz: v.z, life, max: life, g: gravity, r: c.r, gC: c.g, b: c.b });
+    this.pPos.set([p.x, p.y, p.z], i * 3);
+  }
+  /**
+   * Mortar or explosive blast: flash, a fireball with smaller bursts after it, sparks, embers, chips, smoke that rolls up and
+   * hangs, what the ground throws out low (dust: its colour), a shockwave ring and a scorch mark.
+   */
+  blast(p: THREE.Vector3, dust: number = FX.dustColor): void {
+    const B = BLAST_LOOK, S = B.smoke, size = FX.fireballSize;
     this.burst(p, 40, 0xffa040, 9, 0.7, -10, 1.2);
+    this.burst(p, B.embers.n, 0xff8a30, B.embers.speed, B.embers.life, B.embers.fall, 1.6);
     this.sparks.spray(p, UP, 24, 11, 0xffb050);
     for (let i = 0; i < 12; i++) this.chips.spawn(p.clone().add(new THREE.Vector3(0, 0.2, 0)), new THREE.Vector3((Math.random() - 0.5) * 9, 4 + Math.random() * 6, (Math.random() - 0.5) * 9), FX.chunkLife, this.floor(p), FX.chunkSize * 2.2, FX.rockChips);
-    this.smoke.burst(p, 10, 2.2, 1.8, 2.6, 0.8, 3.2, 0.55, FX.smokeColor);
-    this.smoke.burst(p, 6, 3.5, 0.4, 1.4, 0.6, 2.2, 0.4, FX.dustColor);
-    this.fire.add(p.clone().setY(p.y + FX.fireballSize * 0.35), FX.fireballSize);
+    // Smoke lit from the fire below in the first moment, then the dark column.
+    this.billow.burst(p.clone().setY(p.y + 0.5), S.lit, 2.6, S.rise * 1.4, 0.8, 0.8, 2.6, 0.5, S.litColor);
+    for (let i = 0; i < S.n; i++) {
+      const a = Math.random() * Math.PI * 2, out = Math.random() * 1.6, k = i / S.n;
+      this.billow.emit({ x: p.x + Math.cos(a) * 0.4, y: p.y + 0.5 + k * 1.2, z: p.z + Math.sin(a) * 0.4 }, { x: Math.cos(a) * out, y: S.rise * (0.45 + k * 0.9), z: Math.sin(a) * out }, S.life * (0.6 + 0.4 * k), S.size[0], S.size[1] * (0.7 + 0.5 * Math.random()), S.alpha, S.color);
+    }
+    this.smoke.burst(p, 6, 3.5, 0.4, 1.4, 0.6, 2.2, 0.4, dust);
+    this.thump(p, B.skirt.speed, dust, B.skirt.size);
+    this.fire.add(p.clone().setY(p.y + size * 0.35), size);
+    for (let i = 0; i < B.lobes.n; i++) {
+      const a = Math.random() * Math.PI * 2, out = B.lobes.out * size * (0.55 + Math.random() * 0.45);
+      this.fire.add(new THREE.Vector3(p.x + Math.cos(a) * out, p.y + size * (0.35 + B.lobes.up * Math.random()), p.z + Math.sin(a) * out), size * B.lobes.size, B.lobes.gap * (i + 1));
+    }
     this.rings.add(p, FX.ringRadius, 0xffb070);
     this.splat(p, FX.scorchColor, FX.scorchSize);
-    this.blastLight.position.copy(p).y += 1;
-    this.blastT = FX.blastLightTime;
+    this.glow(p, 0xffa050, FX.blastLight, FX.blastLightTime);
   }
   /** Dust or snow thrown outward from under the shuttle, at an angle round the pad. */
   downwash(p: THREE.Vector3, color: number): void {
@@ -211,12 +246,13 @@ export class Fx {
     this.decals.update(dt);
     this.rings.update(dt);
     this.smoke.update(dt);
+    this.billow.update(dt);
     this.sparks.update(dt);
     this.shield.update(dt, this.shieldCenter);
     this.fire.update(dt);
     if (this.blastT > 0) {
       this.blastT = Math.max(0, this.blastT - dt);
-      this.blastLight.intensity = FX.blastLight * (this.blastT / FX.blastLightTime) ** 2;
+      this.blastLight.intensity = this.glowPower * (this.blastT / this.glowTime) ** 2;
     }
     if (this.flashT > 0) {
       this.flashT -= dt;

@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { FOREMAN, SPITTER } from '../data/enemies';
-import { HAZARD_LOOK as H } from '../data/fx';
+import { FX, HAZARD_LOOK as H } from '../data/fx';
 import { Beams } from '../world/beams';
 import type { GroundFn } from '../world/fx';
-import { dimInHaze } from '../world/haze';
+import { dimInHaze, haze } from '../world/haze';
 import { NOISE_GLSL } from '../world/skyShader';
 import { glowTexture } from '../world/space';
 import { ammoCrate } from '../world/models/ammoCrate';
@@ -11,21 +11,34 @@ import { kitMaterial } from '../world/models/registry';
 import type { Director } from './director';
 import { lobAt } from './projectiles';
 
-const BASE = 'varying vec2 vQ; varying vec4 vI; attribute vec4 aInfo; void main() { vQ = vec2(position.x, position.z); vI = aInfo; gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0); }';
-/** Info: x = age (s), y = seed, z = how much of the pool is left (0-1). */
-const POOL = `varying vec2 vQ; varying vec4 vI; uniform float uTime;
+const BASE = 'varying vec2 vQ; varying vec4 vI; varying vec3 vW; attribute vec4 aInfo; void main() { vQ = vec2(position.x, position.z); vI = aInfo; vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
+const rgb = (hex: number): string => {
+  const c = new THREE.Color(hex);
+  return `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
+};
+/**
+ * Info: x = age (s), y = seed, z = how much of the pool is left (0-1). A dark liquid that shows the sky at a low angle and the
+ * sun as a glint, with a rounded bright rim, slow glowing veins, and bubbles that swell and burst into rings.
+ */
+const POOL = `varying vec2 vQ; varying vec4 vI; varying vec3 vW; uniform float uTime; uniform vec3 uSun;
 ${NOISE_GLSL}
 void main() {
-  float r = length(vQ), a = atan(vQ.y, vQ.x), wob = fbm3(vec3(vQ * 2.3, vI.y + uTime * 0.15), 4), edge = vI.z * (0.72 + wob * 0.5) - r;
+  float r = length(vQ), wob = fbm3(vec3(vQ * 2.3, vI.y + uTime * 0.15), 3), edge = vI.z * (0.72 + wob * 0.5) - r;
   if (edge < 0.0) discard;
-  float swirl = fbm3(vec3(vQ * 4.0 + wob * 2.0, vI.y + uTime * 0.35), 4), skin = smoothstep(0.1, 0.0, edge);
-  vec3 c = mix(vec3(0.02, 0.07, 0.01), vec3(0.17, 0.36, 0.03), smoothstep(0.3, 0.72, swirl));
+  vec2 q = vQ * 3.4 + wob * 1.6; float e = 0.07, tt = vI.y + uTime * 0.32;
+  float h0 = fbm3(vec3(q, tt), 3), hx = fbm3(vec3(q + vec2(e, 0.0), tt), 2), hz = fbm3(vec3(q + vec2(0.0, e), tt), 2), h1 = fbm3(vec3(q, tt), 2);
   // Bubbles swell in a loose grid and burst into a thin ring.
-  vec2 g = vQ * 6.5 + vI.y, id = floor(g), f = fract(g) - 0.5; float k = h31(vec3(id, vI.y)), b = fract(uTime * (0.45 + k * 0.7) + k * 9.0), d = length(f - (vec2(h31(vec3(id, 3.0)), h31(vec3(id, 7.0))) - 0.5) * 0.4), br = 0.3 * sqrt(b) * (0.4 + k * 0.6);
-  float dome = smoothstep(br, br - 0.05, d) * step(b, 0.86), lip = smoothstep(0.05, 0.0, abs(d - br));
-  c += vec3(0.5, 0.95, 0.12) * (lip * 0.6 + dome * 0.14) + vec3(1.0) * smoothstep(0.08, 0.0, length(f - vec2(-0.07, 0.07))) * dome * 0.5;
-  c += vec3(0.5, 0.95, 0.12) * skin * (0.35 + swirl) + vec3(0.4, 0.8, 0.1) * pow(swirl, 4.0) * 1.6;
-  gl_FragColor = vec4(c, mix(0.88, 1.0, skin) * smoothstep(0.0, 0.03, edge));
+  vec2 g = vQ * 5.5 + vI.y, id = floor(g), f = fract(g) - 0.5; float k = h31(vec3(id, vI.y)), b = fract(uTime * (0.4 + k * 0.6) + k * 9.0);
+  vec2 off = f - (vec2(h31(vec3(id, 3.0)), h31(vec3(id, 7.0))) - 0.5) * 0.45; float d = length(off), br = 0.3 * sqrt(b) * (0.35 + k * 0.65) * step(0.35, k);
+  float dome = smoothstep(br, br * 0.55, d) * step(b, 0.84) * step(0.001, br), lip = smoothstep(0.045, 0.0, abs(d - br)) * step(0.001, br) * (b < 0.84 ? 0.5 : (1.0 - b) * 9.0);
+  float skin = smoothstep(0.1, 0.0, edge);
+  vec3 N = normalize(vec3((h1 - hx) / e * 0.2, 1.0, (h1 - hz) / e * 0.2) + vec3(off.x, 0.0, off.y) * dome * 3.0 / max(br, 0.05) * 0.35 + vec3(vQ.x, 0.0, vQ.y) / max(r, 0.01) * skin * 1.1);
+  vec3 V = normalize(cameraPosition - vW), R = reflect(-V, N);
+  float F = 0.06 + 0.94 * pow(1.0 - max(dot(N, V), 0.0), 4.0), glint = pow(max(dot(R, normalize(uSun)), 0.0), 220.0) * 5.0 + pow(max(dot(R, normalize(uSun)), 0.0), 24.0) * 0.35;
+  vec3 c = mix(${rgb(H.acidDeep)}, ${rgb(H.acidThin)}, smoothstep(0.32, 0.72, h0) * 0.8 + skin * 0.5);
+  c = mix(c, ${rgb(H.acidSky)} * (0.45 + 0.55 * max(R.y, 0.0)), F) + vec3(1.0, 0.98, 0.85) * glint;
+  c += ${rgb(H.acid)} * (pow(h0, 3.0) * 1.1 + skin * skin * (0.7 + h0 * 0.9) + lip * 1.3 + dome * 0.12);
+  gl_FragColor = vec4(c, mix(0.93, 1.0, skin) * smoothstep(0.0, 0.035, edge));
 }`;
 /** Info: x = warning progress 0-1 (over 1 = landed). */
 const WARN = `varying vec2 vQ; varying vec4 vI; uniform float uTime;
@@ -84,13 +97,16 @@ export class HazardViews {
     dg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(H.maxLasers * 3), 3));
     this.dots = new THREE.Points(dg, dimInHaze(new THREE.PointsMaterial({ size: H.dotSize, map: typeof document === 'undefined' ? null : glowTexture('rgba(255,200,180,1)', 'rgba(255,30,10,0)', 64), color: 0xff6a50, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
     this.group.add(this.blobs, this.pools, this.warns, this.walls, this.crates, this.dots, this.beams.mesh);
-    for (const o of this.group.children) o.frustumCulled = false;
+    for (const o of this.group.children) {
+      o.frustumCulled = false;
+      o.renderOrder = FX.order;
+    }
     this.dots.visible = false;
     for (const im of [this.blobs, this.pools, this.warns, this.walls, this.crates]) im.count = 0;
   }
   private make(geo: THREE.BufferGeometry, vertexShader: string, fragmentShader: string, max: number, o: THREE.ShaderMaterialParameters): THREE.InstancedMesh {
     geo.setAttribute('aInfo', new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4));
-    return new THREE.InstancedMesh(geo, new THREE.ShaderMaterial({ uniforms: { uTime: this.time }, vertexShader, fragmentShader, transparent: true, depthWrite: false, ...o }), max);
+    return new THREE.InstancedMesh(geo, new THREE.ShaderMaterial({ uniforms: { uTime: this.time, uSun: haze.sunDir as unknown as THREE.IUniform }, vertexShader, fragmentShader, transparent: true, depthWrite: false, ...o }), max);
   }
   /** Lay a disc on the ground at the slope found around it. */
   private lie(x: number, y: number, z: number, r: number, out: THREE.Matrix4): void {

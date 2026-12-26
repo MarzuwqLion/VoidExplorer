@@ -4,6 +4,8 @@ import type { WeaponPose } from '../player/view';
 import type { WalkWorld } from '../world/walkWorld';
 import { Combat } from '../world/combat';
 import { Fx } from '../world/fx';
+import { AcidFumes, acidSplash } from '../world/acidFx';
+import { SPITTER } from '../data/enemies';
 import { rng } from '../core/rng';
 import { WEAPONS, WEAPON_ORDER } from '../data/weapons';
 import { FEEL, SHAKE } from '../data/tuning';
@@ -48,6 +50,7 @@ export abstract class FieldScene extends WalkScene {
   };
   /** Colour of what a landing body throws up. */
   protected dust: number = FX.dustColor;
+  private fumes = new AcidFumes();
 
   protected setupField(world: WalkWorld): void {
     this.setupWalk(world);
@@ -117,10 +120,8 @@ export abstract class FieldScene extends WalkScene {
     this.three.add(this.overlay.group);
     this.onExit(() => this.enemyViews.dispose());
     d.events.on('sound', (e) => this.playAt(e.id, e.pos));
-    d.events.on('splash', (p) => this.fx.burst(p, 24, 0x9aff40, 5, 0.6, -8, 1));
-    d.events.on('blast', (p) => {
-      this.fx.blast(p);
-    });
+    d.events.on('splash', (p) => acidSplash(this.fx, p, SPITTER.radius));
+    d.events.on('blast', (p) => this.fx.blast(p, this.dust));
     d.events.on('quake', (q) => this.quake(q.pos, q.amount));
     d.events.on('pickup', (k) => {
       g.ui.toast('+' + k.amount + ' ' + WDEFS[k.kind].name + ' rounds', 'ammo');
@@ -267,6 +268,7 @@ export abstract class FieldScene extends WalkScene {
     for (const id of this.commander.heard) this.clicks(id);
     this.post.hit = this.hitReact;
     this.fx.setShieldCenter(this.world.chest());
+    this.fumes.update(this.fx, frameDt, this.director.proj.pools, this.director.proj.lobs, SPITTER.poolTime);
     this.fx.update(frameDt);
     this.enemyViews.update(frameDt, alpha, this.game.debug.aiLabels, this.camera);
     this.overlay.update(this.game.debug.showNav, this.game.debug.showColliders);

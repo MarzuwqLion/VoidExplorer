@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M66, chosen from a fresh look at every screen a player sees.
+Next up: M67 (the star map).
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -350,3 +350,12 @@ Next up: M66, chosen from a fresh look at every screen a player sees.
   - [x] the vault's wheel turns, its door swings open on a lit cabinet, and a hand takes the samples (unit tests, photos)
   - [x] on Korr the shuttle flies in over the cliffs, waits in the air while someone stands on the pad, lands in blown snow and lowers its ramp (unit tests, photos)
   - [x] full suite green: 646 unit, 37 browser (1 skipped), production build checked
+- [x] M66 Fights leave their mark
+  - [x] Acid pool reads as liquid at low and medium quality: dark body, bright rim, sky in it at a low angle, sun glint; fumes and hopping drops rise from it (looked at both)
+  - [x] Grass inside a pool lies down and yellows, and stands back up after the pool has dried; grass in a blast is burnt flat and black, and the soil or snow under both darkens for the same time
+  - [x] Acid landing throws a crown of drops, a puff of vapour and a flash of green light. It leaves no dark stain mark: that drew as a black hole over the pool, and the yellowed patch is the aftermath instead
+  - [x] Blast: fireball starts white-hot with no black holes, two smaller bursts follow, thick smoke rolls up and hangs, dust or snow is thrown out low, embers fall
+  - [x] Found on the way: on Korr far snow drifts were drawn over near fireballs as pale slabs. Effects now have their own drawing rank (looked at from three sides)
+  - [x] Draw calls in a fight at low quality: 166 on Amara, 199 on Korr, under 300; pools and smoke cost nothing while idle
+  - [x] Unit tests: the grass marks' timeline and limit, both smoke textures, the new effect calls, the drawing rank (12 new, 658 in all)
+  - [x] Full suite green (37 passed, 1 skipped by design), production build checked

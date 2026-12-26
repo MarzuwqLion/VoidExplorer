@@ -17,8 +17,10 @@ import { WalkWorld, type Interactable } from '../world/walkWorld';
 import { buildLevelView, type LevelView } from '../world/levelView';
 import { buildGroundMap, disposeGroundMap, type GroundMap } from '../world/flora/groundMap';
 import { Meadow } from '../world/flora/meadow';
+import { Scars } from '../world/flora/scars';
 import { buildWater } from '../world/water';
-import { COVER } from '../data/flora';
+import { COVER, SCAR } from '../data/flora';
+import { SPITTER } from '../data/enemies';
 import { Tracks } from '../world/tracks';
 import { terrainArrays, buildTerrainMesh, drawnGround } from '../world/terrain';
 import { PlanetLight } from '../world/planetLight';
@@ -61,6 +63,8 @@ export class PlanetScene extends FieldScene {
   private shuttleCollider: import('@dimforge/rapier3d-compat').Collider | null = null;
   private view!: LevelView;
   private meadow: Meadow | null = null;
+  /** Where acid has eaten into the ground and blasts have burnt it. */
+  private scars = new Scars();
   readonly nodes = new Map<string, { def: NodeDef; view: THREE.Group; y: number; done: boolean; target: ScanTarget }>();
   /** Gates, crates, cores, the beacon, the vault and the shuttle coming in. */
   works!: PlanetWorks;
@@ -98,6 +102,9 @@ export class PlanetScene extends FieldScene {
     });
     this.setupField(world);
     this.lastInside.copy(world.player.pos);
+    // Acid lays the grass down and eats into the soil for a while; a blast burns both.
+    this.director.events.on('splash', (p) => this.scars.add(p.x, p.z, SPITTER.radius * SCAR.reach, 'acid'));
+    this.director.events.on('blast', (p) => this.scars.add(p.x, p.z, SCAR.burn.r, 'burn'));
     const terrain = buildTerrainMesh(level.terrain, arrays);
     this.three.add(terrain);
     const ground = drawnGround(level.terrain, arrays);
@@ -164,6 +171,7 @@ export class PlanetScene extends FieldScene {
   private grow(map: GroundMap, vines: VineSpot[]): void {
     this.meadow = new Meadow(map, this.level.terrain.height, this.world.level.prims, this.level.keepClear ?? [], vines);
     this.three.add(this.meadow.group, buildWater(this.level.water!, map));
+
     this.onExit(() => disposeGroundMap(map));
   }
 
@@ -363,6 +371,7 @@ export class PlanetScene extends FieldScene {
     this.camera.updateMatrixWorld();
     this.view.update(this.camera);
     this.meadow?.update(this.camera, p);
+    this.scars.update(frameDt);
     if (this.lamp) this.lamp.position.set(p.x, p.y + SUIT_LAMP.up, p.z).addScaledVector(this.world.cam.forward(), SUIT_LAMP.ahead);
     this.ambience.update(frameDt, p, this.talkLight);
     if (this.snow) this.snow.wind = this.ambience.wind;

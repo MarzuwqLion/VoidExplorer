@@ -40,6 +40,7 @@ This round (milestones M20 to M64) rebuilt how almost everything looks and moves
 | Bridge and talks | New interior, conversations staged in film shots with background blur | M24, M29, M45, M51, M56 | `src/scenes/bridge.ts`, `src/player/shots.ts` |
 | Interface | Own lettering and icons, new HUD and menus, touch controls for phones | M27, M28 | `src/ui/`, `src/data/touch.ts` |
 | Things that are used | Gates slide into their posts, crates open, relay cores are taken by hand, the beacon lights in steps, the vault's wheel turns and its door swings, and Korr's shuttle flies in and lands | M65 | `src/scenes/planetWorks.ts`, `src/world/works/`, `src/data/works.ts` |
+| Marks of a fight | Acid pools look liquid, fume and spit; acid and blasts lay the grass down and darken the soil for a while; blasts roll into thick smoke, throw dust or snow and embers. Fixed: on Korr, far snow drifts were drawn over near fireballs | M66 | `src/world/acidFx.ts`, `src/world/flora/scars.ts`, `src/world/fx.ts`, `src/ai/hazardViews.ts`, `src/data/fx.ts` |
 | Playing | One-file build and batch file | M64 | `Play Sojourner.bat`, `scripts/one-file.mjs` |
 
 `PLAN.md` has the detail and the measurements for every milestone. `DECISIONS.md` has the reason for each choice and how to reverse it. `tests/screenshots/M<n>/` has the pictures.
