@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M77 Fuller canopies (sky shows through Amara's trees from below and far trees read as loose flakes).
+Next up: M78, to be chosen from an eye-level look at the places away from the two landing sites.
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -446,3 +446,13 @@ Next up: M77 Fuller canopies (sky shows through Amara's trees from below and far
   - [x] Cost measured with the far map on and off by the landing site, on this machine's software renderer: draw calls and triangles in the picture unchanged (199 and 1.660M at medium); frame time at medium 2600 ms on and 2369 ms off, at low 1433 to 1469 ms on and 1380 ms off; load at low 14 to 15 s on and 11.6 s off on first load. Timings here vary by 10 to 20% from run to run, so the far map costs somewhere between nothing and a tenth of a frame on this renderer. Memory: one depth map of 4 MB at low, 16 MB at medium, 64 MB at high. Not measured on a real graphics card or phone
   - [x] Unit tests: the engine patch, the shared switch, the map's fit on both planets, map size and reads by quality, what is marked, the stand-ins (6 tests)
   - [x] Full suite green, production build checked: browser suite 37 passed and 1 skipped by design (14.9 min), served code check 297 files 0 differ, preview passed; unit tests 63 files, 716 passed; 0 type errors, 0 lint problems
+- [x] M77 Fuller canopies
+  - [x] Before: Amara's trees were loose flakes with the sky between them, from below above all (`tests/screenshots/M77/canopies-before-after.jpg`, left column)
+  - [x] Tried first and thrown out: a solid dark mass inside each pad of leaves. From above it filled the tree; from below it read as a parasol, then, roughened, as a boulder in the branches
+  - [x] Kept: a layer of large dark leaves lying nearly flat inside each pad, overlapping like shingles; those low in the pad face down and glow with the light that comes through them
+  - [x] More of the small leaves hang under the pads of the near meshes (one in four and five, where it was one in six)
+  - [x] Measured looking straight up into three trees at each detail level: the share of the canopy's outline through which sky shows fell from 0.53 to 0.58 down to 0.34 to 0.37, most of what is left being the rim of the outline
+  - [x] Low quality looked at, before and after (`tests/screenshots/M77/canopies-low-quality-before-after.jpg`)
+  - [x] Cost measured: a tree's three meshes went from 5484, 1488 and 458 triangles to 6362, 1788 and 572 at medium, and from 3584, 870 and 316 to 4026, 1050 and 386 at low; the whole picture by the landing site from 1.660M to 1.725M at medium and from 545,000 to 569,000 at low (about 4% more); draw calls unchanged (199 and 187). Frame time was not measured again: a 4% change is far inside this machine's run-to-run noise. Not measured on a real graphics card or phone
+  - [x] Unit tests: sky seen through a canopy on every quality level, the large leaves' numbers, triangle budgets, no stray leaves (4 tests)
+  - [x] Full suite green, production build checked: browser suite 37 passed and 1 skipped by design (16.6 min), served code check 297 files 0 differ, preview passed; unit tests 64 files, 720 passed; 0 type errors, 0 lint problems

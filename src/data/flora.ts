@@ -37,6 +37,15 @@ export const TREE = {
   trunk: { flare: 0.82, base: 0.5, top: 0.24, bend: 0.75, split: 0.6 },
   branches: [5, 7] as [number, number], pad: { r: [1.35, 2.15] as [number, number], flat: 0.42, crown: 2.3 },
   strands: 16, strandLength: [0.7, 2.1] as [number, number],
+  /**
+   * Large dark leaves lying inside each pad, which close the gaps between the small ones so that little sky shows through.
+   * count, length (m): per mesh, and for the low quality level. width: as a share of the length. reach: how far out from the
+   * pad's middle they lie. low, high: their height in the pad, as shares of its thickness. tone: how far their tips run from
+   * the canopy's darkest colour toward its plain one. base: brightness of their stems.
+   */
+  inner: { count: [440, 150, 56], lowCount: [220, 90, 34], length: [0.88, 1.55, 2.5], lowLength: [1.25, 1.9, 3.0], width: 0.78, reach: 0.86, low: -0.3, high: 0.5, tone: 0.66, base: 0.9 },
+  /** Leaves that hang under a pad: one in this many, per mesh. */
+  under: [4, 5, 6],
   /** On a slope a tree sinks until its low side meets the soil: how far out its roots spread, how much of the trunk is below ground anyway, how much further it goes to be sure, and the most it may sink (m; the first three for a tree of full height). */
   foot: 1.17, buried: 0.5, sure: 0.3, reach: 4.5,
 };

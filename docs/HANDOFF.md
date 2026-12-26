@@ -51,6 +51,7 @@ This round (milestones M20 to M64) rebuilt how almost everything looks and moves
 | The far land and the birds | High ground at the border of a map ends in a cliff instead of a cone, far mesas step up in ledges, and three flocks of birds with beating wings wheel over Amara | M74 | `src/world/outerLand.ts` (`edgeBlend`, `mesaHeight`), `src/world/birds.ts`, `MESAS`, `MESA_EDGE`, `BIRD` and `flocks` in `src/data/ambience.ts` |
 | Painted walls | Amara's rock walls are painted in crisp formations of cream, rust and umber with green growing on their ledges, where they were soft orange bands | M75 | `PAINTED_BEDS` in `src/data/surfaces.ts`, `src/world/terrainMaterial.ts`, `beds` in `src/world/planets/amara.ts` |
 | Far shadows | Trees, rocks and buildings throw sun shadows right across the map, not only near the player: a second shadow map of everything that stands still, drawn once | M76 | `src/world/farShade.ts`, `FAR_SHADE` in `src/data/skies.ts`, `farShadow` in `src/data/quality.ts` |
+| Tree canopies | Amara's trees are dense layered foliage with little sky showing through, where they were loose flakes: large dark leaves lie inside each pad | M77 | `canopy` in `src/world/flora/plants.ts`, `TREE.inner` in `src/data/flora.ts` |
 | Playing | One-file build and batch file | M64 | `Play Sojourner.bat`, `scripts/one-file.mjs` |
 
 `PLAN.md` has the detail and the measurements for every milestone. `DECISIONS.md` has the reason for each choice and how to reverse it. `tests/screenshots/M<n>/` has the pictures.

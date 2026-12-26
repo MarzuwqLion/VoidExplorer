@@ -75,9 +75,9 @@ function canopy(b: MeshBuilder, r: Rng, pads: { c: THREE.Vector3; r: number }[],
   for (const p of pads) {
     const count = Math.round((leaves[level] * p.r * p.r) / area), hue = r.range(-0.1, 0.1);
     for (let i = 0; i < count; i++) {
-      // Even spiral over a flattened dome; one leaf in six fills the underside.
-      const under = i % 6 === 5, t = (i + 0.5) / count, y = under ? -r.range(0.1, 0.55) : 1 - t * 1.02, q = Math.sqrt(Math.max(0, 1 - y * y)) * (under ? r.range(0.4, 0.95) : 1), a = i * 2.39996 + r.range(-0.2, 0.2);
-      const edge = 1 + 0.16 * Math.sin(a * 3 + p.c.x * 5) + 0.09 * Math.sin(a * 7 + p.c.z * 3), jit = r.range(0.86, 1.08);
+      // Even spiral over a flattened dome; some of the leaves hang under it.
+      const under = i % T.under[level] === T.under[level] - 1, t = (i + 0.5) / count, y = under ? -r.range(0.1, 0.55) : 1 - t * 1.02, q = Math.sqrt(Math.max(0, 1 - y * y)) * (under ? r.range(0.4, 0.95) : 1), a = i * 2.39996 + r.range(-0.2, 0.2);
+      const edge = padEdge(p, a), jit = r.range(0.86, 1.08);
       const o = V(Math.cos(a) * q * p.r * edge * jit, y * p.r * T.pad.flat * jit, Math.sin(a) * q * p.r * edge * jit);
       const at = p.c.clone().add(o);
       // Leaves point outward and lift on top, droop at the rim.
@@ -89,6 +89,21 @@ function canopy(b: MeshBuilder, r: Rng, pads: { c: THREE.Vector3; r: number }[],
       c1.lerpColors(dark, mid, Math.min(1, lit * 1.7)).lerp(light, Math.max(0, lit * 1.5 - 0.6));
       const len = lengths[level] * r.range(0.75, 1.25);
       b.leaf(at, dir, side, len, len * 0.56, normal, c0, c1, LEAF, 0.7 + q * 0.3);
+    }
+    // Large dark leaves inside the pad, lying nearly flat and overlapping like shingles.
+    const I = T.inner, inner = Math.round(((low ? I.lowCount : I.count)[level] * p.r * p.r) / area), innerLength = (low ? I.lowLength : I.length)[level];
+    for (let i = 0; i < inner; i++) {
+      const a = i * 2.39996 + r.range(-0.3, 0.3), q = Math.sqrt((i + 0.5) / inner) * I.reach, y = r.range(I.low, I.high) * (1 - q * q * 0.7), turn = a + r.range(-0.7, 0.7);
+      const len = innerLength * r.range(0.8, 1.2), R = q * p.r * padEdge(p, a);
+      dir.set(Math.cos(turn), r.range(-0.22, 0.12), Math.sin(turn)).normalize();
+      side.crossVectors(dir, UP).normalize().applyAxisAngle(dir, r.range(-0.3, 0.3));
+      // Centred on its spot: a leaf is given by its stem end.
+      const at = p.c.clone().add(V(Math.cos(a) * R, y * p.r * T.pad.flat, Math.sin(a) * R)).addScaledVector(dir, -len * 0.5);
+      // Those low in the pad face down, and are lit only by what comes through them.
+      const normal = V(Math.cos(a) * q, (y - 0.1) * 2.5, Math.sin(a) * q).normalize();
+      c0.copy(dark).multiplyScalar(I.base);
+      c1.lerpColors(dark, mid, I.tone * r.range(0.6, 1.2));
+      b.leaf(at, dir, side, len, len * I.width, normal, c0, c1, LEAF, 0.7 + q * 0.3, 0.05);
     }
   }
   if (level > 0) return;
@@ -103,6 +118,9 @@ function canopy(b: MeshBuilder, r: Rng, pads: { c: THREE.Vector3; r: number }[],
     }
   }
 }
+
+/** How far a pad's rim stands out at an angle round it: 1 on average. */
+const padEdge = (p: { c: THREE.Vector3 }, a: number): number => 1 + 0.16 * Math.sin(a * 3 + p.c.x * 5) + 0.09 * Math.sin(a * 7 + p.c.z * 3);
 
 /** An arching frond with paired leaflets. */
 function frond(b: MeshBuilder, r: Rng, a: number, len: number, rise: number, pairs: number, c: ReturnType<typeof ramp>, wid = 0.3): void {
