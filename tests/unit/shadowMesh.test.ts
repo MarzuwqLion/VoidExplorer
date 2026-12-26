@@ -27,6 +27,10 @@ describe('light shadow lists', () => {
     for (const v of c) from.add(part(v));
     expect(from.size).toBe(2);
   });
+  it('keep more of small things such as hands', () => {
+    const top = (v: number): number => (pos[v * 3 + 1] > 0 ? 0.5 : 1), c = coarseIndex(pos, idx, 0.2, undefined, top), upper = c.filter((v) => pos[v * 3 + 1] > 0.1).length, lower = c.filter((v) => pos[v * 3 + 1] < -0.1).length;
+    expect(upper).toBeGreaterThan(lower * 2.5);
+  });
   it('are used for the shadow only, then put back', () => {
     const m = buildHumanoid(LOOKS.rifleman).mesh, g = m.geometry, [full, light] = g.userData.shadow as [number, number], call = (f: 'onBeforeShadow' | 'onAfterShadow'): void => (m[f] as (...a: unknown[]) => void)(null, m, null, null, g, null, null);
     expect(full + light).toBe(g.index!.count);

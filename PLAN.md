@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M58 Faces with character
+Next up: M59 Armour worth wearing
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -309,7 +309,11 @@ Next up: M58 Faces with character
   - [x] every hairstyle is built from overlapping locks with strands along each one; no scalp shows on top or at the back, eyes stay clear; a full beard in locks that goes with the jaw (unit, by looking along 260 lines at each head)
   - [x] mouth corners, collars, scarf, vest and straps are clean in close-up; clothes are cut along their pattern and turned under (unit: no folded triangles, nothing outside the pattern, no gap round the neck near or far)
   - [x] cost of a person at medium: crew and settlers 0.97 to 1.09 of before and under 48,000 triangles, raiders 0.93 to 0.96; low quality 0.92 to 1.07; 394 unit and 36 browser tests green (1 skipped), production build checked; screenshots reviewed
-- [ ] M58 Faces with character
-  - [ ] noses, brows, eyes, cheeks and jaws differ clearly from person to person; nobody shares a silhouette (unit)
-  - [ ] hands with crisp fingers and nails, natural when folded, gesturing or holding something
-  - [ ] cost of a person stays under the same limits, on phones too; full suite green; screenshots reviewed
+- [x] M58 Faces with character
+  - [x] noses, brows, eyes, cheeks and jaws differ clearly from person to person; nobody shares a silhouette (unit)
+  - [x] hands with crisp fingers and nails, natural when folded, gesturing or holding something (unit)
+  - [x] triangles per person at medium against M56: crew and settlers 0.97 to 1.09 (most 47,900, limit 48,000), raiders 0.96 to 0.99; low quality 0.96 to 1.09; 438 unit and 36 browser tests green (1 skipped), production build checked; screenshots reviewed
+- [ ] M59 Armour worth wearing
+  - [ ] the commander from every side: hard plates with worn edges and engraved lines over a woven pressure suit, a sealed neck, a helmet without a "face" on its back, real boots
+  - [ ] guards over shoulders, elbows and knees stay over the joint standing, aiming, running and crouching (unit)
+  - [ ] raiders in the same quality, still clearly scavengers; cost of a person stays under the same limits, on phones too; full suite green; screenshots reviewed

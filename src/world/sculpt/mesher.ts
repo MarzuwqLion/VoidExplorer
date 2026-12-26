@@ -1,4 +1,4 @@
-import { CREASE } from '../../data/figures';
+import { FEEL, enclosed, refine, type Raw, type Rim } from './refine';
 import { evaluate, gradient, nearby, type Field } from './sdf';
 
 /** Triangles of a sculpted surface in bind space. */
@@ -11,8 +11,6 @@ export interface SculptMesh {
 }
 
 const BLOCK = 6;
-/** How far in front of the surface creases are felt for (m). */
-const FEEL = CREASE.reach[CREASE.reach.length - 1];
 
 /** Corners of a box in bind space: least x, y, z, then most. */
 export type Box = readonly [number, number, number, number, number, number];
@@ -25,9 +23,11 @@ export interface MeshOptions {
   holes?: readonly Box[];
   /** How often to halve the triangles round a point, for detail smaller than the grid. */
   fine?: (x: number, y: number, z: number) => number;
+  /** Openings whose edge is to be sharp: with fine, triangles are split along it. */
+  rims?: readonly Rim[];
 }
-/** How far (in cells) and how deep (m) the edge of a coarse mesh tucks in under the finer one that fills its hole. */
-const TUCK = { cells: 0.6, depth: 0.0005 };
+/** How far the edge of a coarse mesh reaches under the finer one that fills its hole, how deep it goes there (both in cells), and how far inside it is that deep (m). */
+const TUCK = { cells: 0.6, depth: 0.12, over: 0.003 };
 
 /** A mesh without the triangles that lie wholly where nothing can be seen, nor the corners that no triangle uses. */
 export function prune(m: SculptMesh, hidden?: (x: number, y: number, z: number) => boolean): SculptMesh {
@@ -63,13 +63,6 @@ function bounds(f: Field): [number, number, number, number, number, number] {
     b[5] = Math.max(b[5], s.cz + r);
   }
   return b;
-}
-
-/** How much of the surface itself stands close in front of a point, 0 to 1. n is the outward direction. */
-export function enclosed(f: Field, x: number, y: number, z: number, n: ArrayLike<number>): number {
-  let sum = 0;
-  CREASE.reach.forEach((h, i) => (sum += CREASE.weight[i] * Math.max(0, 1 - CREASE.ignore - evaluate(f, x + n[0] * h, y + n[1] * h, z + n[2] * h) / h)));
-  return Math.min(1, sum);
 }
 
 /**
@@ -165,8 +158,9 @@ export function sculptMesh(f: Field, cell: number, o: MeshOptions = {}): SculptM
           if (s !== grid[at(i, j + 1, k)] < 0) quad(vert[at(i - 1, j, k - 1)], vert[at(i - 1, j, k)], vert[at(i, j, k)], vert[at(i, j, k - 1)], !s);
           if (s !== grid[at(i, j, k + 1)] < 0) quad(vert[at(i - 1, j - 1, k)], vert[at(i, j - 1, k)], vert[at(i, j, k)], vert[at(i - 1, j, k)], !s);
         }
-  const raw: Raw = { pos, nor, idx: o.holes ? cutHoles(pos, nor, idx, o.holes, cell) : idx, shut };
-  if (o.fine) refine(raw, f, cell, o.fine);
+  const raw: Raw = { pos, nor, idx: o.holes ? cutHoles(pos, idx, o.holes, cell) : idx, shut };
+  if (o.fine) refine(raw, f, cell, BLOCK * cell, o.fine, o.rims);
+  if (o.holes) tuck(raw, o.holes, TUCK.depth * cell);
   return { pos: Float32Array.from(raw.pos), nor: Float32Array.from(raw.nor), idx: Uint32Array.from(raw.idx), shut: Float32Array.from(raw.shut) };
 }
 
@@ -181,85 +175,20 @@ function agrees(p: number[], n: number[], a: number, b: number, c: number): numb
   return l < 1e-14 ? -1 : (x * nx + y * ny + z * nz) / l;
 }
 
-interface Raw { pos: number[]; nor: number[]; idx: number[]; shut: number[] }
-
-/** Drops the triangles inside the boxes and tucks those that reach in under the finer mesh there. */
-function cutHoles(pos: number[], nor: number[], idx: number[], holes: readonly Box[], cell: number): number[] {
-  const inset = TUCK.cells * cell, n = pos.length / 3, inside = new Uint8Array(n), out: number[] = [];
-  for (let i = 0; i < n; i++) {
-    const [x, y, z] = [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]];
-    if (!holes.some((h) => x > h[0] + inset && y > h[1] + inset && z > h[2] + inset && x < h[3] - inset && y < h[4] - inset && z < h[5] - inset)) continue;
-    inside[i] = 1;
-    for (let k = 0; k < 3; k++) pos[i * 3 + k] -= nor[i * 3 + k] * TUCK.depth;
+/** How far inside the nearest of some boxes a point lies (m, below 0 outside). */
+const within = (p: number[], i: number, holes: readonly Box[]): number => Math.max(...holes.map((h) => Math.min(...[0, 1, 2].map((k) => Math.min(p[i * 3 + k] - h[k], h[k + 3] - p[i * 3 + k])))));
+/** Sinks what reaches into the boxes under the finer mesh there, the deeper the further it reaches. */
+function tuck({ pos, nor }: Raw, holes: readonly Box[], depth: number): void {
+  for (let i = 0; i < pos.length / 3; i++) {
+    const deep = Math.min(1, within(pos, i, holes) / TUCK.over) * depth;
+    if (deep > 0) for (let k = 0; k < 3; k++) pos[i * 3 + k] -= nor[i * 3 + k] * deep;
   }
+}
+/** Drops the triangles inside the boxes. */
+function cutHoles(pos: number[], idx: number[], holes: readonly Box[], cell: number): number[] {
+  const inside = Array.from({ length: pos.length / 3 }, (_, i) => within(pos, i, holes) > TUCK.cells * cell), out: number[] = [];
   for (let t = 0; t < idx.length; t += 3) if (!inside[idx[t]] || !inside[idx[t + 1]] || !inside[idx[t + 2]]) out.push(idx[t], idx[t + 1], idx[t + 2]);
   return out;
-}
-
-/**
- * Halves edges where more detail is wanted and puts the new points on the true surface. Each edge decides for itself, so
- * the triangles on both sides of it always agree and no cracks open.
- */
-function refine(m: Raw, f: Field, cell: number, fine: (x: number, y: number, z: number) => number): void {
-  const { pos, nor, shut } = m, n = new Float64Array(3), size = BLOCK * cell, near = new Map<string, Field>();
-  /** The solids that matter round a point, worked out once per block. */
-  const local = (x: number, y: number, z: number): Field => {
-    const [i, j, k] = [x, y, z].map((v) => Math.floor(v / size)), key = i + ',' + j + ',' + k;
-    let g = near.get(key);
-    if (!g) near.set(key, (g = nearby(f, (i + 0.5) * size, (j + 0.5) * size, (k + 0.5) * size, size * 0.87 + FEEL, FEEL)));
-    return g;
-  };
-  let most = 0;
-  for (let i = 0; i < pos.length; i += 3) most = Math.max(most, fine(pos[i], pos[i + 1], pos[i + 2]));
-  for (let pass = 1; pass <= most; pass++) {
-    const mids = new Map<number, number>(), out: number[] = [], h = cell / 2 ** pass, idx = m.idx;
-    const mid = (a: number, b: number): number => {
-      const key = Math.min(a, b) * 0x4000000 + Math.max(a, b), known = mids.get(key);
-      if (known !== undefined) return known;
-      let [x, y, z] = [0, 1, 2].map((k) => (pos[a * 3 + k] + pos[b * 3 + k]) / 2), v = -1;
-      if (fine(x, y, z) >= pass) {
-        const g = local(x, y, z);
-        for (let s = 0; s < 2; s++) {
-          const d = Math.max(-h, Math.min(h, gradient(g, x, y, z, h * 0.25, n)));
-          x -= n[0] * d;
-          y -= n[1] * d;
-          z -= n[2] * d;
-        }
-        v = pos.length / 3;
-        pos.push(x, y, z);
-        nor.push(0, 0, 0);
-        shut.push(0);
-      }
-      mids.set(key, v);
-      return v;
-    };
-    const far = (a: number, b: number): number => Math.hypot(pos[a * 3] - pos[b * 3], pos[a * 3 + 1] - pos[b * 3 + 1], pos[a * 3 + 2] - pos[b * 3 + 2]);
-    for (let t = 0; t < idx.length; t += 3) {
-      const c = [idx[t], idx[t + 1], idx[t + 2]], e = [mid(c[0], c[1]), mid(c[1], c[2]), mid(c[2], c[0])], cuts = e.filter((v) => v >= 0).length;
-      if (!cuts) out.push(...c);
-      else if (cuts === 3) out.push(c[0], e[0], e[2], e[0], c[1], e[1], e[2], e[1], c[2], e[0], e[1], e[2]);
-      else {
-        // Turn the triangle until the odd edge out comes first: the only one cut, or the only one whole.
-        const r = e.findIndex((v) => (cuts === 1 ? v >= 0 : v < 0)), [p, q, s] = [c[r], c[(r + 1) % 3], c[(r + 2) % 3]];
-        if (cuts === 1) out.push(p, e[r], s, e[r], q, s);
-        else {
-          const u = e[(r + 1) % 3], w = e[(r + 2) % 3];
-          out.push(u, s, w);
-          if (far(p, u) < far(q, w)) out.push(p, q, u, p, u, w);
-          else out.push(p, q, w, q, u, w);
-        }
-      }
-    }
-    m.idx = out;
-  }
-  for (let i = 0; i < pos.length / 3; i++) {
-    const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], level = fine(x, y, z);
-    if (level < 1 && nor[i * 3] + nor[i * 3 + 1] + nor[i * 3 + 2] !== 0) continue;
-    const g = local(x, y, z);
-    gradient(g, x, y, z, (cell * 0.45) / 2 ** Math.max(0, level), n);
-    for (let k = 0; k < 3; k++) nor[i * 3 + k] = n[k];
-    shut[i] = enclosed(g, x, y, z, n);
-  }
 }
 
 function fill(grid: Float32Array, at: (i: number, j: number, k: number) => number, bi: number, bj: number, bk: number, nx: number, ny: number, nz: number): void {

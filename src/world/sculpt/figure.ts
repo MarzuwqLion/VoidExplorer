@@ -65,7 +65,7 @@ export class FigureBuilder {
   sculpt(f: Field, cell: number, fin: Finish, o: SculptOptions = {}): this {
     const home = o.frame ? this.bones[this.names.get(o.frame)!] : null, [hx, hy, hz] = home ? home.elements.slice(12, 15) : [0, 0, 0];
     const move = (b: Box): Box => [b[0] + hx, b[1] + hy, b[2] + hz, b[3] + hx, b[4] + hy, b[5] + hz];
-    const full = f.over?.hem ? tailor(f, cell) : sculptMesh(f, cell, { box: o.box && move(o.box), holes: o.holes?.map(move), fine: o.fine && ((x, y, z) => o.fine!(x - hx, y - hy, z - hz)) });
+    const full = f.over?.hem ? tailor(f, cell) : sculptMesh(f, cell, { box: o.box && move(o.box), holes: o.holes?.map(move), rims: o.rims, fine: o.fine && ((x, y, z) => o.fine!(x - hx, y - hy, z - hz)) });
     const covers = ([o.under ?? []].flat() as Field[]).map(hides), m = covers.length || o.hidden ? prune(full, (x, y, z) => covers.some((c) => c(x, y, z)) || !!o.hidden?.(x, y, z)) : full;
     const base = this.pos.length / 3;
     const p = new THREE.Vector3(), n = new THREE.Vector3(), q = new THREE.Vector3(), c = new THREE.Color();
@@ -155,14 +155,19 @@ export class FigureBuilder {
     return this.piece(p, fin, o.field ? (v) => boneWeights(o.field!, v.x, v.y, v.z, o.soft ?? 0.05) : this.pinned(bone));
   }
 
-  /** Add an ordinary geometry fixed to a bone, or bending with a field as a sculpted layer does. A geometry with vertex colours keeps them; one with `comb` is hair: where each point lies across and along its lock (m), and how far the lock thins out there (0 to 1). With `jaw` as well it is a beard: how far each point goes with the jaw (above 0). */
-  part(geo: THREE.BufferGeometry, bone: string, at: Vec3, fin: Finish, rot: Vec3 = [0, 0, 0], face?: FaceWeights | ((p: THREE.Vector3) => FaceWeights), bend?: { field: Field; soft: number }): this {
+  /** Add an ordinary geometry fixed to a bone, bending with a field as a sculpted layer does, or shared with a second bone (share: how much of a point in the frame of the first goes with that). A geometry with vertex colours keeps them; one with `comb` is hair: where each point lies across and along its lock (m), and how far the lock thins out there (0 to 1). With `jaw` as well it is a beard: how far each point goes with the jaw (above 0). */
+  part(geo: THREE.BufferGeometry, bone: string, at: Vec3, fin: Finish, rot: Vec3 = [0, 0, 0], face?: FaceWeights | ((p: THREE.Vector3) => FaceWeights), bend?: { field: Field; soft: number } | { bone: string; share: (p: THREE.Vector3) => number }): this {
     const b = this.names.get(bone)!;
     const local = new THREE.Matrix4().compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), new THREE.Vector3(1, 1, 1));
     const w = new THREE.Matrix4().multiplyMatrices(this.bones[b], local), nm = new THREE.Matrix3().getNormalMatrix(w);
     if (!geo.attributes.normal) geo.computeVertexNormals();
     const gp = geo.attributes.position, gn = geo.attributes.normal, gc = geo.attributes.color as THREE.BufferAttribute | undefined, hair = geo.attributes.comb as THREE.BufferAttribute | undefined, jaw = geo.attributes.jaw as THREE.BufferAttribute | undefined;
-    const base = this.pos.length / 3;
+    const base = this.pos.length / 3, other = bend && 'bone' in bend ? this.names.get(bend.bone)! : 0;
+    const weigh = (): [number[], number[]] => {
+      if (bend && 'field' in bend) return boneWeights(bend.field, p.x, p.y, p.z, bend.soft);
+      const k = bend ? bend.share(l) : 0;
+      return [[b, other, 0, 0], [1 - k, k, 0, 0]];
+    };
     const p = new THREE.Vector3(), l = new THREE.Vector3(), n = new THREE.Vector3(), c = new THREE.Color();
     for (let i = 0; i < gp.count; i++) {
       l.fromBufferAttribute(gp, i).applyMatrix4(local);
@@ -170,7 +175,7 @@ export class FigureBuilder {
       n.fromBufferAttribute(gn, i).applyMatrix3(nm).normalize();
       c.set(fin.color).multiply(gc ? new THREE.Color(gc.getX(i), gc.getY(i), gc.getZ(i)) : white);
       if (hair) this.push(p, n, c, { ...fin, glow: -hair.getZ(i) }, [b, 0, 0, 0], [1, 0, 0, 0], [COMBED + hair.getX(i), hair.getY(i), jaw ? jaw.getX(i) : 0]);
-      else this.push(p, n, c, fin, ...(bend ? boneWeights(bend.field, p.x, p.y, p.z, bend.soft) : ([[b, 0, 0, 0], [1, 0, 0, 0]] as [number[], number[]])), typeof face === 'function' ? face(l) : face);
+      else this.push(p, n, c, fin, ...weigh(), typeof face === 'function' ? face(l) : face);
     }
     if (geo.index) for (let i = 0; i < geo.index.count; i++) this.idx.push(base + geo.index.getX(i));
     else for (let i = 0; i < gp.count; i++) this.idx.push(base + i);
@@ -225,7 +230,7 @@ export class FigureBuilder {
       g.setAttribute('skinWeight', f32(this.bw, 4));
     }
     g.setIndex(new THREE.BufferAttribute(this.pos.length / 3 > 65535 ? Uint32Array.from(this.idx) : Uint16Array.from(this.idx), 1));
-    addShadowIndex(g);
+    addShadowIndex(g, new Set(['handL', 'handR', 'lowerArmL', 'lowerArmR'].flatMap((n) => this.names.get(n) ?? [])));
     g.computeBoundingSphere();
     return g;
   }

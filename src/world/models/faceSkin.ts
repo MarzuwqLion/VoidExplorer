@@ -3,8 +3,8 @@ import { Rng } from '../../core/rng';
 import type { FaceWeights, FigureBuilder, Finish, Hair } from '../sculpt/figure';
 import { evaluate, type Field } from '../sculpt/sdf';
 import { EYEBALL, GUMS } from './figureMaterial';
-import { EAR_BOXES, EYE, EYE_R, FACE_BOX, GAP, LID_R, LIPS, SIDES, faceField, faceWeights, features, fineFace, lipZ, settle, ss, type FaceField, type Make } from './faceField';
-import type { HumanoidLook } from './humanoid';
+import { EAR_BOXES, EYE_R, FACE_BOX, GAP, LID_R, LIPS, SIDES, eyeAt, faceField, faceWeights, features, fineFace, MOUTH, lipZ, seam, settle, ss, type FaceField, type Make } from './faceField';
+import type { FaceShape, HumanoidLook } from './humanoid';
 import { mix, shade } from './shapes';
 
 const GUM = new THREE.Color(0x2c0e0d), INK = new THREE.Color(0x0b0706);
@@ -14,8 +14,11 @@ const hash = (n: number): number => {
 };
 /** The eyebrow from the nose outward (t 0 to 1): how far out, its middle line and its half height (m). */
 const browX = (t: number): number => 0.0135 + t * 0.0385;
-const browY = (t: number, tilt: number): number => 0.1385 + tilt * 0.012 * (1 - t) + Math.sin(t * 2.3) * 0.0062 - t * t * 0.0035;
+const browY = (t: number, tilt: number, f: Required<FaceShape>): number => 0.136 + f.soft * 0.0025 + (1 - f.arch) * 0.0025 + tilt * 0.012 * (1 - t) + Math.sin(t * 2.3) * 0.0062 * f.arch - t * t * 0.0035 * f.arch;
 const browH = (t: number, thick: number): number => (0.0044 - 0.0034 * t * t) * thick * (1 - (0.35 * Math.max(0, 0.15 - t)) / 0.15);
+
+/** How far a brow or a mouth drawn in one stroke, for a distant face, stands off its coarse mesh at the start and at the end (m). */
+const STROKE = [0.0032, 0.0042] as const;
 
 /** Where hair and whiskers grow. With cropped hair the skin shows through low on the sides and the nape. */
 export interface Growth { line: Field | null; whiskers: Field | null; cropped: boolean }
@@ -28,12 +31,12 @@ const CLOTHED = -0.098;
 const DENSE = 0.013, BEARDED = 0.008;
 /** The head's skin in three meshes that overlap at their edges: the skull, and finer ones for the face and the ears. trunk is the body below the neck, always clothed. Returns its form. */
 export function faceSkin(b: FigureBuilder, make: Make, look: HumanoidLook, cell: number, grow: Growth, trunk: Field): FaceField {
-  const far = cell > 2, field = faceField(make, look, far), f = features(look), half = LIPS * f.mouth, tilt = look.brow ?? 0.1, thick = f.brow * 0.8;
+  const far = cell > 2, field = faceField(make, look, far), f = features(look), half = LIPS * f.mouth, tilt = look.brow ?? 0.1, thick = f.brow * 0.8, eye = eyeAt(f);
   const col = (hex: number): THREE.Color => new THREE.Color(hex), red = col(look.skin).r;
   const warm = col(look.skin).multiply(new THREE.Color(1.06, 0.66, 0.6)), dark = col(shade(look.skin, 0.72)), stubble = col(mix(look.skin, look.hair, 0.42)), roots = col(mix(look.skin, look.hair, 0.8));
   const lip = col(mix(shade(look.skin, 0.8), 0x8e3f38, 0.14 + 0.24 * red ** 0.5 + f.soft * 0.08)), rim = col(mix(shade(look.skin, 0.8), 0x9c4a42, 0.35)), brow = col(shade(look.hair, 0.9));
   const paint = (p: THREE.Vector3, _n: THREE.Vector3, c: THREE.Color, at: THREE.Vector3, fin: Finish): void => {
-    const ax = Math.abs(p.x), dx = ax - EYE[0], dy = p.y - EYE[1], front = p.z < -0.055, read = (g: Field): number => evaluate(g, at.x, at.y, at.z);
+    const ax = Math.abs(p.x), dx = ax - eye[0], dy = p.y - eye[1], front = p.z < -0.055, read = (g: Field): number => evaluate(g, at.x, at.y, at.z);
     // Blood in the cheeks, nose and ears; shade in the sockets and under the jaw.
     c.lerp(warm, 0.38 * Math.max(ss(0.03, 0.012, Math.hypot(ax - 0.042, p.y - 0.085)), ss(0.02, 0.006, Math.hypot(ax, p.y - 0.09)) * 0.8, ss(0.068, 0.078, ax) * 0.9));
     c.lerp(dark, 0.16 * ss(0.021, 0.011, Math.hypot(dx, (dy - 0.002) * 1.3)) * ss(-0.04, -0.06, p.z));
@@ -44,7 +47,7 @@ export function faceSkin(b: FigureBuilder, make: Make, look: HumanoidLook, cell:
     if (grow.whiskers) c.lerp(roots, 0.92 * ss(0.007, -0.004, read(grow.whiskers)));
     if (!front || far) return;
     const t = (ax - browX(0)) / (browX(1) - browX(0));
-    if (t > -0.1 && t < 1.05) c.lerp(brow, 0.68 * ss(1.5, 0.5, Math.abs(p.y - browY(t, tilt) - 0.001) / browH(Math.max(0, t), thick)) * ss(-0.04, 0.2, t));
+    if (t > -0.1 && t < 1.05) c.lerp(brow, 0.68 * ss(1.5, 0.5, Math.abs(p.y - browY(t, tilt, f) - 0.001) / browH(Math.max(0, t), thick)) * ss(-0.04, 0.2, t));
     if (Math.hypot(dx, dy) < 0.022) {
       // Edges of the lids: dark with lashes above, moist and pink below.
       const edge = ss(0.0014, 0.0002, read(field.gaps)), upper = ss(-0.0008, 0.0008, dy - dx * f.tilt);
@@ -60,16 +63,20 @@ export function faceSkin(b: FigureBuilder, make: Make, look: HumanoidLook, cell:
       c.lerp(GUM, dim);
       fin.rough += (0.95 - fin.rough) * dim;
     }
-    if (p.y > 0.071 && p.y < 0.09 && ax < 0.017) c.lerp(INK, 0.85 * ss(0.0011, 0.0001, read(field.nostrils)));
+    if (p.y > 0.068 && p.y < 0.092 && ax < 0.017) {
+      const hole = ss(0.0011, 0.0001, read(field.nostrils));
+      c.lerp(INK, 0.92 * hole);
+      fin.rough = Math.max(fin.rough ?? 0.5, hole);
+    }
   };
   const fin: Finish = { color: look.skin, surf: 'skin' }, own = { frame: 'head', soft: 0.03, face: faceWeights(look), settle: settle(look), paint };
   const low = field.skin.solids[0].cy - 0.143, bearded = (x: number, y: number, z: number): boolean => !!grow.whiskers && evaluate(grow.whiskers, x, y, z) < -BEARDED, hidden = (x: number, y: number, z: number): boolean => bearded(x, y, z) || (y - low < CLOTHED && evaluate(trunk, x, y, z) < 0) || (!!grow.line && (!grow.cropped || y - low > 0.17) && evaluate(grow.line, x, y, z) < -DENSE);
   // Coarser than this lids and lips no longer come out.
-  const fine = Math.min(cell, 1.3) * 0.0035;
+  const fine = Math.min(cell, 1.3) * 0.0039;
   if (far) b.sculpt(field.skin, cell * 0.0078, fin, { ...own, hidden });
   else {
-    b.sculpt(field.bare, cell * 0.0078, fin, { ...own, hidden, holes: [FACE_BOX, ...EAR_BOXES] });
-    b.sculpt(field.skin, fine, fin, { ...own, box: FACE_BOX, fine: fineFace, hidden: bearded });
+    b.sculpt(field.bare, cell * 0.0078, fin, { ...own, hidden, holes: [FACE_BOX, ...EAR_BOXES], fine: seam });
+    b.sculpt(field.skin, fine, fin, { ...own, box: FACE_BOX, fine: fineFace(look), rims: [field.gaps, field.hollow, field.nostrils].map((cut) => ({ cut, skin: field.whole })), hidden: bearded });
     // The rim of an ear is too thin for a coarser mesh.
     for (const box of EAR_BOXES) b.sculpt(field.skin, Math.min(cell, 1.05) * 0.0035, fin, { ...own, box, rigid: 'head' });
   }
@@ -78,11 +85,12 @@ export function faceSkin(b: FigureBuilder, make: Make, look: HumanoidLook, cell:
 
 /** Eyeball with pupil, streaked iris and a white that darkens under the lid; lashes; and a point of light on the eye. */
 export function eyes(b: FigureBuilder, look: HumanoidLook, cell: number): void {
+  const f = features(look), eye = eyeAt(f);
   if (cell > 2) {
-    for (const m of SIDES) b.part(new THREE.SphereGeometry(1, 6, 4).scale(0.0125, 0.0052, 0.005), 'head', [m * EYE[0], EYE[1], -0.0855], { color: shade(look.skin, 0.18), surf: 'skin', rough: 0.4 });
+    for (const m of SIDES) b.part(new THREE.SphereGeometry(1, 6, 4).scale(0.0125, 0.0052, 0.005), 'head', [m * eye[0], eye[1], -0.0855], { color: shade(look.skin, 0.18), surf: 'skin', rough: 0.4 });
     return;
   }
-  const f = features(look), iris = new THREE.Color(look.eye ?? 0x3a2414), pale = 0.72 + 0.28 * Math.min(1, new THREE.Color(look.skin).r / 0.5), seg = cell < 1.3 ? 26 : 16;
+  const iris = new THREE.Color(look.eye ?? 0x3a2414), pale = 0.72 + 0.28 * Math.min(1, new THREE.Color(look.skin).r / 0.5), seg = cell < 1.3 ? 26 : 16;
   const rings: [number, (i: number) => THREE.Color][] = [
     [0, () => INK], [0.17, () => INK], [0.17, (i) => iris.clone().multiplyScalar(1.7 + 1.5 * hash(i))], [0.33, (i) => iris.clone().multiplyScalar(1.4 + 0.9 * hash(i + 40))], [0.44, (i) => iris.clone().multiplyScalar(0.6 + 0.3 * hash(i))], [0.475, () => iris.clone().multiplyScalar(0.22)],
     [0.5, () => new THREE.Color(0x9d958c)], [0.75, () => new THREE.Color(0x9a9087)], [1.05, () => new THREE.Color(0x8c756c)], [1.5, () => new THREE.Color(0x8a5148)],
@@ -105,21 +113,21 @@ export function eyes(b: FigureBuilder, look: HumanoidLook, cell: number): void {
     }
   });
   // Lashes go with the point of the lid they grow from.
-  const weigh = faceWeights(look), root = (p: THREE.Vector3): FaceWeights => weigh(q.set(Math.abs(p.x) - EYE[0], p.y - EYE[1], p.z - EYE[2]).setLength(LID_R).add(centre)), q = new THREE.Vector3(), centre = new THREE.Vector3(...EYE), lash: Finish = { color: 0x0c0908, surf: 'hair', rough: 0.7 };
+  const weigh = faceWeights(look), root = (p: THREE.Vector3): FaceWeights => weigh(q.set(Math.abs(p.x) - eye[0], p.y - eye[1], p.z - eye[2]).setLength(LID_R).add(centre)), q = new THREE.Vector3(), centre = new THREE.Vector3(...eye), lash: Finish = { color: 0x0c0908, surf: 'hair', rough: 0.7 };
   /** A point on the edge of the upper lid, s from the inner corner (-1) to the outer (1), pushed out and up. */
   const edge = (m: number, s: number, out: number, up: number): [number, number, number] => {
-    const u = s * 0.0136 - GAP[2], v = GAP[1] * f.eyes * Math.sqrt(1 - s * s) + up, z = Math.sqrt(Math.max(0, LID_R ** 2 - u * u - v * v)) + out;
+    const u = s * GAP[0] * 0.952 - GAP[2], v = GAP[1] * f.eyes * Math.sqrt(1 - s * s) + up, z = Math.sqrt(Math.max(0, LID_R ** 2 - u * u - v * v)) + out;
     return [m * (u - v * f.tilt), v + u * f.tilt, -z];
   };
   for (const m of SIDES) {
-    const at = [m * EYE[0], EYE[1], EYE[2]] as const, g = new THREE.BufferGeometry();
+    const at = [m * eye[0], eye[1], eye[2]] as const, g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((v) => v / EYE_R), 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     g.setIndex(idx);
     b.part(g, 'head', at, { color: 0xffffff, surf: 'skin', rough: 0.09 }, [-0.02, -m * 0.03, 0], [EYEBALL, 0, 0]);
     // The pink corner by the nose.
-    b.part(new THREE.SphereGeometry(1, 8, 6).scale(0.003, 0.0026, 0.0034), 'head', [m * (EYE[0] - 0.0111), EYE[1] - 0.0008 - 0.011 * f.tilt, EYE[2] - 0.0052], { color: mix(shade(look.skin, 0.8), 0x9c4a42, 0.5), surf: 'skin', rough: 0.35 });
+    b.part(new THREE.SphereGeometry(1, 8, 6).scale(0.003, 0.0026, 0.0034), 'head', [m * (eye[0] - 0.0118), eye[1] - 0.0008 - 0.0118 * f.tilt, eye[2] - 0.0058], { color: mix(shade(look.skin, 0.8), 0x9c4a42, 0.5), surf: 'skin', rough: 0.35 });
     // Always from the same side, as if from one lamp.
     b.part(new THREE.CircleGeometry(0.0011, 14).rotateY(Math.PI), 'head', [at[0] - 0.0027, at[1] + 0.0025, at[2] - EYE_R * 1.047], { color: 0xffffff, surf: 'skin', glow: 0.55 });
     const n = 14, lp: number[] = [], li: number[] = [];
@@ -145,9 +153,9 @@ export function eyes(b: FigureBuilder, look: HumanoidLook, cell: number): void {
 }
 
 /** Teeth and tongue. */
-export function mouth(b: FigureBuilder, cell: number): void {
-  // Too far off to look into, a closed mouth is enough.
-  if (cell > 2) return;
+export function mouth(b: FigureBuilder, field: FaceField, look: HumanoidLook, cell: number): void {
+  // Too far off to look into, a line where the lips meet is enough.
+  if (cell > 2) return void b.hairs(field.skin, 'head', SIDES.map((m): Hair => ({ root: [-m * 0.004, MOUTH[1]], tip: [m * LIPS * features(look).mouth, MOUTH[1] + 0.002 * (look.mood ?? 0)], wide: 0.0055, tone: 1 })), STROKE, { color: mix(shade(look.skin, 0.42), 0x5a2420, 0.3), surf: 'skin', rough: 0.7 });
   const tooth: Finish = { color: 0xddd5c6, surf: 'skin', rough: 0.22 };
   b.part(teeth(0.0565, 0.0458), 'head', [0, 0, 0], tooth, [0, 0, 0], [GUMS, 0, 0]);
   b.part(teeth(0.0395, 0.047), 'head', [0, 0, 0.0022], tooth, [0, 0, 0], [GUMS, 0, 1]);
@@ -176,11 +184,12 @@ function teeth(gum: number, edge: number): THREE.BufferGeometry {
 
 /** Eyebrows, hair by hair: standing up beside the nose, then leaning over until they lie along the temple. */
 export function brows(b: FigureBuilder, field: FaceField, look: HumanoidLook, cell: number): void {
-  if (cell > 2) return;
-  const f = features(look), tilt = look.brow ?? 0.1, thick = f.brow * 0.8, rng = new Rng(17), n = cell < 1.3 ? 21 : 12, one: Hair[] = [];
+  const f = features(look), tilt = look.brow ?? 0.1, thick = f.brow * 0.8;
+  if (cell > 2) return void b.hairs(field.skin, 'head', SIDES.map((m): Hair => ({ root: [m * browX(-0.05), browY(0, tilt, f)], tip: [m * browX(1), browY(1, tilt, f)], wide: 0.012 * thick, tone: 1 })), STROKE, { color: shade(look.hair, 0.9), surf: 'hair', rough: 0.8 });
+  const rng = new Rng(17), n = cell < 1.3 ? 21 : 12, one: Hair[] = [];
   for (const v of [-0.75, 0.05, 0.7]) for (let i = 0; i < n; i++) {
     // The rows do not start in line, and the first hairs are short.
-    const t = Math.min(0.98, (i + 0.7 * rng.next()) / n + 0.05 * Math.abs(v + 0.3)), a = 1.25 - 1.35 * t ** 0.6 - v * 0.42 + (rng.next() - 0.5) * 0.22, l = (0.0086 - 0.0026 * t) * (0.8 + 0.35 * rng.next()) * (0.65 + 0.35 * ss(0, 0.2, t)), y = browY(t, tilt) + v * browH(t, thick);
+    const t = Math.min(0.98, (i + 0.7 * rng.next()) / n + 0.05 * Math.abs(v + 0.3)), a = 1.25 - 1.35 * t ** 0.6 - v * 0.42 + (rng.next() - 0.5) * 0.22, l = (0.0086 - 0.0026 * t) * (0.8 + 0.35 * rng.next()) * (0.65 + 0.35 * ss(0, 0.2, t)), y = browY(t, tilt, f) + v * browH(t, thick);
     one.push({ root: [browX(t), y], tip: [browX(t) + Math.cos(a) * l, y + Math.sin(a) * l * (0.55 + 0.25 * (1 - v))], wide: 0.002 - 0.0006 * t, tone: 0.75 + 0.6 * rng.next() });
   }
   for (const m of SIDES) b.hairs(field.skin, 'head', one.map((h) => (m > 0 ? h : { ...h, root: [-h.root[0], h.root[1]], tip: [-h.tip[0], h.tip[1]] })), [0.0003, 0.0011], { color: shade(look.hair, 0.9), surf: 'hair', rough: 0.8 }, [0, 1, 0]);

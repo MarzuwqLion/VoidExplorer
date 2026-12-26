@@ -165,3 +165,11 @@ Format: what — why — how to reverse.
 - M57 The skull under the hair is meshed without ears; at that size of triangle they left bright splinters behind the finer ears. — Reverse: `bare` in src/world/models/faceField.ts.
 - M57 To stay under 48,000 triangles a person, small boxes have one facet per edge instead of three, and hidden layers are cut harder. The limit itself was not raised. — Reverse: SMALL in src/world/models/shapes.ts.
 - M57 Uniforms keep their yoke, piping and trouser stripe in the distance, for about 550 triangles each, so nothing pops when you walk up to someone. — Reverse: the `k.far` branches in src/world/models/uniform.ts.
+- M58 Every person has a skull, nose and features of their own (jaw, chin, cheekbones, brow, eyes, lips and nine measures of the nose), set as numbers in the character list. — Reverse: remove `face` settings in src/data/characters.ts; the average face remains.
+- M58 The edges of lids, lips and nostrils are drawn into the mesh as exact lines instead of being left to the grid, which tore them. — Reverse: `rims` in src/world/models/faceSkin.ts and `drawRim` in src/world/sculpt/refine.ts.
+- M58 Where the finer face meets the coarser skull, the skull is meshed finer and sinks under the face by a share of its own triangle size, so nothing sticks out beside the eyes. — Reverse: `seam` in src/world/models/faceField.ts and TUCK in src/world/sculpt/mesher.ts.
+- M58 Hands are built finger by finger as one closed skin, closed the way each stance asks (eight grasps), with nails on bare hands and plates over armoured gloves. — Reverse: GRASPS in src/data/figures.ts and src/world/models/hand.ts; the far mesh still uses the older sculpted form.
+- M58 Folded arms hug the other arm by its real thickness, so hands neither float nor sink in. — Reverse: `hug` in STANCES in src/data/figures.ts.
+- M58 Belts, buckles, hems and coat tails are fitted to trunk and thighs together; fitted to the trunk alone they left a dark notch under the belt. — Reverse: `hips` in src/world/models/bodyShape.ts.
+- M58 The shadow of a face moves with it. Before, a shut mouth threw its shadow on the open one as dark specks on chin and neck. — Reverse: `shadow` in src/world/models/figureMaterial.ts.
+- M58 Distant faces get brows and a mouth in one stroke each (8 triangles). — Reverse: STROKE in src/world/models/faceSkin.ts.

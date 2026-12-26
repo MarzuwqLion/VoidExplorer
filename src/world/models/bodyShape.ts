@@ -1,4 +1,3 @@
-import * as THREE from 'three';
 import type { FigureBuilder, Finish, SculptOptions } from '../sculpt/figure';
 import type { PatchShape } from '../sculpt/patch';
 import type { Field, Sculptor, Vec3 } from '../sculpt/sdf';
@@ -12,9 +11,10 @@ export interface Kit {
   b: FigureBuilder;
   make: Make;
   look: HumanoidLook;
-  /** The bare body everything is worn over, and its trunk alone (no limbs) for fitting straps and plates. */
+  /** The bare body everything is worn over, its trunk alone (no limbs) for fitting straps and plates, and the trunk with the thighs for what goes round the hips. */
   body: Field;
   trunk: Field;
+  hips: Field;
   limb: (name: 'Arm' | 'Leg', side: number) => Field;
   /** Mesh cell multiplier. */
   cell: number;
@@ -114,8 +114,8 @@ export function legRegion(s: Sculptor): Sculptor {
 }
 /** Belt with a buckle. */
 export function belt(k: Kit, color: number, height: number): void {
-  fit(k, k.trunk, 'pelvis', around(0, Math.PI, 0.03, 0.074), { n: [30, 1], height, loop: true, bevel: 0.003 }, { color, surf: 'leather' }, { soft: 0.03 });
-  if (!k.far) fit(k, k.trunk, 'pelvis', facing(0, 0.052, 0.026, 0.02), { n: [3, 2], height: height + 0.006, round: 0.15, bevel: 0.003 }, { color: 0x9aa0a6, surf: 'metal', rough: 0.35 });
+  fit(k, k.hips, 'pelvis', around(0, Math.PI, 0.03, 0.074), { n: [30, 2], height, loop: true, bevel: 0.0025 }, { color, surf: 'leather' }, { soft: 0.03 });
+  if (!k.far) fit(k, k.hips, 'pelvis', facing(0, 0.052, 0.026, 0.02), { n: [3, 2], height: height + 0.006, round: 0.15, bevel: 0.003 }, { color: 0x9aa0a6, surf: 'metal', rough: 0.35 });
 }
 
 /** Boots: shaft over the shin, shaped foot, welt and a heeled sole flat on the floor. */
@@ -139,38 +139,5 @@ export function boots(k: Kit, fin: Finish, plated: boolean): void {
     const strap: Finish = { color: plated ? shade(k.look.armor, 0.55) : shade(fin.color, 0.6), surf: plated ? 'paint' : 'leather' };
     for (const y of [-0.27, -0.325]) fit(k, boot, LL, around(0, Math.PI, y - 0.009, y + 0.009, 0.01, 0.13), { n: [13, 1], height: 0.0045, loop: true, bevel: 0.002 }, strap);
     b.part(rbox(0.016, 0.024, 0.012, 0.003), LL, [m * 0.062 * d, -0.27, 0.0], { color: 0x8a9098, surf: 'metal' }, [0, m * 0.2, 0]);
-  }
-}
-
-/** Hands: sculpted palm and thumb pad with four jointed fingers, curled to rest or to hold a grip. */
-export function hands(k: Kit, fin: Finish, plated: boolean): void {
-  const { b, make } = k, z = 0.9 + 0.1 * k.look.build, curl = k.look.grip ? 1.05 : 0.42;
-  for (const m of SIDES) {
-    const H = 'hand' + LR(m), s = make(0.012);
-    s.cone('lowerArm' + LR(m), [0, -0.225, 0], [0, -0.262, 0], 0.0285 * z, 0.026 * z, { flat: 0.95 });
-    s.box(H, [0, -0.04, 0], [0.0155 * z, 0.042 * z, 0.0395 * z], 0.014, { k: 0.02 });
-    s.ell(H, [-m * 0.008, -0.03, -0.028], [0.014, 0.027, 0.016], { k: 0.012 });
-    const finger = (at: Vec3, len: number, r: number, bend: number, yaw: number): void => {
-      let p = new THREE.Vector3(...at), a = bend * 0.55;
-      for (let i = 0; i < 3; i++) {
-        const l = len * [0.44, 0.31, 0.25][i];
-        const dir = new THREE.Vector3(-m * Math.sin(a), -Math.cos(a), 0).applyAxisAngle(new THREE.Vector3(1, 0, 0), yaw);
-        const q = p.clone().addScaledVector(dir, l);
-        s.cone(H, p.toArray(), q.toArray(), r * (1 - i * 0.09), r * (0.92 - i * 0.09), { k: 0.0035 });
-        p = q;
-        a += bend * (i ? 0.7 : 0.9);
-      }
-    };
-    [-0.0285, -0.0095, 0.0095, 0.0275].forEach((fz, i) => finger([0, -0.077 * z, fz * z], [0.076, 0.084, 0.079, 0.064][i] * z, 0.0095 * z, curl * (k.look.grip && i === 0 ? 0.75 : 1), fz * 1.6));
-    // Thumb crosses toward the palm.
-    s.cone(H, [-m * 0.006, -0.022, -0.036], [-m * 0.016, -0.055, -0.056], 0.0125 * z, 0.0108 * z, { k: 0.008 });
-    s.cone(H, [-m * 0.016, -0.055, -0.056], [-m * (0.02 + curl * 0.012), -0.084, -0.058 + curl * 0.012], 0.0108 * z, 0.0088 * z, { k: 0.003 });
-    const field: Field = { solids: s.solids };
-    b.sculpt(field, k.cell * (k.far ? 0.009 : 0.0088), fin, { rigid: H });
-    if (plated && !k.far) {
-      const plate: Finish = { color: k.look.armor, surf: 'paint' };
-      fit(k, field, H, (u, v) => ({ o: [m * 0.1, -0.038 + v * 0.03, u * 0.032], d: [-m, 0, 0] }), { n: [4, 4], height: 0.005, round: 0.2, bevel: 0.0025 }, plate);
-      fit(k, field, H, (u, v) => ({ o: [m * 0.1, -0.081 + v * 0.007, u * 0.035], d: [-m, 0, 0] }), { n: [6, 1], height: 0.005, bevel: 0.002 }, plate);
-    }
   }
 }

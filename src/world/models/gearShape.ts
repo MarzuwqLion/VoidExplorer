@@ -25,8 +25,11 @@ export function addGear(k: Kit): void {
   if (has('coat')) {
     // Long coat skirts, open at the front.
     b.cloth('pelvis', (u, v) => {
-      const a = 0.2 + u * (Math.PI * 2 - 0.4), f = Math.sin(a * 5) * 0.012 * v;
-      return [Math.sin(a) * (0.17 * w + v * 0.055 + f), 0.035 - v * 0.37, 0.006 - Math.cos(a) * (0.132 * d + v * 0.055 + f)];
+      const a = 0.2 + u * (Math.PI * 2 - 0.4), f = Math.sin(a * 5) * 0.012 * v, y = 0.035 - v * 0.37, [sx, sz] = [Math.sin(a), -Math.cos(a)];
+      // They hang from the belt over the hips, and swing a little wider than the legs.
+      const p = b.probe(k.hips, 'pelvis', [sx * 0.34, y, sz * 0.34], [-sx, 0, -sz], 0.0145 + Math.min(1, v * 5) * 0.007), body = Math.hypot(p.x, p.z), fall = Math.hypot(sx * (0.146 * w + v * 0.075), sz * (0.108 * d + v * 0.078));
+      const r = Math.max(body, fall) + Math.max(0, 0.014 - Math.abs(body - fall)) ** 2 / 0.056 + f * Math.min(1, v * 3) + 0.004 * v;
+      return [sx * r, y, sz * r];
     }, k.far ? 14 : 34, k.far ? 3 : 8, 0.008, { color: look.suit, surf: 'cloth' }, { field: k.body, soft: 0.11 });
     if (!k.far) for (const m of SIDES) for (let i = 0; i < 3; i++) fit(k, trunk, 'chest', facing(m * 0.055 * w, 0.01 + i * 0.058, 0.0075, 0.0075), { n: [3, 3], height: 0.024, round: 1, bevel: 0.002 }, gold);
   }
@@ -41,7 +44,7 @@ export function addGear(k: Kit): void {
     }
   }
   if (has('toolbelt')) {
-    fit(k, trunk, 'pelvis', around(0, Math.PI, 0.018, 0.074), { n: [30, 1], height: 0.03, loop: true, bevel: 0.004 }, leather, { soft: 0.03 });
+    fit(k, k.hips, 'pelvis', around(0, Math.PI, 0.018, 0.074), { n: [30, 2], height: 0.0215, loop: true, bevel: 0.0035 }, leather, { soft: 0.03 });
     for (const m of SIDES) {
       b.part(rbox(0.06, 0.08, 0.042, 0.01), 'pelvis', [m * 0.095 * w, 0.0, -0.13 * d], leather, [0, -m * 0.4, 0]);
       b.part(rbox(0.04, 0.085, 0.075, 0.012), 'pelvis', [m * 0.185 * w, 0.0, 0.02], leather);

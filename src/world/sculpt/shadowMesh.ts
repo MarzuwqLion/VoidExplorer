@@ -3,12 +3,12 @@ import { active } from '../../core/quality';
 
 /**
  * A coarser triangle list over the same vertices: corners closer together than cell are pulled onto one of them. part
- * keeps things that move separately apart. Nothing opens up, because every corner still lands on a corner.
+ * keeps things that move separately apart; fine makes the cells of some corners smaller (1 = as given). Nothing opens up, because every corner still lands on a corner.
  */
-export function coarseIndex(pos: ArrayLike<number>, idx: ArrayLike<number>, cell: number, part: (v: number) => number = () => 0): number[] {
+export function coarseIndex(pos: ArrayLike<number>, idx: ArrayLike<number>, cell: number, part: (v: number) => number = () => 0, fine: (v: number) => number = () => 1): number[] {
   const n = pos.length / 3, cells = new Map<string, number[]>(), stand = new Uint32Array(n);
   for (let v = 0; v < n; v++) {
-    const key = Math.floor(pos[v * 3] / cell) + ',' + Math.floor(pos[v * 3 + 1] / cell) + ',' + Math.floor(pos[v * 3 + 2] / cell) + ',' + part(v), l = cells.get(key);
+    const h = cell * fine(v), key = Math.floor(pos[v * 3] / h) + ',' + Math.floor(pos[v * 3 + 1] / h) + ',' + Math.floor(pos[v * 3 + 2] / h) + ',' + part(v), l = cells.get(key);
     if (l) l.push(v);
     else cells.set(key, [v]);
   }
@@ -35,9 +35,11 @@ export function coarseIndex(pos: ArrayLike<number>, idx: ArrayLike<number>, cell
   return out;
 }
 
-/** Adds a coarse list for shadows behind the geometry's own triangles. Only the triangles in front are drawn otherwise. */
-export function addShadowIndex(g: THREE.BufferGeometry): void {
-  const pos = g.attributes.position.array, idx = g.index!.array, bone = g.attributes.skinIndex?.array, coarse = coarseIndex(pos, idx, active.q.shadowCell, bone && ((v) => bone[v * 4]));
+/** Size of shadow cells on small things. */
+const SMALL = 0.45;
+/** Adds a coarse list for shadows behind the geometry's own triangles. Only the triangles in front are drawn otherwise. small: bones of small, much-seen things such as hands, whose shadows need more detail. */
+export function addShadowIndex(g: THREE.BufferGeometry, small?: ReadonlySet<number>): void {
+  const pos = g.attributes.position.array, idx = g.index!.array, bone = g.attributes.skinIndex?.array, coarse = coarseIndex(pos, idx, active.q.shadowCell, bone && ((v) => bone[v * 4]), bone && small && ((v) => (small.has(bone[v * 4]) ? SMALL : 1)));
   const all = idx instanceof Uint32Array ? new Uint32Array(idx.length + coarse.length) : new Uint16Array(idx.length + coarse.length);
   all.set(idx);
   all.set(coarse, idx.length);

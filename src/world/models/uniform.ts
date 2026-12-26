@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { Finish } from '../sculpt/figure';
 import { evaluate, type Field, type Sculptor, type Vec3 } from '../sculpt/sdf';
-import { LR, SIDES, above, around, belt, boots, facing, fit, garment, hands, legRegion, wear, type Kit } from './bodyShape';
+import { LR, SIDES, above, around, belt, boots, facing, fit, garment, legRegion, wear, type Kit } from './bodyShape';
+import { hands } from './hand';
 import { BEND, collar, neckHole, shirt, shoulderStart } from './collar';
 import { ss } from './faceField';
 import { vest } from './gearShape';
@@ -10,7 +11,7 @@ import { shade } from './shapes';
 /** How far the jacket stands off the body, and how far the panels sewn onto it do (m). */
 const JACKET = 0.0135, PANEL = JACKET + 0.0035;
 
-/** Trunk and sleeves, with the hem at `hem` below the hips and sleeves ending `sleeve` down the forearm. From afar it closes round the neck, which leaves no gap under a coarse collar. */
+/** Trunk and sleeves, with the hem at `hem` below the hip joints and sleeves ending `sleeve` down the forearm. From afar it closes round the neck, which leaves no gap under a coarse collar. */
 function jacketRegion(k: Kit, hem: number, sleeve: number): Sculptor {
   const s = k.make(0);
   s.box('pelvis', [0, 0.1 - hem / 2, 0], [0.24, 0.1 + hem / 2, 0.24], 0.01, { k: 0 });
@@ -32,13 +33,13 @@ export function dressUniform(k: Kit): void {
   const dark: Finish = { color: shade(look.suit, 0.6), surf: 'cloth' }, panel: Finish = { color: look.panel ?? shade(look.suit, 0.6), surf: 'cloth' };
   const trim: Finish = { color: look.trim, surf: 'cloth', rough: 0.6 };
   const sleeve = has('sleeves') ? 0.03 : 0.232, h = PANEL;
-  const coat = (k.coat = garment(k, jacketRegion(k, 0.045, sleeve), JACKET)), yoke: Field = { solids: yokeRegion(k).solids }, top = k.far ? null : garment(k, neckHole(yokeRegion(k), w), PANEL);
+  const coat = (k.coat = garment(k, jacketRegion(k, has('coat') ? -0.04 : 0.045, sleeve), JACKET)), yoke: Field = { solids: yokeRegion(k).solids }, top = k.far ? null : garment(k, neckHole(yokeRegion(k), w), PANEL);
   // From afar the yoke is only a change of colour.
   const two = new THREE.Color(panel.color), tint = (_p: THREE.Vector3, _n: THREE.Vector3, c: THREE.Color, at: THREE.Vector3): void => void c.lerp(two, ss(0.012, -0.012, evaluate(yoke, at.x, at.y, at.z)));
   wear(k, coat, 0.0225, jacket, [top, has('vest') ? vest(k) : null], BEND, k.far ? tint : undefined);
   wear(k, garment(k, legRegion(make(0)), 0.011), 0.026, trousers, [coat]);
-  // Hem, belt line and cuffs hide every cut edge under a clean band.
-  fit(k, trunk, 'pelvis', around(0, Math.PI, -0.052, -0.022), { n: [30, 1], height: h, loop: true }, dark, { soft: 0.03 });
+  // Hem, belt line and cuffs hide every cut edge under a clean band. A long coat ends in skirts instead (see gearShape).
+  if (!has('coat')) fit(k, k.hips, 'pelvis', around(0, Math.PI, -0.052, -0.026), { n: [36, 1], height: h, loop: true }, { color: shade(look.suit, 0.8), surf: 'cloth' }, { soft: 0.03 });
   for (const m of SIDES) {
     const arm = k.limb('Arm', m), L = LR(m);
     if (has('sleeves')) fit(k, arm, 'lowerArm' + L, around(0, Math.PI, -0.05, -0.012, 0, 0.12), { n: [14, 2], height: h + 0.007, loop: true }, jacket);
@@ -71,7 +72,7 @@ export function dressUniform(k: Kit): void {
       fit(k, k.body, 'chest', facing(-0.088 * w, 0.198, 0.0095, 0.0095, 1, Math.PI / 4), { n: [2, 2], height: h + 0.0032, bevel: 0.0015 }, { color: 0xe0b850, surf: 'metal', rough: 0.3 });
     }
   }
-  if (!has('toolbelt')) belt(k, 0x241f1a, JACKET + 0.0085);
+  if (!has('toolbelt')) belt(k, 0x241f1a, JACKET + (has('coat') ? 0.0085 : 0.005));
   boots(k, { color: 0x1a1b1f, surf: 'leather' }, false);
   if (has('sleeves')) for (const m of SIDES) b.sculpt({ solids: make(0).box('lowerArm' + LR(m), [0, has('gloves') ? -0.108 : -0.13, 0], [0.09, has('gloves') ? 0.118 : 0.14, 0.09], 0.01, { k: 0 }).solids, over: { field: k.limb('Arm', m), offset: 0.0015, edge: 0.004 } }, k.cell * 0.017, { color: look.skin, surf: 'skin' });
   hands(k, has('gloves') ? { color: 0x2c2620, surf: 'leather' } : { color: look.skin, surf: 'skin' }, false);

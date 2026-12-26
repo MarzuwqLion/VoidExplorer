@@ -29,8 +29,8 @@ export const GUMS = -0.3, EYEBALL = -1;
 /** Face data for glass, which has no grain at all. */
 export const GLASS: FaceWeights = [COMBED, 0, 0];
 
-/** One material for a whole character. Each figure owns its copy, so fades and hit flashes stay its own. */
-export function figureMaterial(pivots: { eye: THREE.Vector3; jaw: THREE.Vector3; mouth: THREE.Vector3 } | null): { material: THREE.MeshStandardMaterial; face: Face | null; pulse: { value: number } } {
+/** One material for a whole character. Each figure owns its copy, so fades and hit flashes stay its own. shadow draws the shadow of a face that moves, or its shut mouth would throw one on its open mouth. */
+export function figureMaterial(pivots: { eye: THREE.Vector3; jaw: THREE.Vector3; mouth: THREE.Vector3 } | null): { material: THREE.MeshStandardMaterial; shadow?: THREE.MeshDepthMaterial; face: Face | null; pulse: { value: number } } {
   const material = figureShade(surface('fabric', { space: 'local', perVertex: true, vertexColors: true }));
   // Strands of hair are finer than a pixel; let them cover part of one.
   material.alphaToCoverage = true;
@@ -75,7 +75,9 @@ if (vSurfA.w < 0.0) {
   if (!pivots) return { material, face: null, pulse };
   const face: Face = { state: new THREE.Vector3(), lips: new THREE.Vector2(), gaze: new THREE.Vector2() };
   const uniforms = { uFace: { value: face.state }, uEye: { value: pivots.eye }, uJaw: { value: pivots.jaw }, uMouth: { value: pivots.mouth }, uLips: { value: face.lips }, uGaze: { value: face.gaze } };
-  extendMaterial(material, 'face', (s) => {
+  const shadow = new THREE.MeshDepthMaterial();
+  material.addEventListener('dispose', () => shadow.dispose());
+  for (const m of [material, shadow]) extendMaterial<THREE.Material>(m, 'face', (s) => {
     Object.assign(s.uniforms, uniforms);
     s.vertexShader = s.vertexShader
       .replace(
@@ -107,7 +109,7 @@ if (aFace.z > 0.0) transformed = faceTurn(transformed, uJaw, -uFace.z * aFace.z 
       // Strands run along each lock, whichever way it is combed. Eyes have no pores.
       .replace('vSurfP = position;\n  vSurfN = normal;', `vSurfP = position;\n  vSurfN = normal;\n  if (aFace.x > ${(COMBED / 2).toFixed(1)}) { vSurfP = vec3(aFace.x - ${COMBED.toFixed(1)}, aFace.y, 0.0); vSurfN = vec3(0.0, 0.0, 1.0); }\n  else if (aFace.x < -0.6) vSurfP = vec3(0.0);`);
   });
-  return { material, face, pulse };
+  return { material, shadow, face, pulse };
 }
 
 /** Blinks, darting eyes, brows and speech. seed keeps characters out of step; mood is the resting smile, -1 to 1. */

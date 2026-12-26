@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { Finish } from '../sculpt/figure';
 import type { Field, Vec3 } from '../sculpt/sdf';
-import { LR, SIDES, above, around, belt, boots, dome, facing, fit, garment, hands, wear, type Kit } from './bodyShape';
+import { LR, SIDES, above, around, belt, boots, dome, facing, fit, garment, wear, type Kit } from './bodyShape';
+import { hands } from './hand';
 import { rbox, shade, tube } from './shapes';
 import { mantle } from './wraps';
 

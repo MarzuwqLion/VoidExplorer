@@ -64,8 +64,9 @@ export const BEAST = { farCell: 2.4, weakGlow: 10, liftSplay: 0.45, liftKnee: 0.
 export const CREASE = { reach: [0.007, 0.018, 0.042], weight: [0.3, 0.4, 0.5], ignore: 0.12, skin: [0.5, 0.27, 0.22], other: [0.32, 0.32, 0.36] };
 
 /** Where a hand rests, in chest space for the right hand or the left as listed: palm centre (m), the way its fingers point, the way the
- * palm faces, and where the elbow goes. x is scaled by the figure's width. */
-export interface HandRest { at: V3; fingers: V3; palm: V3; elbow: V3 }
+ * palm faces, and where the elbow goes. x is scaled by the figure's width. hug: the hand lies on the other upper arm, this far down it (0 to 1);
+ * at is then counted from the middle of that arm. */
+export interface HandRest { at: V3; fingers: V3; palm: V3; elbow: V3; hug?: number }
 export type StanceId = 'pad' | 'folded' | 'hips' | 'strap';
 /** How people stand when nothing else is asked of them. A hand left out hangs at the side. look: head tilt down (rad) while alone.
  * clear: how much further out the hand they talk with goes, to miss the other arm (m). */
@@ -76,8 +77,9 @@ export const STANCES: Record<StanceId, { R?: HandRest; L?: HandRest; look?: numb
     look: 0.3,
   },
   folded: {
-    R: { at: [-0.152, 0.0, -0.128], fingers: [-1, -0.12, 0.55], palm: [0.5, 0, 1], elbow: [0.6, -1, -0.15] },
-    L: { at: [0.155, 0.055, -0.168], fingers: [1, 0.1, 0.6], palm: [-0.55, 0, 1], elbow: [-0.6, -1, -0.25] },
+    // One hand tucked away between arm and chest, the other laid over the upper arm.
+    L: { at: [0.115, 0.0, -0.118], fingers: [0.8, 0, 0.6], palm: [-0.6, 0, 0.8], elbow: [-0.6, -1, -0.15] },
+    R: { hug: 0.6, at: [0, 0, -0.056], fingers: [-0.95, 0.16, 0.14], palm: [0.14, 0, 1], elbow: [0.6, -1, -0.25] },
     clear: [0.07, 0.13, -0.05],
   },
   hips: {
@@ -92,3 +94,41 @@ export const TALK_HAND = { rest: { at: [0.17, -0.01, -0.29], fingers: [-0.3, 0.2
 /** Dirt worked into clothes and skin: colour, sizes of its blotches (per m), how much heavier it gets toward the feet, how
  * abruptly blotches end, and its strength on clothes, on bare skin and on hard plates. */
 export const GRIME = { color: 0x63523f, size: [7, 24], low: 0.3, edge: 3, cloth: 0.7, skin: 0.4, hard: 0.55 };
+
+type V4 = readonly [index: number, middle: number, ring: number, little: number];
+/** How a hand is closed. For each finger: its bend at the knuckle and at the middle joint (rad; the last joint follows), and how far it leans
+ * toward the little finger (rad). thumb: which way each of its three bones points: away from the fingers, toward their tips, into the palm.
+ * nail: which way the thumb's nail faces (up from the back of the hand, toward the wrist, toward the little finger). */
+export interface Grasp { knuckle: V4; middle: V4; lean: V4; thumb: readonly [V3, V3, V3]; nail?: V3 }
+export type GraspId = 'rest' | 'clasp' | 'point' | 'tray' | 'hook' | 'hip' | 'trigger' | 'cradle';
+export const GRASPS: Record<GraspId, Grasp> = {
+  /** Hanging loose. */
+  rest: { knuckle: [0.3, 0.38, 0.44, 0.5], middle: [0.48, 0.56, 0.6, 0.56], lean: [0.05, 0.01, -0.03, -0.09], thumb: [[0.6, 0.74, 0.3], [0.26, 0.94, 0.22], [0.02, 0.97, 0.24]] },
+  /** Laid round an arm. */
+  clasp: { knuckle: [0.4, 0.44, 0.48, 0.54], middle: [0.56, 0.6, 0.62, 0.6], lean: [0.02, 0, -0.02, -0.05], thumb: [[0.66, 0.7, 0.28], [0.5, 0.82, 0.3], [0.36, 0.86, 0.36]] },
+  /** One finger out, to tap or to make a point. */
+  point: { knuckle: [0.24, 0.72, 0.86, 0.95], middle: [0.22, 1.2, 1.3, 1.25], lean: [0, 0, -0.02, -0.06], thumb: [[0.52, 0.72, 0.46], [0.14, 0.86, 0.5], [-0.14, 0.93, 0.34]] },
+  /** Under a tablet, the thumb over its edge. */
+  tray: { knuckle: [0.04, 0.05, 0.08, 0.12], middle: [0.2, 0.18, 0.2, 0.26], lean: [-0.06, 0, 0.05, 0.12], thumb: [[0.88, 0.48, 0.02], [0.9, 0.36, 0.24], [0.3, 0.3, 0.9]] },
+  /** Closed round a strap. */
+  hook: { knuckle: [0.78, 0.84, 0.9, 0.95], middle: [1.2, 1.28, 1.3, 1.22], lean: [0.04, 0.01, -0.03, -0.08], thumb: [[0.5, 0.78, 0.38], [0.16, 0.94, 0.3], [-0.06, 0.95, 0.3]] },
+  /** On the hip, thumb to the back. */
+  hip: { knuckle: [0.22, 0.24, 0.28, 0.34], middle: [0.34, 0.34, 0.38, 0.42], lean: [-0.02, 0, 0.02, 0.03], thumb: [[0.88, 0.46, 0.08], [0.88, 0.46, 0.1], [0.8, 0.58, 0.14]] },
+  /** Round a pistol grip, one finger on the trigger. */
+  trigger: { knuckle: [0.16, 0.7, 0.72, 0.76], middle: [0.72, 1.46, 1.46, 1.36], lean: [0.2, 0.03, -0.01, -0.05], thumb: [[0.4, 0.44, 0.8], [0.12, 0.93, 0.36], [-0.08, 0.99, 0.08]] },
+  /** Under the fore-end of a long gun. */
+  cradle: { knuckle: [0.88, 0.92, 0.94, 0.96], middle: [0.7, 0.68, 0.68, 0.7], lean: [0, 0, 0, 0], thumb: [[0.45, 0.72, 0.5], [0.1, 0.25, 0.96], [0.05, 0.1, 0.99]], nail: [0, 0.6, -0.8] },
+};
+/** Hands: what each does in every stance; the nail of a thumb unless a grasp says otherwise; how much slimmer soft-featured people's are; the
+ * mesh cell below which they get every ring; the colour of palms and how far skin goes toward it (light skin, dark skin); the same for nails; wear on gloves. */
+export const HAND = {
+  of: { none: { L: 'rest', R: 'rest' }, pad: { L: 'tray', R: 'point' }, folded: { L: 'hook', R: 'clasp' }, hips: { L: 'hip', R: 'hip' }, strap: { L: 'hook', R: 'rest' } } as Record<StanceId | 'none', { L: GraspId; R: GraspId }>,
+  thumbNail: [0.75, 0, -0.75] as V3,
+  slim: 0.06,
+  fineCell: 1.3,
+  palm: 0xe0a892,
+  palmMix: [0.3, 0.55],
+  nail: 0xf0cabc,
+  nailMix: [0.5, 0.16],
+  gloveWear: 0.35,
+};

@@ -5,13 +5,15 @@ import { LOOKS } from '../../src/data/characters';
 import { SURF } from '../../src/data/surfaces';
 import { sculptMesh } from '../../src/world/sculpt/mesher';
 import { Sculptor, evaluate, type Field, type Vec3 } from '../../src/world/sculpt/sdf';
-import { EAR_BOXES, EYE, FACE_BOX, JAW_HINGE, LIPS, MOUTH, faceField, faceWeights, features, fineFace, settle } from '../../src/world/models/faceField';
+import { EAR_BOXES, EYE, FACE_BOX, GAP, JAW_HINGE, LIPS, MOUTH, faceField, faceWeights, features, fineFace, seam, settle, type FaceField } from '../../src/world/models/faceField';
 import { buildHumanoid } from '../../src/world/models/humanoid';
 
 /** A head joint at the origin with the neck and chest under it, as on the figures. */
 const names = new Map([['head', 0], ['neck', 1], ['chest', 2]]), bones = [0, -0.07, -0.37].map((y) => new THREE.Matrix4().makeTranslation(0, y, 0));
 const make = (k?: number): Sculptor => new Sculptor(bones, names, k);
-const people = ['kade', 'okonkwo', 'brandt', 'boateng', 'park'] as const;
+const people = ['kade', 'okonkwo', 'brandt', 'boateng', 'park'] as const, everyone = [...people, 'reyes', 'zhao', 'varga', 'kwan'] as const;
+/** The openings of a face, whose edges the mesh follows. */
+const rims = (F: FaceField) => [F.gaps, F.hollow, F.nostrils].map((cut) => ({ cut, skin: F.whole }));
 
 /** Edges that do not have exactly one triangle on each side. */
 function openEdges(idx: ArrayLike<number>): number {
@@ -63,13 +65,13 @@ describe('sculpted faces', () => {
     expect(at[4]).toBeCloseTo(0.012, 3);
   });
   it('lids, lips and nostrils get finer triangles, the rest does not, and no cracks open between them', () => {
-    const f = faceField(make, LOOKS.okonkwo, false).skin, m = sculptMesh(f, 0.0037, { fine: fineFace }), plain = sculptMesh(f, 0.0037);
+    const F = faceField(make, LOOKS.okonkwo, false), f = F.skin, detail = fineFace(LOOKS.okonkwo), m = sculptMesh(f, 0.0037, { fine: detail, rims: rims(F) }), plain = sculptMesh(f, 0.0037);
     /** Triangles on the parts that ask for detail, and elsewhere. */
     const split = ({ idx, pos }: typeof m): [number, number] => {
       let [n, rest] = [0, 0];
       for (let t = 0; t < idx.length; t += 3) {
         const [x, y, z] = [0, 1, 2].map((k) => (pos[idx[t] * 3 + k] + pos[idx[t + 1] * 3 + k] + pos[idx[t + 2] * 3 + k]) / 3);
-        if (fineFace(x, y, z)) n++;
+        if (detail(x, y, z)) n++;
         else rest++;
       }
       return [n, rest];
@@ -78,6 +80,41 @@ describe('sculpted faces', () => {
     expect(openEdges(m.idx)).toBe(0);
     expect(fine).toBeGreaterThan(coarse * 3.5);
     expect(rest).toBeLessThan(before * 1.02);
+  });
+  it.each(people)('%s: no triangle reaches across the edge of a lid, a lip or a nostril', (id) => {
+    const look = LOOKS[id], F = faceField(make, look, false), count = (list: ReturnType<typeof rims>): number => {
+      const { pos, idx } = sculptMesh(F.skin, 0.0045, { box: FACE_BOX, fine: fineFace(look), rims: list });
+      let torn = 0;
+      for (const { cut } of rims(F)) {
+        // 1 on the skin outside an opening, -1 on its walls, 0 on the edge itself.
+        const side = Array.from({ length: pos.length / 3 }, (_, i) => {
+          const p = [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]] as const, out = evaluate(cut, ...p), deep = -evaluate(F.whole, ...p);
+          return out < 0.0025 ? (out > 0.0002 && deep < 0.0002 ? 1 : deep > 0.0002 && out < 0.0002 ? -1 : 0) : 0;
+        });
+        for (let t = 0; t < idx.length; t += 3) {
+          const s = [side[idx[t]], side[idx[t + 1]], side[idx[t + 2]]];
+          if (s.includes(1) && s.includes(-1)) torn++;
+        }
+      }
+      return torn;
+    };
+    const [ragged, drawn] = [count([]), count(rims(F))];
+    expect(ragged).toBeGreaterThan(150);
+    expect(drawn).toBeLessThan(ragged * 0.12);
+  });
+  it('nobody shares a face: outline, profile and features all tell people apart', () => {
+    const shape = everyone.map((id) => {
+      const F = faceField(make, LOOKS[id], false), f = features(LOOKS[id]), wide = (y: number): number => {
+        let x = 0.12;
+        while (x > 0 && evaluate(F.bare, x, y, -0.045) > 0) x -= 0.0004;
+        return x;
+      };
+      return { id, outline: [0.012, 0.03, 0.05, 0.075, 0.1].map(wide), profile: [0.006, 0.025, 0.048, 0.082, 0.092, 0.105, 0.115, 0.135].map((y) => front(F.bare, 0, y)), nose: 0.0106 * (f.nose.wide ?? 1) };
+    });
+    for (const [i, a] of shape.entries()) for (const b of shape.slice(i + 1)) {
+      const far = (k: 'outline' | 'profile'): number => Math.max(...a[k].map((v, j) => Math.abs(v - b[k][j])));
+      expect(far('outline') + far('profile') + Math.abs(a.nose - b.nose), `${a.id} and ${b.id}`).toBeGreaterThan(0.004);
+    }
   });
   it('the skull ends inside the finer face and ears, so no gap shows between them', () => {
     const f = faceField(make, LOOKS.kade, false).skin, boxes = [FACE_BOX, ...EAR_BOXES], skull = sculptMesh(f, 0.009, { holes: boxes }), parts = boxes.map((box) => sculptMesh(f, 0.004, { box }));
@@ -90,19 +127,42 @@ describe('sculpted faces', () => {
     });
     expect(skull.idx.length).toBeLessThan(sculptMesh(f, 0.009).idx.length);
   });
+  it.each(everyone)('%s: the skull stays under the finer face where the two overlap', (id) => {
+    const F = faceField(make, LOOKS[id], false);
+    for (const cell of [1, 1.15, 1.5]) {
+      const m = sculptMesh(F.bare, cell * 0.0078, { holes: [FACE_BOX, ...EAR_BOXES], fine: seam });
+      let out = 0;
+      for (let t = 0; t < m.idx.length; t += 3) {
+        const c = [0, 1, 2].map((k) => (m.pos[m.idx[t] * 3 + k] + m.pos[m.idx[t + 1] * 3 + k] + m.pos[m.idx[t + 2] * 3 + k]) / 3);
+        // Beside the eyes and on the cheekbones, a little way in from the edge.
+        if (Math.abs(c[0]) < 0.054 && c[1] > 0.07 && c[1] < 0.14 && c[2] < -0.046 && evaluate(F.whole, c[0], c[1], c[2]) > 0.00015) out++;
+      }
+      expect(out, 'at ' + cell).toBe(0);
+    }
+  });
+  it('the shadow of a face opens its mouth too, and a helmet needs none of that', () => {
+    const { mesh, face } = buildHumanoid(LOOKS.kade), s = { uniforms: {}, vertexShader: '#include <common>\nvoid main() {\n#include <begin_vertex>\n}', fragmentShader: '' } as unknown as Parameters<THREE.Material['onBeforeCompile']>[0];
+    mesh.customDepthMaterial!.onBeforeCompile(s, null as never);
+    expect(s.uniforms.uFace.value).toBe(face!.state);
+    expect(s.vertexShader).toContain('faceTurn(transformed, uJaw');
+    expect(buildHumanoid({ ...LOOKS.kade, helmet: true }).mesh.customDepthMaterial).toBeUndefined();
+  });
   it.each(people)('%s: creases are shallow and both halves of the face match', (id) => {
-    const f = faceField(make, LOOKS[id], false).skin, plain = faceField(make, { ...LOOKS[id], face: { ...LOOKS[id].face, age: 0 } }, false).skin;
+    const { face } = LOOKS[id], f = faceField(make, LOOKS[id], false).skin, plain = faceField(make, { ...LOOKS[id], face: { ...face, age: 0 } }, false).skin;
+    // But for a nose that was broken once, and lines that are cut square to the skin.
+    const even = faceField(make, { ...LOOKS[id], face: { ...face, age: 0, nose: { ...face?.nose, bent: 0 } } }, false).skin;
     for (const [x, y] of [[0.0262, 0.0705], [0.031, 0.0995], [0.02, 0.079]]) {
       // Lines of age are a millimetre deep, not trenches.
-      expect(front(f, x, y) - front(plain, x, y)).toBeLessThan(0.0022);
-      expect(front(f, x, y)).toBeCloseTo(front(f, -x, y), 4);
+      expect(-evaluate(plain, x, y, front(f, x, y))).toBeLessThan(0.0019);
+      expect(front(even, x, y)).toBeCloseTo(front(even, -x, y), 5);
+      expect(Math.abs(front(f, x, y) - front(f, -x, y))).toBeLessThan(0.0003);
     }
     // The groove under the nose is one too.
     expect(front(f, 0, 0.069) - front(f, 0.0075, 0.069)).toBeLessThan(0.002);
   });
   it.each(people)('%s: the lips meet when the mouth is shut and part when it opens', (id) => {
     const look = LOOKS[id], F = faceField(make, look, false), half = LIPS * features(look).mouth, weigh = faceWeights(look), close = settle(look), n = new THREE.Vector3(0, 1, 0);
-    const m = sculptMesh(F.skin, 0.004, { box: FACE_BOX, fine: fineFace });
+    const m = sculptMesh(F.skin, 0.004, { box: FACE_BOX, fine: fineFace(look), rims: rims(F) });
     /** Lowest point of the upper lip and highest of the lower one near x, with the jaw open by a share of its full swing. */
     const gap = (x: number, open: number): number => {
       let up = 9, low = -9;
@@ -124,13 +184,13 @@ describe('sculpted faces', () => {
     expect(Math.abs(MOUTH[1] - 0.05)).toBeLessThan(0.005);
   });
   it.each(people)('%s: blinking closes the lids over the whole eye', (id) => {
-    const look = LOOKS[id], f = features(look), F = faceField(make, look, false), weigh = faceWeights(look), m = sculptMesh(F.skin, 0.004, { box: FACE_BOX, fine: fineFace });
+    const look = LOOKS[id], f = features(look), F = faceField(make, look, false), weigh = faceWeights(look), m = sculptMesh(F.skin, 0.004, { box: FACE_BOX, fine: fineFace(look), rims: rims(F) });
     // The upper lid's edge after a full blink against the lower lid's edge, along the eye.
     for (const s of [-0.8, -0.4, 0, 0.4, 0.8]) {
       let lid = 9, under = -9;
       for (let i = 0; i < m.pos.length; i += 3) {
         const p = new THREE.Vector3().fromArray(m.pos, i), dx = p.x - EYE[0], dy = p.y - EYE[1], u = dx + dy * f.tilt, v = dy - dx * f.tilt;
-        if (Math.abs(u - s * 0.0138) > 0.0016 || Math.hypot(dx, dy) > 0.018 || p.z > -0.066 || evaluate(F.gaps, p.x, p.y, p.z) > 0.0007) continue;
+        if (Math.abs(u - s * GAP[0] * 0.92) > 0.0016 || Math.hypot(dx, dy) > 0.018 || p.z > -0.066 || evaluate(F.gaps, p.x, p.y, p.z) > 0.0007) continue;
         const a = -weigh(p)[0] * FIGURE.blinkAngle, z = p.z - EYE[2], y = dy * Math.cos(a) - z * Math.sin(a);
         if (v > 0) lid = Math.min(lid, y - dx * f.tilt);
         else under = Math.max(under, y - dx * f.tilt);

@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { Rng } from '../../src/core/rng';
 import { Sculptor, boneWeights, evaluate, type Field } from '../../src/world/sculpt/sdf';
-import { enclosed, sculptMesh, type SculptMesh } from '../../src/world/sculpt/mesher';
+import { sculptMesh, type SculptMesh } from '../../src/world/sculpt/mesher';
+import { enclosed } from '../../src/world/sculpt/refine';
 
 const rig = (): Sculptor => new Sculptor([new THREE.Matrix4(), new THREE.Matrix4().makeTranslation(0, 0.5, 0)], new Map([['a', 0], ['b', 1]]), 0.05);
 

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { FigureBuilder, Finish } from '../sculpt/figure';
 import { evaluate, type Field } from '../sculpt/sdf';
-import { SIDES, ss, type Make } from './faceField';
+import { SIDES, features, ss, type Make } from './faceField';
 import { brows, clipped, eyes, faceSkin, mouth } from './faceSkin';
 import { STUBBLE } from './figureMaterial';
 import { hairLocks, hairMass, hairRest } from './hairLocks';
@@ -12,10 +12,10 @@ import { beard, beardField } from './whiskers';
 
 /** Bare head: skin, eyes, brows, mouth, hair and beard. */
 export function sculptHead(b: FigureBuilder, make: Make, look: HumanoidLook, cell: number, trunk: Field): void {
-  const grow = { line: look.hairStyle === 'none' ? null : hairline(make), whiskers: look.beard === 'full' ? beardField(make) : null, cropped: isCropped(look) };
+  const grow = { line: look.hairStyle === 'none' ? null : hairline(make, look), whiskers: look.beard === 'full' ? beardField(make) : null, cropped: isCropped(look) };
   const face = faceSkin(b, make, look, cell, grow, trunk);
   eyes(b, look, cell);
-  mouth(b, cell);
+  mouth(b, face, look, cell);
   brows(b, face, look, cell);
   const top = hair(b, make, look, face.skin, cell);
   if (look.gear?.includes('headset')) headset(b, look, cell);
@@ -25,13 +25,13 @@ export function sculptHead(b: FigureBuilder, make: Make, look: HumanoidLook, cel
 const isCropped = (look: HumanoidLook): boolean => look.hairStyle === 'crop' || look.hairStyle === 'shaved';
 
 /** Where hair grows: everything behind a line that runs from the forehead past the temples to the nape. */
-function hairline(make: Make): Field {
-  const s = make(0.014);
+function hairline(make: Make, look: HumanoidLook): Field {
+  const s = make(0.014), back = features(look).temples;
   s.ell('head', [0, 0.176, 0.034], [0.1, 0.09, 0.122]).ell('head', [0, 0.125, 0.075], [0.095, 0.075, 0.07]);
   for (const m of SIDES) s.ell('head', [m * 0.086, 0.106, 0.004], [0.022, 0.036, 0.024], { cut: true, k: 0.006 });
   // High on the forehead, set back at the temples, in front of the ears only as short sideburns.
   s.ell('head', [0, 0.128, -0.1], [0.052, 0.062, 0.062], { cut: true, k: 0.012 });
-  for (const m of SIDES) s.ell('head', [m * 0.05, 0.142, -0.07], [0.028, 0.05, 0.05], { cut: true, k: 0.012 });
+  for (const m of SIDES) s.ell('head', [m * (0.044 + back * 0.006), 0.128 + back * 0.014, -0.07], [0.028, 0.05, 0.034 + back * 0.016], { cut: true, k: 0.012 });
   return { solids: s.solids };
 }
 
@@ -43,7 +43,7 @@ const TAPER = 0.034;
 /** Hair and beard. Returns the form that things worn on the head rest on. */
 function hair(b: FigureBuilder, make: Make, look: HumanoidLook, head: Field, cell: number): Field {
   const h = look.hairStyle, fin: Finish = { color: look.hair, surf: h === 'curly' ? 'coil' : 'hair' };
-  const line = hairline(make);
+  const line = hairline(make, look);
   // Near its edge hair thins into single strands. Hair that stands off the skull counts as if it lay on it.
   const mid = head.solids[0], on = (p: THREE.Vector3): number => {
     const x = p.x - mid.cx, y = p.y - mid.cy, z = p.z - mid.cz, k = Math.max(0, evaluate(head, p.x, p.y, p.z) - 0.004) / Math.hypot(x, y, z);

@@ -8,9 +8,10 @@ import { dressUniform } from './uniform';
 import { LR, bodyField, type Kit } from './bodyShape';
 import { dressArmor, helmet } from './armorShape';
 import { addGear } from './gearShape';
-import { EYE, JAW_HINGE, MOUTH } from './faceField';
+import { JAW_HINGE, MOUTH, eyeAt, features } from './faceField';
 import type { Cut } from './hairLocks';
 import { sculptHead } from './headShape';
+import type { NoseShape } from './nose';
 import { figureMaterial, type Face } from './figureMaterial';
 
 export type Gear = 'rank' | 'coat' | 'datapad' | 'headset' | 'goggles' | 'gloves' | 'toolbelt' | 'sleeves' | 'vest' | 'satchel' | 'scarf';
@@ -23,19 +24,29 @@ export type JointName =
 
 /** Face proportions, 1 = average unless noted. */
 export interface FaceShape {
+  /** Width of the jaw at its corners and of the chin; how much further the chin reaches down and forward (m). */
   jaw?: number;
   chin?: number;
-  nose?: number;
+  long?: number;
+  jut?: number;
+  /** How far the cheekbones stand out; full cheeks below 0, hollow ones above, to 1; and how heavy the brow is. */
   cheek?: number;
-  /** Thickness of the eyebrows. */
+  hollow?: number;
+  ridge?: number;
+  nose?: NoseShape;
+  ears?: number;
+  /** Thickness of the eyebrows and how far they arch; how far the hair is set back at the temples. */
   brow?: number;
+  arch?: number;
+  temples?: number;
   /** 0 to 1: flatter brow, slimmer neck. */
   soft?: number;
   /** Fullness of the lips and width of the mouth. */
   lips?: number;
   mouth?: number;
-  /** How far the eyes stand open, how much their outer corners rise (rad), and how deep the fold over the lid is (0 none). */
+  /** How far the eyes stand open, how much further apart they are (m), how much their outer corners rise (rad), and how deep the fold over the lid is (0 none). */
   eyes?: number;
+  apart?: number;
   tilt?: number;
   fold?: number;
   /** Lines of age, 0 to 1. */
@@ -131,7 +142,8 @@ function figureGeometry(look: HumanoidLook, bones: THREE.Matrix4[], names: Map<s
   if (g) return g;
   const make = (k?: number) => new Sculptor(bones, names, k);
   const b = new FigureBuilder(bones, names);
-  const kit: Kit = { b, make, look, body: bodyField(make, look), trunk: bodyField(make, look, 'trunk'), limb: (name, m) => bodyField(make, look, `${name}${LR(m)}`), cell, far };
+  const limb: Kit['limb'] = (name, m) => bodyField(make, look, `${name}${LR(m)}`), trunk = bodyField(make, look, 'trunk'), hips = { solids: [trunk, limb('Leg', -1), limb('Leg', 1)].flatMap((f) => f.solids) };
+  const kit: Kit = { b, make, look, body: bodyField(make, look), trunk, hips, limb, cell, far };
   if (look.uniform) dressUniform(kit);
   else dressArmor(kit);
   addGear(kit);
@@ -169,11 +181,12 @@ export function buildHumanoid(look: HumanoidLook): Humanoid {
   for (const b of bones) b.rotation.set(0, 0, 0);
   const near = figureGeometry(look, bind, names, false);
   const headAt = new THREE.Vector3().setFromMatrixPosition(bind[names.get('head')!]);
-  const { material, face, pulse } = figureMaterial(look.helmet ? null : { eye: headAt.clone().add(new THREE.Vector3(...EYE)), jaw: headAt.clone().add(new THREE.Vector3(...JAW_HINGE)), mouth: headAt.clone().add(new THREE.Vector3(...MOUTH)) });
+  const { material, shadow, face, pulse } = figureMaterial(look.helmet ? null : { eye: headAt.clone().add(new THREE.Vector3(...eyeAt(features(look)))), jaw: headAt.clone().add(new THREE.Vector3(...JAW_HINGE)), mouth: headAt.clone().add(new THREE.Vector3(...MOUTH)) });
   const mesh = new THREE.SkinnedMesh(near, material);
   mesh.name = 'figure';
   mesh.castShadow = mesh.receiveShadow = true;
   castLight(mesh);
+  mesh.customDepthMaterial = shadow;
   body.add(mesh);
   mesh.bind(new THREE.Skeleton(bones, bind.map((m) => m.clone().invert())), new THREE.Matrix4());
   mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, FIGURE.boundsY, 0), FIGURE.boundsR);

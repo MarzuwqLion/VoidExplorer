@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { LOOKS } from '../../src/data/characters';
 import { HOLD, STANCES, TALK_HAND, type StanceId } from '../../src/data/figures';
 import { applyPose, buildHumanoid, type Humanoid } from '../../src/world/models/humanoid';
-import { takeStance } from '../../src/world/models/stance';
+import { restAt, takeStance } from '../../src/world/models/stance';
 import { idlePose } from '../../src/player/anim';
 
 /** Palm centre and wrist of a hand in chest space. */
@@ -26,12 +26,21 @@ describe('stances', () => {
       for (const t of [0, 1.7, 4.1]) {
         applyPose(h, idlePose(t, 2, 0));
         takeStance(h, look.stance!, w, t, 0);
-        for (const [m, r] of [[1, s.R], [-1, s.L]] as const) if (r) expect(hand(h, m).palm.distanceTo(new THREE.Vector3(r.at[0] * w, r.at[1], r.at[2]))).toBeLessThan(0.03);
+        for (const [m, r] of [[1, s.R], [-1, s.L]] as const) if (r) expect(hand(h, m).palm.distanceTo(restAt(h, m, r, w, new THREE.Vector3()))).toBeLessThan(0.03);
         applyPose(h, idlePose(t, 2, 1));
         takeStance(h, look.stance!, w, t, 1);
         const R = hand(h, 1), L = hand(h, -1);
         expect(R.palm.z).toBeLessThan(-0.2);
         for (const a of [R.palm, R.wrist]) for (const b of [L.palm, L.wrist]) expect(a.distanceTo(b)).toBeGreaterThan(0.09);
+      }
+      // A hand on the other arm lies on its sleeve: neither sunk into it nor floating.
+      if (s.R?.hug) {
+        applyPose(h, idlePose(0, 2, 0));
+        takeStance(h, look.stance!, w, 0, 0);
+        const palm = hand(h, 1).palm, inv = h.joints.chest.matrixWorld.clone().invert(), [a, b] = [h.joints.upperArmL, h.joints.lowerArmL].map((j) => new THREE.Vector3().applyMatrix4(j.matrixWorld).applyMatrix4(inv));
+        const gap = new THREE.Line3(a, b).closestPointToPoint(palm, true, new THREE.Vector3()).distanceTo(palm);
+        expect(gap).toBeGreaterThan(0.04);
+        expect(gap).toBeLessThan(0.065);
       }
       expect(TALK_HAND.sway.every((v) => v < 0.08)).toBe(true);
     });
