@@ -64,7 +64,7 @@ describe.each(cases)('land beyond the map at %s quality: %s', (q, _, level) => {
   it('is light, and split so that sides out of view cost nothing', () => {
     const tris = parts.map((m) => m.geometry.index!.count / 3);
     expect(parts).toHaveLength(4);
-    expect(tris.reduce((a, b) => a + b)).toBeLessThan(q === 'low' ? 22000 : 31000);
-    expect(Math.max(...tris)).toBeLessThan(q === 'low' ? 5700 : 8000);
+    expect(tris.reduce((a, b) => a + b)).toBeLessThan(q === 'low' ? 30000 : 42000);
+    expect(Math.max(...tris)).toBeLessThan(q === 'low' ? 7600 : 10600);
   });
 });

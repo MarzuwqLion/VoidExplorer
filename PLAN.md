@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M74 The far mesas (the smooth hills beyond the play area on both planets become stepped mesas with cliff faces).
+Next up: M75, chosen from a fresh look at both planets from the player's eye level.
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -417,3 +417,12 @@ Next up: M74 The far mesas (the smooth hills beyond the play area on both planet
   - [x] Cost measured against the version before, at the landing site: draw calls 208 to 211 at medium and 184 to 187 at low; triangles 1.643M to 1.692M at medium and 529k to 547k at low; load time 18.4 s and 11.8 s before, 17.5 s and 11.7 s after; frame time 2216 ms before and 2253 ms after on this machine's software renderer, which is within its noise
   - [x] Unit tests: shape, foot and shading, repeatability, rocks at the foot and trees, where they stand, how they are drawn, the water's patches (7 tests)
   - [x] Full suite green, production build checked: browser suite 37 passed and 1 skipped by design (13.4 min), served code check 295 files 0 differ, preview passed; unit tests 60 files, 699 passed; 0 type errors, 0 lint problems. Not measured on a real graphics card or phone
+- [x] M74 The far land and the birds
+  - [x] High ground at the border of Amara's map no longer slides down in a cone: it runs on for 13 to 30 m and breaks off in a cliff, so the corners are buttes and the rim is a wall of rock (before and after: `tests/screenshots/M74/`)
+  - [x] The mesas further out step up in a cliff, a ledge and a second cliff on both planets; on Korr this changes the picture very little, and the pictures say so
+  - [x] The old flock (fourteen flat two-triangle shapes turning in a rigid circle, black triangles when the camera came near) is replaced by birds with a body, a tail and wings that fold at the wrist, beat and glide in turns, face the way they fly and lean into the turn
+  - [x] Three flocks on Amara: round the tall stack off the landing site, a few over the meadow, a few far out and high over the lake; none can pass through a stack or near the ground (unit test; the test moved two of them)
+  - [x] Low quality looked at: the same buttes and rim wall, the rim's dark edge a little heavier
+  - [x] Cost measured against the version before at the same spot by the landing site: draw calls unchanged, 199 at medium and 187 at low; triangles 1.649M to 1.660M at medium and 538k to 545k at low; load time 17.0 s and 11.7 s before, 17.3 s and 11.8 s after; frame time 2341 ms before and 2296 ms after on this machine's software renderer, which is within its noise
+  - [x] Unit tests: bird shape, flock paths, clearances, heading and banking, mesa tiers, the border cliff, the corner butte (7 tests), and the far land's triangle budgets brought up to the measured numbers
+  - [x] Full suite green, production build checked: browser suite 37 passed and 1 skipped by design (14.5 min), served code check 296 files 0 differ, preview passed; unit tests 61 files, 706 passed; 0 type errors, 0 lint problems. Not measured on a real graphics card or phone; the birds were looked at in stills, not in motion

@@ -6,6 +6,7 @@ import { dimInHaze } from './haze';
 import { flickerLamp } from './lampLight';
 import type { PhysicsWorld } from './physics';
 import { cloudLightAt } from './cloudShade';
+import { Birds } from './birds';
 import { buildMist } from './mist';
 import { swayTime } from './sway';
 import { Machinery } from './machinery';
@@ -42,28 +43,9 @@ void main() {
   }));
 }
 
-function flockMaterial(color: number): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 }, uColor: { value: new THREE.Color(color) } }]),
-    vertexShader: `attribute float aPhase; uniform float uTime;
-#include <fog_pars_vertex>
-void main() { vec3 p = position; p.y += sin(uTime * 7.0 + aPhase) * abs(p.x) * 0.7;
-vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mvPosition;
-#include <fog_vertex>
-}`,
-    fragmentShader: `uniform vec3 uColor;
-#include <fog_pars_fragment>
-void main() { gl_FragColor = vec4(uColor, 1.0);
-${OUT}
-}`,
-    side: THREE.DoubleSide,
-    fog: true,
-  });
-}
-
 /**
  * Planet atmosphere: drifting motes, ground mist, light shafts, steam vents, snow gusts with spindrift,
- * light cones under work lamps, moving machinery and a distant flock. Each system is a single draw call.
+ * light cones under work lamps, moving machinery and flocks of birds. Each system is a single draw call.
  */
 export class Ambience {
   readonly group = new THREE.Group();
@@ -77,7 +59,7 @@ export class Ambience {
   private shafts: THREE.ShaderMaterial | null = null;
   private machinery: Machinery;
   private vents: { x: number; y: number; z: number; rate: number; acc: number }[] = [];
-  private flock: THREE.InstancedMesh | null = null;
+  private birds: Birds | null = null;
   private t = 0;
   private moteAcc = 0;
   private driftAcc = 0;
@@ -134,24 +116,16 @@ export class Ambience {
       this.group.add(mesh);
     }
     for (const v of d.vents) this.vents.push({ x: v.x, z: v.z, y: this.floor(v.x, v.z, 40), rate: v.rate, acc: 0 });
-    if (d.flock) this.buildFlock(d.flock);
+    if (d.flocks?.length) {
+      this.birds = new Birds(d.flocks);
+      this.mats.push(this.birds.material);
+      this.group.add(this.birds.mesh);
+    }
   }
 
   /** Top surface below a height (terrain, roof or prop). */
   private floor(x: number, z: number, fromY: number): number {
     return this.physics.ray({ x, y: fromY, z }, { x: 0, y: -1, z: 0 }, fromY + 60)?.point.y ?? 0;
-  }
-
-  private buildFlock(f: NonNullable<AmbienceDef['flock']>): void {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.5, 1.4, 0, 0.15, 0, 0, 0.35, 0, 0, -0.5, 0, 0, 0.35, -1.4, 0, 0.15], 3));
-    const phase = new Float32Array(f.count).map(() => Math.random() * 6.28);
-    g.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phase, 1));
-    const m = flockMaterial(f.color);
-    this.mats.push(m);
-    this.flock = new THREE.InstancedMesh(g, m, f.count);
-    this.flock.frustumCulled = false;
-    this.group.add(this.flock);
   }
 
   /** talk: how far a conversation has taken over the picture, 0 to 1. Light beams dim for it. */
@@ -198,17 +172,6 @@ export class Ambience {
       this.drift.update(dt);
     }
     if (d.flicker && this.faulty) flickerLamp(this.faulty.x, this.faulty.z, Math.sin(t * 0.9) * Math.sin(t * 2.3) > 0.55 && Math.sin(t * 61) <= 0 ? 1 - d.flicker.stutter : 1);
-    if (this.flock && d.flock) {
-      const f = d.flock;
-      const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(1.6, 1.6, 1.6), p = new THREE.Vector3();
-      for (let i = 0; i < f.count; i++) {
-        const a = t * f.speed + i * 0.07;
-        const r = f.radius + Math.sin(i * 1.7) * 9;
-        p.set(f.x + Math.cos(a) * r, f.height + Math.sin(i * 2.3) * 3 + Math.sin(t * 0.7 + i) * 1.5, f.z + Math.sin(a) * r);
-        q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI - a);
-        this.flock.setMatrixAt(i, m.compose(p, q, s));
-      }
-      this.flock.instanceMatrix.needsUpdate = true;
-    }
+    this.birds?.update(t);
   }
 }

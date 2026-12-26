@@ -18,12 +18,48 @@ export interface AmbienceDef {
   lampShafts: boolean;
   vents: Vent[];
   steamColor: number;
-  flock?: { count: number; x: number; z: number; radius: number; height: number; speed: number; color: number };
+  /** Birds that wheel overhead, in flocks. */
+  flocks?: FlockDef[];
   /** Snow gusts: period (s), peak wind multiplier, spindrift puffs per second at peak. */
   gust?: { period: number; peak: number; drift: number };
   /** Which of the layout's work lights is faulty, and how much of its light a stutter takes. */
   flicker?: { faulty: number; stutter: number };
 }
+
+/**
+ * A flock: how many birds, the middle of the circle it wheels in, that circle's radius and height (m), how far it rises and sinks
+ * (m), how fast the birds fly (m/s), how far they are strung out along the path, across it and in height (m), their size against
+ * the model, their colour, and a number that sets each flock and each bird in it apart.
+ */
+export interface FlockDef {
+  count: number;
+  x: number;
+  z: number;
+  radius: number;
+  height: number;
+  swoop: number;
+  speed: number;
+  spread: [number, number, number];
+  size: number;
+  color: number;
+  seed: number;
+}
+/**
+ * A bird. shape (m): length of nose and tail from the shoulders, half-width of the body, half-width and length of the tail's fan,
+ * depth of the wing, length of its inner and outer halves, and how far back the tip is swept. wing: beats per second times 2 pi,
+ * how far it swings up and down (rad), how much further the outer half swings and how far behind it is (rad), the angle the wings
+ * are held at in a glide (rad), how often gliding and beating take turns (per second times 2 pi) and how much of the time is spent
+ * beating (-1 never, 1 always). path: how a bird moves within its flock: lead: how far it drifts ahead and behind (m) and how
+ * often; breathe: how much the flock's circle draws in and out; weave, bob: sideways and up and down (m); swoopRate: how often
+ * the flock rises and sinks; ahead: the time step used to find where a bird is heading (s); bank: the most it leans (rad).
+ * sizes, tones: how much birds differ in size and in brightness.
+ */
+export const BIRD = {
+  shape: { nose: 0.55, tail: 0.42, body: 0.13, fan: 0.2, fanLength: 0.3, chord: 0.5, inner: 0.72, outer: 0.95, sweep: 0.42 },
+  wing: { rate: 6.4, swing: 0.62, whip: 1.35, lag: 0.95, held: 0.14, rest: 0.42, flapping: 0.15 },
+  path: { lead: 5, leadRate: 0.13, breathe: 0.2, breatheRate: 0.047, weave: 3, weaveRate: 0.29, bob: 1.4, bobRate: 0.37, swoopRate: 0.061, ahead: 0.12, bank: 0.7 },
+  sizes: 0.3, tones: 0.5,
+};
 
 /** Mist puffs: ground covered by each (square metres), radius range (m), depth over which they fade into the ground (m), and the distance at which they thin out near the camera (m). */
 export const MIST = {
@@ -61,7 +97,12 @@ export const AMBIENCE: Record<'amara' | 'korr', AmbienceDef> = {
     lampShafts: false,
     vents: [],
     steamColor: 0xd8d0c4,
-    flock: { count: 14, x: 10, z: 10, radius: 75, height: 48, speed: 0.06, color: 0x2a2018 },
+    flocks: [
+      // Round the tall stack off the landing site, a few high over the meadow, and a few far out and high over the lake.
+      { count: 11, x: -172, z: 104, radius: 32, height: 46, swoop: 9, speed: 10, spread: [46, 14, 9], size: 1, color: 0x2a2018, seed: 1 },
+      { count: 3, x: 5, z: 15, radius: 70, height: 62, swoop: 6, speed: 8, spread: [60, 12, 6], size: 1.25, color: 0x2a2018, seed: 2 },
+      { count: 6, x: -205, z: 40, radius: 60, height: 84, swoop: 10, speed: 11, spread: [50, 14, 10], size: 1.3, color: 0x2a2018, seed: 3 },
+    ],
   },
   korr: {
     mist: [
@@ -143,8 +184,22 @@ export const SUIT_LAMP = { color: 0xdce8ff, power: 1.6, reach: 12, decay: 0.8, u
 export const TERRAIN_PATCHES = 5;
 /** Land beyond the playable square: distances (m) of the rows that carry the real ground outward, their spacing along the
  * edge (and on phones), and the grid step from there to the horizon. The rows must include every whole step, or the two would not meet,
- * and start close together: rock ledges are little more than a metre deep. */
-export const OUTER_LAND = { rows: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 17, 20, 30, 40, 50], along: 2, alongLow: 4, step: 10 };
+ * and start close together: rock ledges are little more than a metre deep. They stay close as far out as the cliffs that end
+ * high ground at the border (MESA_EDGE), or those cliffs would be saw teeth. */
+export const OUTER_LAND = { rows: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 40, 45, 50], along: 2, alongLow: 4, step: 10 };
+/**
+ * Mesas beyond the playable square. tiers: where in the noise each step up begins (0 to 1) and how high it is (m); cliff: how much
+ * of the noise a cliff takes, which sets how steep it is; bench: how far into the noise the ledge half-way up a tier reaches,
+ * and split: the share of the tier's height below that ledge; roll: how much the ground between cliffs rolls (m).
+ * edge: where high ground at the border of the square ends. It runs on for `out` metres, give or take, and falls away in a cliff
+ * `cliff` metres wide; ground less than drop[0] higher than the land beyond keeps the old gentle ramp over `ramp` metres, and
+ * from drop[1] up the cliff is at its steepest.
+ */
+export const MESA_EDGE = { out: [13, 30] as [number, number], cliff: 5, ramp: [4, 50] as [number, number], drop: [4, 16] as [number, number], wander: 0.045 };
+export const MESAS = {
+  amara: { tiers: [[0.46, 26], [0.56, 24], [0.66, 20]] as [number, number][], cliff: 0.012, bench: 0.024, split: 0.56, roll: 5 },
+  korr: { tiers: [[0.47, 24], [0.56, 28], [0.65, 22]] as [number, number][], cliff: 0.012, bench: 0.022, split: 0.5, roll: 6 },
+};
 /** Terrain shading: crease darkening from the height field's curvature and fine colour variation. */
 export const TERRAIN_SHADE = { crease: 0.22, ridge: 0.08, variation: 0.1, variationScale: 0.35 };
 

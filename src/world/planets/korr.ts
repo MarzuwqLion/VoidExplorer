@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import type { PlanetLevel } from '../../missions/types';
 import { KORR } from '../../data/layouts';
 import { fbm } from '../../core/rng';
+import { MESAS, MESA_EDGE } from '../../data/ambience';
+import { edgeBlend, mesaHeight } from '../outerLand';
 import { KORR_ROADS, WORN } from '../../data/tracks';
 import { KORR_PAINT } from '../../data/markings';
 import { SEED, RAMP, MESA, CANYON, BASIN, LOOKOUT_CAP, ALLEY, DOOR_POCKET, ALCOVES, FLATS, segDist, polyDist, canyonHw, korrProps } from './korrProps';
@@ -106,8 +108,8 @@ function mix(x: number, z: number, h: number, slope: number): [number, number, n
 
 /** The high desert beyond the mine: stepped mesas and buttes over a snowfield. */
 function outer(x: number, z: number, near: number, far: number): number {
-  const n = fbm(x * 0.007 - 5, z * 0.007 + 8, SEED + 41, 4), mesa = ss(0.47, 0.52, n) * 24 + ss(0.56, 0.6, n) * 28 + ss(0.65, 0.68, n) * 22;
-  const land = 22 + mesa * ss(24, 120, far) + 7 * fbm(x * 0.03, z * 0.03, SEED + 42, 3) + far * 0.04, k = ss(8, 50, far);
+  const n = fbm(x * 0.007 - 5, z * 0.007 + 8, SEED + 41, 4), mesa = mesaHeight(n, MESAS.korr);
+  const land = 22 + mesa * ss(24, 120, far) + MESAS.korr.roll * fbm(x * 0.03, z * 0.03, SEED + 42, 3) + far * 0.04, k = edgeBlend(near, land, far, fbm(x * MESA_EDGE.wander - 2, z * MESA_EDGE.wander + 6, SEED + 43, 2));
   return near + (land - near) * k;
 }
 

@@ -1,7 +1,30 @@
 import * as THREE from 'three';
 import { active } from '../core/quality';
-import { OUTER_LAND as O } from '../data/ambience';
+import { MESA_EDGE, OUTER_LAND as O, type MESAS } from '../data/ambience';
 import type { TerrainDef } from './terrain';
+
+/** How high the mesas stand where the noise is n: every tier is a cliff, a ledge, and a second cliff. */
+export function mesaHeight(n: number, m: (typeof MESAS)[keyof typeof MESAS]): number {
+  const ss = (a: number, b: number): number => {
+    const t = Math.max(0, Math.min(1, (n - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+  return m.tiers.reduce((sum, [at, h]) => sum + (ss(at, at + m.cliff) * m.split + ss(at + m.bench, at + m.bench + m.cliff) * (1 - m.split)) * h, 0);
+}
+
+/**
+ * How far the land beyond has taken over from the ground at the border, 0 to 1, `far` metres out. High ground does not ramp
+ * down, which would turn every corner of the square into a cone: it runs on a little and breaks off in a cliff. n: noise, 0 to 1.
+ */
+export function edgeBlend(near: number, land: number, far: number, n: number): number {
+  const E = MESA_EDGE, ss = (a: number, b: number, v: number): number => {
+    const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+  const tall = ss(E.drop[0], E.drop[1], near - land), at = E.out[0] + (E.out[1] - E.out[0]) * n;
+  const a = E.ramp[0] + (at - E.cliff / 2 - E.ramp[0]) * tall, b = E.ramp[1] + (at + E.cliff / 2 - E.ramp[1]) * tall;
+  return ss(a, b, far);
+}
 
 /**
  * The land from the edge of the playable square to the horizon, one geometry per side. Next to the square it carries the

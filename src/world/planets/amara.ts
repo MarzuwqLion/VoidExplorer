@@ -4,6 +4,8 @@ import { CAMP, CAMP_PAINT } from '../../data/camp';
 import { AMARA, type XZ } from '../../data/layouts';
 import { ROCK } from '../../data/flora';
 import { AMARA_STACKS } from '../../data/lake';
+import { MESAS, MESA_EDGE } from '../../data/ambience';
+import { edgeBlend, mesaHeight } from '../outerLand';
 import { fbm, valueNoise } from '../../core/rng';
 import { amaraProps, riverX, gateSpot } from './amaraProps';
 
@@ -155,11 +157,12 @@ function height(x: number, z: number): number {
 
 /** Beyond the play area: a lake to the west, stepped mesas everywhere else. The rock stacks in the lake are models (world/stacks.ts), not ground. */
 function outer(x: number, z: number, near: number, far: number): number {
-  const n = fbm(x * 0.006 + 11, z * 0.006 - 3, SEED + 31, 4), mesa = ss(0.46, 0.52, n) * 26 + ss(0.56, 0.61, n) * 24 + ss(0.66, 0.7, n) * 20;
-  const land = 12 + mesa * ss(20, 110, far) + 6 * fbm(x * 0.03, z * 0.03, SEED + 32, 3) + far * 0.05;
+  const n = fbm(x * 0.006 + 11, z * 0.006 - 3, SEED + 31, 4), mesa = mesaHeight(n, MESAS.amara);
+  const land = 12 + mesa * ss(20, 110, far) + MESAS.amara.roll * fbm(x * 0.03, z * 0.03, SEED + 32, 3) + far * 0.05;
   // The lake opens westward and narrows to north and south.
   const lake = ss(-104, -118, x) * (1 - ss(150, 215, Math.abs(z + 20) - (-110 - x) * 0.25)) * (1 - ss(-285, -335, x + 34 * (n - 0.5)));
-  return lerp(near, lerp(land, -5, lake), ss(4, 50, far));
+  const beyond = lerp(land, -5, lake);
+  return lerp(near, beyond, edgeBlend(near, beyond, far, fbm(x * MESA_EDGE.wander + 3, z * MESA_EDGE.wander - 8, SEED + 34, 2)));
 }
 
 const COL = {
