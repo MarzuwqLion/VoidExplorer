@@ -1,1 +1,4 @@
 * text=auto eol=lf
+# Windows needs its own line ends in batch files, and the packed game must stay byte for byte as it was built.
+*.bat -text
+play/*.html -text -diff linguist-generated

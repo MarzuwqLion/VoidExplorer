@@ -4,14 +4,24 @@ A third-person sci-fi exploration shooter that runs in the browser, on computers
 
 Built with TypeScript, Vite, Three.js and Rapier. Every model, texture, sky, icon and sound is generated in code. There are no asset files.
 
-## Run it
+## Play it
+
+- **On Windows:** double-click `Play Sojourner.bat`. The game opens in your browser. Nothing has to be installed and no internet is needed. If you downloaded the project as a ZIP, extract all of it first. If another program opens instead of a browser, drag `play/Sojourner.html` into Chrome or Edge.
+- **On anything else, phones included:** open <https://marzuwqlion.github.io/VoidExplorer/>. Every push to `main` updates it.
+
+Picking the project up again? Start with [docs/HANDOFF.md](docs/HANDOFF.md).
+
+## Run it from the source
 
 ```bash
 npm install
 npm run dev       # http://localhost:5199
 npm run build     # static site in dist/ (relative paths, works from any folder)
 npm run preview   # serves dist/ on http://localhost:5198
+npm run build:play  # build, then pack it into play/Sojourner.html, the file the batch file opens
 ```
+
+`play/Sojourner.html` does not follow changes to the source by itself. Run `npm run build:play` before merging to `main` and commit the file.
 
 Checks:
 
@@ -122,6 +132,8 @@ src/ui/       HUD, dialogue, menus, survey panel, upgrade terminal, drawn letter
 src/data/     names, tuning, weapons, enemies, planets, layouts, dialogue
 src/debug/    debug API, panel, loop bot, top-down layout map
 tests/        unit, e2e, screenshots (one folder per milestone)
+scripts/      packs the finished build into one page
+play/         that page, opened by "Play Sojourner.bat"
 ```
 
 ## 10-minute playtest checklist

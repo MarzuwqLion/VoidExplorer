@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M64 Play with one click, handover, merge to main
+Next up: nothing is open. The ideas for what comes next, best first, are in docs/HANDOFF.md (M65 "things that answer" has a plan ready).
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -337,3 +337,8 @@ Next up: M64 Play with one click, handover, merge to main
   - [x] a medkit is pressed to the chest; the wrist scanner opens a display of light over the forearm and its beam starts at the hand
   - [x] the commander turns to and reaches for what they use: crates, terminals, the star map
   - [x] full suite green: 627 unit, 36 browser (1 skipped), production build checked; screenshots reviewed at medium and phone quality
+- [x] M64 Play with one click, handover, merge to main (owner request)
+  - [x] `Play Sojourner.bat` opens the whole game from one file: no server, no internet, nothing to install (browser test: plays from the disk from the title to both planets, loads nothing else, keeps its save)
+  - [x] the batch file run in a Windows command prompt under Wine: plain folder, folder with spaces, brackets and &, started from elsewhere, game file missing (not on a real Windows PC)
+  - [x] docs/HANDOFF.md sums up M20 to M64, what is not verified, and what to do next
+  - [x] full suite green: 630 unit, 37 browser (1 skipped), production build checked
