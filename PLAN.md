@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M71 A sky that moves (clouds drift and are lit as they go, their shadows slide over Amara, Korr's aurora sways).
+Next up: M72 The interface, second look (every menu and HUD state photographed again on desktop and phone; the weakest ones redone).
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -388,3 +388,12 @@ Next up: M71 A sky that moves (clouds drift and are lit as they go, their shadow
   - [x] The blur at the screen edge while sprinting leaves the scene readable (before and after)
   - [x] Unit tests: strength by how much the picture is stretched, the weights cannot divide by nothing, sharpening comes before blur and bloom (4 new, 674 in all)
   - [x] Full suite green (37 passed, 1 skipped by design), production build checked
+- [x] M71 A sky that moves
+  - [x] Clouds drift across the sky on both planets, and their bright side stays toward the sun as they go (looked at 40 s apart, Amara and Korr, low and medium; `tests/screenshots/M71/`)
+  - [x] The sky at rest looks as it did: same clouds, ridges in front of them, moons and stars behind (before and after side by side; the first attempt lost the clouds' bright middles and was redone)
+  - [x] On Amara, cloud shadows slide over grass, trees, cliffs and buildings; a shadow arriving reads as a cloud passing, not as a fault (four frames as one comes over the meadow, strength 0.75; 0.6 was too faint to notice). They are a pattern of their own and do not match the clouds that are drawn
+  - [x] Beams of sunlight and the sun's rays fade under a cloud (ray strength 0.55 in the sun, 0.26 at the cloudiest moment; both looked at)
+  - [x] Korr's aurora sways and shimmers; no seams or steps in it (three moments 5 s apart at full size; the movement is gentle)
+  - [x] No draw calls added (176, 158 and 174 at three spots, before and after); cloud shadows are off at the low level (strength read from a drawn material: 0.75 medium, 0 low, 0 Korr). One more texture on Amara, two on Korr. In the software renderer loading and frame time did not change (Amara, low: 13.3 s against 12.7 s to load, 1326 ms against 1323 ms a frame); not measured on a real graphics card
+  - [x] Unit tests: the patch reaches every lit material once, shadows drift with the wind and lean with the sun, the dome's layers and their order (9 tests)
+  - [x] Full suite green, production build checked (37 passed, 1 skipped by design, 11.8 min; 292 served files, 0 differ; 683 unit tests)

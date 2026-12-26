@@ -177,6 +177,8 @@ export const HOLO = { radius: 1.12, star: 0xffb060, orbit: 0x3a9ae0, planet: 0x8
 export const MACHINERY = { reach: 48, fan: 9, press: { period: 5.6, beats: [0.5, 0.545, 0.62, 0.86] as const, heard: 26 } };
 /** Share of their light that beams keep during a conversation. At full strength they lie like fog over the speaker. */
 export const SHAFT_TALK = 0.25;
+/** Share of their strength that light beams and the sun's rays keep while a cloud covers the sun. */
+export const SHAFT_SHADE = 0.3;
 
 /** Sparks thrown by each blow. */
 export const PRESS_SPARKS = { n: 14, speed: 4.5, color: 0xffa050 };

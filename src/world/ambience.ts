@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { AMBIENCE, SHAFT_TALK, type AmbienceDef } from '../data/ambience';
+import { AMBIENCE, SHAFT_SHADE, SHAFT_TALK, type AmbienceDef } from '../data/ambience';
 import { SoftParticles } from './fxParticles';
 import { dimInHaze } from './haze';
 import { flickerLamp } from './lampLight';
 import type { PhysicsWorld } from './physics';
+import { cloudLightAt } from './cloudShade';
 import { buildMist } from './mist';
 import { swayTime } from './sway';
 import { Machinery } from './machinery';
@@ -155,7 +156,9 @@ export class Ambience {
 
   /** talk: how far a conversation has taken over the picture, 0 to 1. Light beams dim for it. */
   update(dt: number, player: THREE.Vector3, talk = 0): void {
-    if (this.shafts) this.shafts.uniforms.uAlpha.value = this.def.shaftAlpha * (1 - (1 - SHAFT_TALK) * talk);
+    // Beams of sunlight fade while a cloud is over the place they stand in.
+    const beam = this.def.shafts[0], sun = beam && !this.def.lampShafts ? SHAFT_SHADE + (1 - SHAFT_SHADE) * cloudLightAt(beam.x, beam.y, beam.z) : 1;
+    if (this.shafts) this.shafts.uniforms.uAlpha.value = this.def.shaftAlpha * (1 - (1 - SHAFT_TALK) * talk) * sun;
     this.t += dt;
     const d = this.def, t = this.t;
     for (const m of this.mats) m.uniforms.uTime.value = t;

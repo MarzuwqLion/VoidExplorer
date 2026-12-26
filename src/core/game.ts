@@ -20,6 +20,7 @@ import { initPhysics } from '../world/physics';
 import { installShaderFixes } from '../world/shaderFixes';
 import { setFigureLight } from '../world/figureLight';
 import { installHaze, setHaze } from '../world/haze';
+import { installCloudShade, setCloudShade } from '../world/cloudShade';
 import { initSurfaces } from '../world/surfaces';
 
 export type SceneFactory = (game: Game) => Scene;
@@ -73,6 +74,7 @@ export class Game {
   ) {
     installShaderFixes();
     installHaze();
+    installCloudShade();
     let r: THREE.WebGLRenderer | null = null;
     try {
       r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
@@ -287,6 +289,7 @@ export class Game {
       this.scene = null;
       this.ui.popAll();
       setHaze(null);
+      setCloudShade(null);
       setFigureLight(null);
       this.scaler.rest();
       const s = f(this);

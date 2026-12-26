@@ -20,12 +20,28 @@ export interface SkyLook {
   sunSize: number;
   /** Brightness of the glow around the sun. */
   glow: number;
-  clouds: { cover: number; scale: number; stretch: number; lit: number; shade: number; wisps: number };
+  /** `drift`: how fast the cloud layer turns about the zenith (degrees per second). */
+  clouds: { cover: number; scale: number; stretch: number; lit: number; shade: number; wisps: number; drift: number };
   /** Far mountains painted into the horizon, nearest last. */
   ridges: { color: number; height: number; freq: number; haze: number }[];
   stars: number;
-  aurora: { low: number; high: number; strength: number } | null;
+  /** `sway`: how far the curtains swing sideways (sky units); `pace`: how fast (1/s); `shimmer`: how much their rays brighten and fade (0 to 1). */
+  aurora: { low: number; high: number; strength: number; sway: number; pace: number; shimmer: number } | null;
   bodies: SkyBody[];
+}
+
+/** Shadows of drifting clouds on the ground. */
+export interface CloudShadeLook {
+  /** Width of a typical cloud shadow (m). */
+  size: number;
+  /** Share of the pattern's range that stays in full sun (0 to 1): higher is sunnier. */
+  clear: number;
+  /** Softness of a shadow's edge, as a share of the pattern's range. */
+  soft: number;
+  /** Share of the sun's light that the thickest cloud takes away. */
+  strength: number;
+  /** Wind (m/s; x, z). */
+  wind: [number, number];
 }
 
 /** Everything the light needs: sun, ambient from the sky, a little hemisphere fill, fog and haze. */
@@ -38,6 +54,7 @@ export interface LightLook {
   ground: number;
   fog: { color: number; near: number; far: number };
   haze: { glow: number; density: number; falloff: number; base: number };
+  cloudShade: CloudShadeLook | null;
   /** Light on people and creatures: colour, strength at their edges and in their shade. */
   figure: { color: number; rim: number; fill: number };
   shafts: number;
@@ -48,7 +65,7 @@ export interface LightLook {
 export const SKIES: Record<'amara' | 'korr', SkyLook> = {
   amara: {
     top: 0x1d5a8c, mid: 0x6fa9b4, horizon: 0xe9c08c, sunward: 0xffb765, sunDir: [-0.6, 0.26, -0.5], sunColor: 0xffb868, sunSize: 0.03, glow: 1.0,
-    clouds: { cover: 0.52, scale: 1.15, stretch: 1.8, lit: 0xffdfb4, shade: 0x8d8ea6, wisps: 0.55 },
+    clouds: { cover: 0.52, scale: 1.15, stretch: 1.8, lit: 0xffdfb4, shade: 0x8d8ea6, wisps: 0.55, drift: 0.3 },
     ridges: [
       { color: 0x7b9aa0, height: 0.17, freq: 2.2, haze: 0.78 },
       { color: 0x5a7f80, height: 0.115, freq: 3.4, haze: 0.58 },
@@ -63,14 +80,14 @@ export const SKIES: Record<'amara' | 'korr', SkyLook> = {
   },
   korr: {
     top: 0x060d22, mid: 0x1d3154, horizon: 0x7f94b4, sunward: 0xe08a5c, sunDir: [0.75, 0.15, -0.45], sunColor: 0xffab7c, sunSize: 0.026, glow: 0.8,
-    clouds: { cover: 0.46, scale: 1.4, stretch: 3.2, lit: 0xb98a80, shade: 0x2c3a58, wisps: 0.35 },
+    clouds: { cover: 0.46, scale: 1.4, stretch: 3.2, lit: 0xb98a80, shade: 0x2c3a58, wisps: 0.35, drift: 0.45 },
     ridges: [
       { color: 0x6b82a6, height: 0.24, freq: 3.0, haze: 0.7 },
       { color: 0x455a7c, height: 0.16, freq: 4.6, haze: 0.5 },
       { color: 0x2a3a56, height: 0.1, freq: 6.5, haze: 0.34 },
     ],
     stars: 0.9,
-    aurora: { low: 0x3fe0b0, high: 0x7a5cff, strength: 0.55 },
+    aurora: { low: 0x3fe0b0, high: 0x7a5cff, strength: 0.55, sway: 0.07, pace: 0.22, shimmer: 0.25 },
     bodies: [
       { dir: [-0.45, 0.42, -0.75], size: 0.07, color: 0xd8e2f2, band: 0x8ea2c4, ring: null, strength: 0.85 },
       { dir: [0.3, 0.22, 0.9], size: 0.04, color: 0xb06a50, band: 0x6a3a32, ring: 0xbac6da, strength: 0.8 },
@@ -81,11 +98,11 @@ export const SKIES: Record<'amara' | 'korr', SkyLook> = {
 export const LIGHTS: Record<'amara' | 'korr', LightLook> = {
   amara: {
     sun: 4.6, sunColor: 0xffc68a, env: 0.85, hemi: 0.28, hemiSky: 0xbfe2dc, ground: 0x6a6a48,
-    fog: { color: 0xd9bb90, near: 30, far: 360 }, haze: { glow: 0.55, density: 0.0035, falloff: 0.09, base: 0 }, figure: { color: 0xcfe6ee, rim: 1.2, fill: 0.34 }, shafts: 0.55, ao: 0.9, exposure: 1.0,
+    fog: { color: 0xd9bb90, near: 30, far: 360 }, haze: { glow: 0.55, density: 0.0035, falloff: 0.09, base: 0 }, cloudShade: { size: 95, clear: 0.5, soft: 0.2, strength: 0.75, wind: [5, 2.5] }, figure: { color: 0xcfe6ee, rim: 1.2, fill: 0.34 }, shafts: 0.55, ao: 0.9, exposure: 1.0,
   },
   korr: {
     sun: 3.4, sunColor: 0xffb48e, env: 1.15, hemi: 0.5, hemiSky: 0xb4cdf0, ground: 0x8294ae,
-    fog: { color: 0x60738f, near: 20, far: 270 }, haze: { glow: 0.5, density: 0.006, falloff: 0.08, base: 0 }, figure: { color: 0xbcd4ff, rim: 1.15, fill: 0.38 }, shafts: 0.45, ao: 0.95, exposure: 1.05,
+    fog: { color: 0x60738f, near: 20, far: 270 }, haze: { glow: 0.5, density: 0.006, falloff: 0.08, base: 0 }, cloudShade: null, figure: { color: 0xbcd4ff, rim: 1.15, fill: 0.38 }, shafts: 0.45, ao: 0.95, exposure: 1.05,
   },
 };
 

@@ -1,11 +1,14 @@
 import * as THREE from 'three';
+import { SHAFT_SHADE } from '../data/ambience';
 import { LIGHTS, SKIES } from '../data/skies';
 import type { MissionPlanet } from '../data/names';
 import { active } from '../core/quality';
 import type { PostState } from '../core/pipeline';
+import { cloudLightAt, driftCloudShade, setCloudShade } from './cloudShade';
 import { setFigureLight } from './figureLight';
 import { setHaze } from './haze';
 import { buildSkyRig, type SkyRig } from './sky';
+import { swayTime } from './sway';
 
 const SUN_DISTANCE = 80;
 
@@ -16,8 +19,9 @@ export class PlanetLight {
   private sun: THREE.DirectionalLight;
   private right: THREE.Vector3;
   private up: THREE.Vector3;
+  private rays: number;
 
-  constructor(renderer: THREE.WebGLRenderer | null, planet: MissionPlanet, scene: THREE.Scene, post: PostState) {
+  constructor(renderer: THREE.WebGLRenderer | null, planet: MissionPlanet, scene: THREE.Scene, private post: PostState) {
     const L = LIGHTS[planet], q = active.q;
     this.sky = buildSkyRig(renderer, SKIES[planet], L);
     this.sunDir = this.sky.sunDir;
@@ -25,8 +29,10 @@ export class PlanetLight {
     scene.environmentIntensity = L.env;
     scene.fog = new THREE.Fog(L.fog.color, L.fog.near, L.fog.far);
     setHaze({ sun: this.sunDir, color: L.sunColor, ...L.haze });
+    setCloudShade(q.cloudShadows ? L.cloudShade : null, this.sunDir);
     setFigureLight(L.figure);
     Object.assign(post, { ao: L.ao, sun: this.sunDir, shafts: L.shafts });
+    this.rays = L.shafts;
     this.sun = new THREE.DirectionalLight(L.sunColor, L.sun);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(q.shadowMap, q.shadowMap);
@@ -42,8 +48,11 @@ export class PlanetLight {
     scene.add(this.sky.dome, new THREE.HemisphereLight(L.hemiSky, L.ground, L.hemi), this.sun, this.sun.target);
   }
 
-  /** Keep the shadow area on the player, moving in whole shadow texels so its edges do not crawl. */
+  /** Keep the shadow area on the player, moving in whole shadow texels so its edges do not crawl, and let the cloud shadows drift. */
   follow(p: THREE.Vector3): void {
+    driftCloudShade(swayTime.value);
+    // The sun's rays through the air fade while a cloud is over the player.
+    this.post.shafts = this.rays * (SHAFT_SHADE + (1 - SHAFT_SHADE) * cloudLightAt(p.x, p.y, p.z));
     const cell = (active.q.shadowRange * 2) / this.sun.shadow.mapSize.x, d = this.sunDir;
     const snap = (axis: THREE.Vector3): number => Math.round(p.dot(axis) / cell) * cell;
     const at = this.sun.target.position.set(0, 0, 0).addScaledVector(this.right, snap(this.right)).addScaledVector(this.up, snap(this.up)).addScaledVector(d, p.dot(d));
