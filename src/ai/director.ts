@@ -244,6 +244,11 @@ export class Director {
     while (d < -Math.PI) d += Math.PI * 2;
     e.yaw += d * Math.min(1, dt * rate);
   }
+  /** Raiders tip their weapons up or down at whoever they fight. */
+  private tilt(e: Enemy, dt: number): void {
+    const t = this.playerChest(), m = e.eye(), want = e.alerted ? Math.atan2(t.y - m.y + AI.gunDrop, Math.hypot(t.x - m.x, t.z - m.z)) : 0;
+    e.aimPitch += (Math.max(-AI.tilt, Math.min(AI.tilt, want)) - e.aimPitch) * Math.min(1, dt * AI.tiltRate);
+  }
   findCover(e: Enemy, opts: Parameters<typeof pickCover>[8] = {}): CoverPoint | null {
     const t = this.playerChest();
     const c = pickCover(this.cover, e.pos.x, e.pos.z, t.x, t.y, t.z, this.world.physics, e.uid, opts);
@@ -293,6 +298,7 @@ export class Director {
           this.alert(e);
         }
       }
+      if (e.def.raider) this.tilt(e, dt);
       e.seesPlayer = this.canSee(e);
       if (e.seesPlayer) {
         e.sinceSeen = 0;

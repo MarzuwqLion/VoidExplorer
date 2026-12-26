@@ -99,9 +99,9 @@ export const FEEL = {
  * the radius (m) over which quakes from stomps, charges and blasts fade out, and kicks for taking hits. */
 export const SHAKE = { maxDeg: 2.6, maxRoll: 1.8, maxMove: 0.05, freq: 14, decay: 1.6, quakeRadius: 22, hitShield: 0.35, hitHealth: 0.55, blast: 0.85, stomp: 0.9, chargePerSec: 1.6, pillarStun: 0.75, cannon: 0.04 };
 
-/** Roadie run body: forward hunch (rad), neck counter, crouch drop (m), extra knee lift, shoulder rock and torso twist (rad),
- * lean into turns (rad per rad/s, capped) and stride length (m). */
-export const ROADIE = { hunch: 0.78, neck: 0.62, drop: 0.1, knee: 0.4, rock: 0.07, twist: 0.14, turnLean: 0.05, maxLean: 0.22, stride: 2.4 };
+/** Roadie run body: forward hunch (rad), neck counter, crouch drop (m), shoulder rock and torso twist (rad), and
+ * lean into turns (rad per rad/s, capped). */
+export const ROADIE = { hunch: 0.78, neck: 0.62, drop: 0.1, rock: 0.07, twist: 0.14, turnLean: 0.05, maxLean: 0.22 };
 export type FeelKey = keyof typeof FEEL;
 export const FEEL_DEFAULTS: Readonly<typeof FEEL> = { ...FEEL };
 
@@ -227,6 +227,8 @@ export const DIALOGUE = { charsPerSecond: 60 };
 /** Faces: blink interval (s) plus per-character jitter, blink length (s), closed eye scale, brow lift while talking (m),
  * and how far a speaker's head turns (rad) toward the commander beyond the body. */
 export const FACE = { blinkEvery: 3.4, blinkJitter: 2.2, blinkTime: 0.14, closedScale: 0.12, browLift: 0.004, headYaw: 0.7, headPitch: 0.35 };
+/** Turning round to someone: how hard people pull toward where they want to face (1/s), how fast they turn at most (rad/s), and how quickly they get going (1/s). */
+export const TURN = { pull: 3.6, most: 3, start: 9 };
 
 /** Conversation lighting: a warm key in front of the speaker, off to the side away from the commander, and a cool rim
  * behind the speaker. fair is how much the key is turned down for pale skin, so every face comes out well lit. Intensities, range (m), placement offsets from the speaker's head (m) and fade rate (1/s). */

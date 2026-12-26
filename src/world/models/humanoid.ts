@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { castLight } from '../sculpt/shadowMesh';
 import { active } from '../../core/quality';
+import { SOLE } from '../../data/gait';
 import { FIGURE, type StanceId } from '../../data/figures';
 import { FigureBuilder } from '../sculpt/figure';
 import { Sculptor } from '../sculpt/sdf';
@@ -14,6 +15,7 @@ import { JAW_HINGE, MOUTH, eyeAt, features } from './faceField';
 import type { Cut } from './hairLocks';
 import { sculptHead } from './headShape';
 import type { NoseShape } from './nose';
+import { standOn, type FootAt } from './legs';
 import { buildRig, type JointName } from './rig';
 import { figureMaterial, type Face } from './figureMaterial';
 
@@ -136,6 +138,8 @@ function figureGeometry(look: HumanoidLook, bones: THREE.Matrix4[], names: Map<s
   if (look.helmet) helmet(kit);
   else sculptHead(b, make, look, cell, kit.trunk);
   if (look.grime) b.soil(look.grime);
+  // Boots bend at the ball of the foot.
+  for (const L of ['L', 'R']) b.share(`foot${L}`, `toe${L}`, (p) => THREE.MathUtils.smoothstep(-p.z, SOLE.ball - SOLE.soft, SOLE.ball + SOLE.soft));
   g = b.build();
   g.userData.shared = true;
   cache.set(key, g);
@@ -185,8 +189,8 @@ export function buildHumanoid(look: HumanoidLook): Humanoid {
   return { root, body, joints: j, gunMount, backMount, thighMount, head: j.head, face, pulse, mesh, setFar };
 }
 
-/** Euler rotations per joint. */
-export type Pose = Partial<Record<JointName, [number, number, number]>> & { lift?: number; pitch?: number; roll?: number; pivot?: number };
+/** Euler rotations per joint, and the body as a whole: moved (x, lift, z), and turned over a pivot at some height. feet: where the ankles are, k of the way from what the legs would do otherwise. */
+export type Pose = Partial<Record<JointName, [number, number, number]>> & { x?: number; lift?: number; z?: number; pitch?: number; roll?: number; pivot?: number; feet?: { at: readonly [FootAt, FootAt]; k: number } };
 
 export function applyPose(h: Humanoid, p: Pose): void {
   for (const k in h.joints) {
@@ -198,20 +202,6 @@ export function applyPose(h: Humanoid, p: Pose): void {
   // Rotate the body about a pivot height (0 = feet, ~0.55 = middle, for rolls).
   const th = p.pitch ?? 0, c = p.pivot ?? 0;
   h.body.rotation.set(th, 0, p.roll ?? 0);
-  h.body.position.set(0, (p.lift ?? 0) + c - c * Math.cos(th), -c * Math.sin(th));
-}
-
-/** Linear blend between two poses. */
-export function blendPose(a: Pose, b: Pose, t: number): Pose {
-  const out: Pose = {};
-  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
-  for (const k of keys) {
-    if (k === 'lift' || k === 'pitch' || k === 'roll' || k === 'pivot') {
-      out[k] = ((a[k] as number) ?? 0) * (1 - t) + ((b[k] as number) ?? 0) * t;
-      continue;
-    }
-    const ra = a[k as JointName] ?? [0, 0, 0], rb = b[k as JointName] ?? [0, 0, 0];
-    out[k as JointName] = [ra[0] + (rb[0] - ra[0]) * t, ra[1] + (rb[1] - ra[1]) * t, ra[2] + (rb[2] - ra[2]) * t];
-  }
-  return out;
+  h.body.position.set(p.x ?? 0, (p.lift ?? 0) + c - c * Math.cos(th), (p.z ?? 0) - c * Math.sin(th));
+  if (p.feet && p.feet.k > 0) standOn(h, p.feet.at, p.feet.k);
 }

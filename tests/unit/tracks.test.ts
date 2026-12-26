@@ -6,6 +6,7 @@ import { KORR } from '../../src/data/layouts';
 import { PRESSED, PRINT, RUT } from '../../src/data/tracks';
 import { drawnGround } from '../../src/world/terrain';
 import { Footprints, buildRuts, roadLine } from '../../src/world/tracks';
+import { March } from './march';
 
 describe('tracks in the snow', () => {
   let level: PlanetLevel, ground: (x: number, z: number) => number;
@@ -37,19 +38,30 @@ describe('tracks in the snow', () => {
     }
     expect(g.index!.count / 3).toBeLessThan(12000);
   });
-  const walk = (f: Footprints, n: number, y = 0, onFoot = true): void => {
-    for (let i = 0; i < n * 10; i++) f.walk({ x: 0, y, z: -i * 0.1 }, onFoot);
+  /** So many steps straight ahead, on the ground or on something above it. */
+  const walk = (f: Footprints, steps: number, y = 0): void => {
+    const m = new March(() => y);
+    for (let n = 0; n < steps; ) {
+      m.step({ ahead: 2 });
+      for (const l of m.gait.landed) {
+        f.press(l);
+        n++;
+      }
+    }
   };
   it('prints alternate left and right, point the way walked, and the oldest are reused', () => {
     const f = new Footprints(() => 0, () => 1, 12), m = new THREE.Matrix4(), at: THREE.Vector3[] = [];
-    walk(f, 4);
+    walk(f, 6);
     for (let i = 0; i < f.mesh.count; i++) {
       f.mesh.getMatrixAt(i, m);
       at.push(new THREE.Vector3().setFromMatrixPosition(m));
-      expect(new THREE.Vector3(0, 0, -1).transformDirection(m).z).toBeCloseTo(-1);
+      // Toes point ahead, turned out a little.
+      const toes = new THREE.Vector3(0, 0, -1).transformDirection(m);
+      expect(toes.z).toBeLessThan(-0.97);
+      expect(toes.x * at[i].x).toBeGreaterThan(0);
       expect(m.determinant()).toBeCloseTo(1);
     }
-    expect(at.length).toBeGreaterThan(3);
+    expect(at.length).toBe(6);
     for (let i = 1; i < at.length; i++) expect(at[i].x * at[i - 1].x).toBeLessThan(0);
     walk(f, 40);
     expect(f.mesh.count).toBe(12);
@@ -58,9 +70,9 @@ describe('tracks in the snow', () => {
     expect(Math.min(...all)).toBeLessThan(PRESSED.onSnow * 0.4);
   });
   it('only snow underfoot takes a print', () => {
-    for (const [snow, y, onFoot] of [[PRINT.snow - 0.1, 0, true], [1, 1.2, true], [1, 0, false]] as const) {
+    for (const [snow, y] of [[PRINT.snow - 0.1, 0], [1, 1.2]]) {
       const f = new Footprints(() => 0, () => snow, 12);
-      walk(f, 6, y, onFoot);
+      walk(f, 6, y);
       expect(f.mesh.count).toBe(0);
     }
   });

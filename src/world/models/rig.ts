@@ -1,22 +1,22 @@
 import * as THREE from 'three';
-import { GUARDS } from '../../data/figures';
+import { GUARDS, LEG } from '../../data/figures';
 
 export type JointName =
   | 'pelvis' | 'torso' | 'chest' | 'neck' | 'head'
   | 'shoulderL' | 'upperArmL' | 'lowerArmL' | 'handL'
   | 'shoulderR' | 'upperArmR' | 'lowerArmR' | 'handR'
-  | 'upperLegL' | 'lowerLegL' | 'footL'
-  | 'upperLegR' | 'lowerLegR' | 'footR';
+  | 'upperLegL' | 'lowerLegL' | 'footL' | 'toeL'
+  | 'upperLegR' | 'lowerLegR' | 'footR' | 'toeR';
 
 /** Rest skeleton: name, parent, offset from the parent. bw scales shoulder and hip width. */
 function rest(bw: number): [JointName, JointName | null, number, number, number][] {
   const out: [JointName, JointName | null, number, number, number][] = [
-    ['pelvis', null, 0, 0.95, 0], ['torso', 'pelvis', 0, 0.08, 0], ['chest', 'torso', 0, 0.24, 0], ['neck', 'chest', 0, 0.3, 0], ['head', 'neck', 0, 0.07, 0],
+    ['pelvis', null, 0, LEG.top, 0], ['torso', 'pelvis', 0, 0.08, 0], ['chest', 'torso', 0, 0.24, 0], ['neck', 'chest', 0, 0.3, 0], ['head', 'neck', 0, 0.07, 0],
   ];
   for (const [s, L] of [[-1, 'L'], [1, 'R']] as const)
     out.push(
       [`shoulder${L}`, 'chest', s * 0.158 * bw, 0.245, 0], [`upperArm${L}`, `shoulder${L}`, s * 0.02, -0.02, 0], [`lowerArm${L}`, `upperArm${L}`, 0, -0.28, 0], [`hand${L}`, `lowerArm${L}`, 0, -0.26, 0],
-      [`upperLeg${L}`, 'pelvis', s * 0.092 * bw, -0.07, 0], [`lowerLeg${L}`, `upperLeg${L}`, 0, -0.42, 0], [`foot${L}`, `lowerLeg${L}`, 0, -0.42, 0],
+      [`upperLeg${L}`, 'pelvis', s * LEG.hip * bw, -LEG.drop, 0], [`lowerLeg${L}`, `upperLeg${L}`, 0, -LEG.thigh, 0], [`foot${L}`, `lowerLeg${L}`, 0, -LEG.shin, 0], [`toe${L}`, `foot${L}`, 0, -LEG.toe[0], LEG.toe[1]],
     );
   return out;
 }

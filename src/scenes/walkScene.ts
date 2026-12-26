@@ -11,6 +11,8 @@ import type { PlayerCmd } from '../player/controller';
 import { frame, keyFor, openingShot, shotFor, type Shot, type ShotKind } from '../player/shots';
 import { LOOKS } from '../data/characters';
 import { DIALOGUE_LIGHT, FEEL, TALK_SHOTS } from '../data/tuning';
+import { GAIT } from '../data/gait';
+import type { Landing } from '../world/models/gait';
 
 /** Shared base for scenes where the commander walks: bridge, planets, test gym. */
 export abstract class WalkScene extends Scene {
@@ -42,6 +44,7 @@ export abstract class WalkScene extends Scene {
   protected setupWalk(world: WalkWorld): void {
     this.world = world;
     this.commander = new CommanderView(this.armed, this.helmet);
+    this.commander.ground = world.footing;
     this.three.add(this.commander.root);
     this.three.add(this.keyLight, this.rimLight);
     this.hud = new Hud(this.game.ui.hud, this.hudMode);
@@ -156,7 +159,6 @@ export abstract class WalkScene extends Scene {
     this.hud.update(dt);
   }
 
-  private lastStep = 0;
   private wasRoll = false;
   /** Surface sound for footsteps in this scene. */
   protected footstep(): import('../data/sounds').SoundId {
@@ -164,14 +166,14 @@ export abstract class WalkScene extends Scene {
   }
   protected stepSounds(): void {
     const p = this.world.player;
-    const stride = p.sprinting ? 1.6 : 1.1;
-    if (p.state === 'move' && p.grounded && p.odometer - this.lastStep > stride) {
-      this.lastStep = p.odometer;
-      this.game.audio.play(this.footstep(), { volume: p.crouched ? 0.5 : p.sprinting ? 1.3 : 1 });
-    }
     const roll = p.state === 'roll';
     if (roll && !this.wasRoll) this.onRollStart();
     this.wasRoll = roll;
+  }
+  /** One of the commander's feet came down. */
+  protected onStep(s: Landing): void {
+    const p = this.world.player;
+    this.game.audio.play(this.footstep(), { volume: p.crouched || s.speed < GAIT.going ? 0.5 : p.sprinting ? 1.3 : 1 });
   }
   protected onRollStart(): void {
     this.game.audio.play('roll');
@@ -184,6 +186,8 @@ export abstract class WalkScene extends Scene {
   render(alpha: number, frameDt: number): void {
     const cam = this.world.cam;
     this.commander.update(frameDt, alpha, this.world.player, this.weaponPose, cam.headDist);
+    for (const s of this.commander.gait.landed) this.onStep(s);
+    ({ beat: cam.beat, swing: cam.swing } = this.commander.gait.out);
     cam.apply(this.camera, alpha);
     for (const n of this.npcs) n.update(frameDt, this.camera.position);
     this.post.run = cam.runAmount;

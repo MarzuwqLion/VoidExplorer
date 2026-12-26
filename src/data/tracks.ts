@@ -3,9 +3,9 @@ import type { XZ } from './layouts';
 /** Wheel ruts: tyre width and spacing between tyres (m), sample step (m), lift off the ground (m), sideways wander (m) and
  * how far a second pass strays from the first (m). */
 export const RUT = { width: 0.46, gauge: 1.9, step: 0.5, lift: 0.012, wander: 0.3, stray: 0.6 } as const;
-/** Boot prints: quad size (m), distance of each foot from the middle line (m), stride between prints (m), greatest gap from the
+/** Boot prints: quad size (m), how far the drawn sole is squeezed across and along to fit the boots, distance of the middle of the sole ahead of the ankle (m), greatest gap from the
  * ground that still leaves a mark (m), least snow that takes one, and the share of the newest prints that are at full strength. */
-export const PRINT = { width: 0.24, length: 0.42, stance: 0.1, stride: 0.74, gap: 0.09, snow: 0.35, fresh: 0.6 } as const;
+export const PRINT = { width: 0.24, length: 0.42, fit: [0.9, 1.19], ahead: 0.045, gap: 0.09, snow: 0.35, fresh: 0.6 } as const;
 /** Pressed snow: colour, how much darker its floor is, depth of the relief for tyres and boots, strength over snow and over bare
  * gravel, how far loose snow crumbles into the edges (m), and the patches where wind has filled it in: size (m) and cover. */
 export const PRESSED = { color: 0xc6d2e4, dirt: 0x3b3633, shade: 0.42, tyre: 0.05, boot: 0.045, onSnow: 0.92, onGravel: 0.5, crumble: { tyre: 0.0028, boot: 0.0008 }, drift: 9, blown: [0.02, 0.3] } as const;

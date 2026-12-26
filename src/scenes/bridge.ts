@@ -55,6 +55,7 @@ export class BridgeScene extends WalkScene {
     this.buildScenery();
     for (const c of CREW) {
       const npc = new Npc(c.id, LOOKS[c.look], new THREE.Vector3(c.x, c.seated ? 0.05 : 0, c.z), c.yaw, !!c.seated, CREW.indexOf(c) + 1);
+      npc.ground = world.footing;
       this.npcs.push(npc);
       this.three.add(npc.root);
       if (c.seated) npc.root.add(helmChair());

@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M60 Feet that hold the ground
+Next up: M61 Bodies with weight
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -317,10 +317,10 @@ Next up: M60 Feet that hold the ground
   - [x] the commander from every side: hard plates with worn edges and engraved lines over a woven pressure suit, a sealed neck, a helmet without a "face" on its back, real boots
   - [x] guards over shoulders, elbows and knees stay over the joint standing, aiming, running and crouching (unit)
   - [x] raiders in the same quality, still clearly scavengers; triangles per person at medium: commander 47,937 (limit 48,000), raiders 26,200 to 34,100; low quality 36,247 and 20,300 to 26,500; 455 unit and 36 browser tests green (1 skipped), production build checked; screenshots reviewed
-- [ ] M60 Feet that hold the ground
-  - [ ] a planted foot stays on its spot until it lifts: walking, jogging, sprinting, sidestepping, backing up, turning on the spot, starting and stopping, on slopes and steps too (unit)
-  - [ ] soles on the floor in every stance, heel to toe, boots that bend; crouching goes down on one knee; the body leans into starts and out of stops
-  - [ ] raiders and crew walk the same way; footstep sounds and prints fall where feet land; full suite green; screenshots reviewed
+- [x] M60 Feet that hold the ground
+  - [x] a planted foot stays on its spot until it lifts: walking, jogging, sprinting, sidestepping, backing up, turning on the spot, starting and stopping, on slopes and steps too (unit): within 2 mm at 30, 60 and 144 frames a second, soles never more than 12 mm under the ground
+  - [x] soles on the floor in every stance, heel to toe, boots that bend; crouching goes down on one knee; the body leans into starts and out of stops
+  - [x] raiders and crew walk the same way; footstep sounds and prints fall where feet land; 0.27 ms of processor time a frame for the legs of everyone in a fight with six raiders; 518 unit and 36 browser tests green (1 skipped), production build checked; screenshots reviewed
 - [ ] M61 Bodies with weight
   - [ ] a dive roll that stays on the ground, falls that land on it, getting up again, a strike with the butt, no weapon standing on end beside the dead (unit: nothing below the floor)
   - [ ] raiders fall in more than one way; full suite green; screenshots reviewed

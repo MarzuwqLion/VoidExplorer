@@ -22,6 +22,10 @@ export const AI = {
   /** Flinch and melee stagger durations (s). */
   flinchTime: 0.18,
   staggerTime: 0.9,
+  /** Raiders point their weapons up and down at the commander: at most this far (rad), how fast (1/s), and how far the weapon is held below the eye (m). */
+  tilt: 0.7,
+  tiltRate: 6,
+  gunDrop: 0.15,
   /** Hit flash on enemy models: peak brightness and how fast it fades (per second). */
   hitFlash: 0.55,
   hitFlashDecay: 9,

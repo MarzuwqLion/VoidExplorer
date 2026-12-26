@@ -236,6 +236,26 @@ export class FigureBuilder {
     return this;
   }
 
+  /** Hand part of what hangs on one bone to another: how much, for a point in the frame of the first. */
+  share(from: string, to: string, much: (p: THREE.Vector3) => number): this {
+    const a = this.names.get(from)!, b = this.names.get(to)!, inv = this.bones[a].clone().invert(), p = new THREE.Vector3();
+    for (let i = 0; i < this.bi.length; i += 4) {
+      const n = this.bi.slice(i, i + 4).findIndex((v, j) => v === a && this.bw[i + j] > 0);
+      if (n < 0) continue;
+      const k = much(p.fromArray(this.pos, (i / 4) * 3).applyMatrix4(inv));
+      if (k <= 0) continue;
+      // The place of the smallest share, which is empty except where four bones meet.
+      const w = this.bw[i + n], o = [0, 1, 2, 3].filter((j) => j !== n).reduce((m, j) => (this.bw[i + j] < this.bw[i + m] ? j : m), n ? 0 : 1);
+      if (k >= 1) this.bi[i + n] = b;
+      else if (this.bw[i + o] < 0.01) {
+        this.bi[i + o] = b;
+        this.bw[i + o] = w * k;
+        this.bw[i + n] = w * (1 - k);
+      }
+    }
+    return this;
+  }
+
   /** skinned = false leaves out the bone and face data, for rigid props. */
   build(skinned = true): THREE.BufferGeometry {
     const g = new THREE.BufferGeometry();

@@ -26,6 +26,7 @@ import { buildShuttle, rigShuttle } from '../world/models/shuttle';
 import { NAMES, speakerName, type MissionPlanet, type ResourceId } from '../data/names';
 import { PLANET_BY_ID } from '../data/planets';
 import { BOUNDARY, HARVEST } from '../data/tuning';
+import type { Landing } from '../world/models/gait';
 import { LAND_DUST } from '../data/fx';
 import type { Mission, PlanetLevel } from '../missions/types';
 import { createPlanet } from '../missions/registry';
@@ -170,6 +171,7 @@ export class PlanetScene extends FieldScene {
   addNpc(id: string, look: keyof typeof LOOKS, at: XZ & { yaw: number }, graph: () => DGraph, seated = false): Npc {
     const y = this.world.nav.heightAt(at.x, at.z);
     const npc = new Npc(id, LOOKS[look], new THREE.Vector3(at.x, y, at.z), (at.yaw * Math.PI) / 180, seated, this.npcs.length + 3);
+    npc.ground = this.world.footing;
     this.npcs.push(npc);
     this.three.add(npc.root);
     this.addInteract({ id: 'talk-' + id, x: at.x, y, z: at.z, range: 2.4, label: 'Talk to ' + speakerName(id), onUse: () => this.startDialogue(graph(), npc) });
@@ -359,6 +361,11 @@ export class PlanetScene extends FieldScene {
     return this.level.footstep;
   }
 
+  protected onStep(s: Landing): void {
+    super.onStep(s);
+    this.tracks?.prints.press(s);
+  }
+
   protected onRespawned(): void {
     (this.mission as { onRespawn?: () => void }).onRespawn?.();
   }
@@ -377,7 +384,6 @@ export class PlanetScene extends FieldScene {
     this.ambience.update(frameDt, p, this.talkLight);
     if (this.snow) this.snow.wind = this.ambience.wind;
     this.snow?.update(frameDt, p);
-    this.tracks?.prints.walk(p, this.world.player.grounded && this.world.player.state === 'move');
   }
 
   /** Top-down layout map rendered to a data URL (no WebGL needed). */

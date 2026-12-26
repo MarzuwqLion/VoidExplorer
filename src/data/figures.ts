@@ -27,13 +27,16 @@ export const GEAR = { hide: 0x33271d, boot: 0x3a2c20, glove: 0x46331f, wrap: 0x7
 export const GUARDS = { cap: 0.5, elbow: 0.5, knee: 0.5 } as const;
 
 type V3 = readonly [number, number, number];
+/** Legs: hip joints out to the side and below the hips' centre, thigh and shin (m), and how high the hips are standing straight. The toe bends this far ahead of the ankle and lower than it. */
+export const LEG = { hip: 0.092, drop: 0.07, thigh: 0.42, shin: 0.42, top: 0.95, toe: [0.015, -0.09] } as const;
+
 /** Where a held weapon sits relative to the chest, per stance: position (m) and rotation (rad: x up, y left, z roll). */
 export const HOLD = {
   ready: { at: [0.08, 0.03, -0.275], rot: [-0.42, 0.42, 0.12] },
   /** Aiming long guns: the butt sits in the shoulder and the torso turns side-on, so the gun runs across the chest. */
   aim: { butt: [0.118, 0.215, -0.1], twist: 0.48 },
   aimPistol: { at: [0.03, 0.27, -0.47], rot: [0, 0.12, 0], twist: 0.12 },
-  sprint: { at: [0.06, -0.02, -0.27], rot: [-0.1, 0.95, 0.3] },
+  sprint: { at: [0.07, -0.03, -0.27], rot: [0.42, 0.95, 0.18] },
   lowered: { at: [0.09, -0.1, -0.24], rot: [-1.05, 0.3, 0.2] },
   /** Raised overhead for a charge. */
   brandish: { at: [0.2, 0.62, -0.12], rot: [0.5, 0.9, 0.3] },

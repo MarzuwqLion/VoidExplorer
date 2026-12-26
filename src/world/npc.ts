@@ -4,7 +4,9 @@ import { animateFace } from './models/figureMaterial';
 import { takeStance } from './models/stance';
 import { STANCES } from '../data/figures';
 import { idlePose } from '../player/anim';
-import { FACE } from '../data/tuning';
+import { FACE, TURN } from '../data/tuning';
+import { FIGURE } from '../data/figures';
+import { Gait, type GroundAt } from './models/gait';
 import { Speech } from './speech';
 import { active } from '../core/quality';
 
@@ -19,7 +21,12 @@ export class Npc {
   talking = 0;
   gesture = 0;
   readonly speech = new Speech();
+  /** What they stand on. */
+  ground: GroundAt | undefined;
+  private gait: Gait;
   private t = 0;
+  /** Turning, rad/s. */
+  private spin = 0;
   private face: THREE.Vector3 | null = null;
   constructor(
     readonly id: string,
@@ -30,6 +37,7 @@ export class Npc {
     private seed = 1,
   ) {
     this.rig = buildHumanoid(look);
+    this.gait = new Gait((look.height ?? FIGURE.height) / FIGURE.height, look.build, seed);
     // Sculpt the light mesh now rather than in the middle of play.
     this.rig.setFar(true);
     this.rig.setFar(false);
@@ -60,11 +68,12 @@ export class Npc {
     let d = want - this.yaw;
     while (d > Math.PI) d -= Math.PI * 2;
     while (d < -Math.PI) d += Math.PI * 2;
-    this.yaw += d * Math.min(1, dt * 4);
+    this.spin += (clamp(d * TURN.pull, TURN.most) - this.spin) * Math.min(1, dt * TURN.start);
+    this.yaw += this.spin * dt;
     this.root.rotation.y = this.yaw;
     this.talking += ((this.face ? 1 : 0) - this.talking) * Math.min(1, dt * 3);
     this.gesture += ((this.speech.speaking ? 1 : 0) - this.gesture) * Math.min(1, dt * 3);
-    applyPose(this.rig, idlePose(this.t, this.seed, this.gesture, this.seated));
+    applyPose(this.rig, idlePose(this.t, this.seed, this.gesture, this.seated, this.seated ? undefined : this.gait.update(dt, this.root.position, this.yaw, {}, this.ground)));
     const stance = this.seated ? undefined : this.look.stance;
     if (stance) {
       takeStance(this.rig, stance, this.look.build, this.t + this.seed, this.gesture);

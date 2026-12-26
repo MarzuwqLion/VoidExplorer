@@ -46,7 +46,7 @@ export function rag(k: Kit, fin: Finish): void {
     const a = RAG.from + u * RAG.round, s = Math.sin(a), c = Math.cos(a), torn = 0.5 + 0.5 * Math.sin(a * 19 + 2 * Math.sin(a * 7)), y = 0.03 - v * (RAG.long - 0.07 * torn * v - 0.05 * u);
     const q = k.b.probe(k.hips, 'pelvis', [s * 0.36, Math.max(-0.12, y), -c * 0.36], [-s, 0, c], 0.03), r = Math.hypot(q.x, q.z) + RAG.out * v * v + 0.007 * Math.sin(a * 11) * v;
     return [s * r, y, -c * r];
-  }, 11, 6, 0.004, fin, { field: k.body, soft: 0.1 });
+  }, 11, 6, 0.004, fin, { field: k.body, soft: 0.035 });
 }
 
 /** A tall whip aerial on a radio. */

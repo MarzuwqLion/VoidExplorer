@@ -182,3 +182,13 @@ Format: what — why — how to reverse.
 - M59 Four more surfaces in the shared texture: woven suit, rubber ribs, quilting and strips of cloth. That adds a sixth to its memory at every quality. — Reverse: layers 24 to 27 in src/data/surfaces.ts and src/world/surfaceBake.ts.
 - M59 Edge light on people and creatures follows the shape of the body and only a third of its folds. On ribs and quilting it had turned into flickering dots, and it tinted raiders pink all over. — Reverse: `detail` in FIGURE_LIGHT in src/data/skies.ts.
 - M59 Gently curved plates have fewer triangles than first drawn, to keep the commander under the limit of 48,000. The limit was not raised. — Reverse: the grid sizes in src/world/models/armorShape.ts and armorLimbs.ts.
+- M60 Legs are worked out from the feet, not the other way round: a foot is given a spot in the world, stays there until it has to lift, and swings to where the body will be. Before, legs swung to a rhythm and slid over the ground. — Reverse: src/world/models/gait.ts and legs.ts, called from the commander's, the raiders' and the crew's views.
+- M60 Steps follow from the speed people really move at (three paces, blended), so nothing has to be tuned when a speed changes. — Reverse: PACES in src/data/gait.ts.
+- M60 Boots bend at the ball of the foot: one more joint per foot. — Reverse: `toe` in LEG in src/data/figures.ts, `toeL` and `toeR` in src/world/models/rig.ts.
+- M60 Crouching means going down on one knee, with the trunk bent and the weapon held up in front. Moving, it turns into a low walk. Bent knees alone looked like sitting on air. — Reverse: `kneel` in RESTS and GAIT in src/data/gait.ts.
+- M60 Hips turn toward the way of travel while the shoulders stay on the target, and past a point one walks backward. — Reverse: `hips` and `hipsAim` in GAIT.
+- M60 Footstep sounds, prints in snow and the sway of the camera come from the moment a foot lands. They used to run on a clock of their own. — Reverse: `onStep` in src/scenes/walkScene.ts, `beat` in src/player/camera.ts.
+- M60 Prints are as long as the boots and lie right under them. — Reverse: PRINT in src/data/tracks.ts.
+- M60 Raiders tip their weapon up or down at the commander, and the commander's chest goes with the sight. Both only ever aimed level. — Reverse: `tilt` in src/data/enemies.ts, `sight` in CARRY in src/data/gait.ts.
+- M60 Crew turn round at a natural speed and with steps. They used to snap round in a quarter of a second. — Reverse: TURN in src/data/tuning.ts.
+- M60 Raising the body over a step is spread over a moment; the ground itself, collisions and speeds are as they were. — Reverse: `climb` in GAIT.

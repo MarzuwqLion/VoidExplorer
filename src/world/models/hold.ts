@@ -58,6 +58,10 @@ export interface HoldState {
   /** 0..1 each. */
   aim: number;
   sprint?: number;
+  /** How far the weapon itself is tipped up at the shoulder (rad), on top of what the chest does. */
+  pitch?: number;
+  /** Held up again by this much where the trunk bends over it (rad). */
+  level?: number;
   /** Weapon dropped low (swapping, stunned). */
   lowered?: number;
   brandish?: number;
@@ -90,9 +94,11 @@ export class GunHold {
       m.rotation.y += (st.rot[1] - m.rotation.y) * k;
       m.rotation.z += (st.rot[2] - m.rotation.z) * k;
     };
+    m.rotation.x += s.level ?? 0;
+    m.position.y += Math.sin(s.level ?? 0) * -m.position.z;
     to(HOLD.sprint, s.sprint ?? 0);
-    const stock = HOLD.stock[id], twist = stock ? HOLD.aim.twist : HOLD.aimPistol.twist, b = HOLD.aim.butt;
-    to(stock ? { at: [b[0] - Math.sin(twist) * stock, b[1], b[2] - Math.cos(twist) * stock], rot: [0, twist, 0] } : HOLD.aimPistol, this.raised);
+    const stock = HOLD.stock[id], twist = stock ? HOLD.aim.twist : HOLD.aimPistol.twist, b = HOLD.aim.butt, up = s.pitch ?? 0, e = HOLD.aimPistol;
+    to(stock ? { at: [b[0] - Math.sin(twist) * stock, b[1] + Math.cos(twist) * Math.sin(up) * stock, b[2] - Math.cos(twist) * Math.cos(up) * stock], rot: [up, twist, 0] } : { at: [e.at[0], e.at[1] - e.at[2] * Math.sin(up), e.at[2] * Math.cos(up)], rot: [up, e.rot[1], e.rot[2]] }, this.raised);
     // The torso turns under the weapon while the head stays on target.
     const turn = twist * this.raised * (1 - (s.lowered ?? 0)) * (1 - (s.brandish ?? 0));
     this.h.joints.chest.rotation.y -= turn;

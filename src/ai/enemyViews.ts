@@ -3,10 +3,12 @@ import { active } from '../core/quality';
 import { buildEnemyVisual, type EnemyVisual } from '../world/models/enemyModels';
 import type { Director } from './director';
 import { AI, MARKSMAN } from '../data/enemies';
+import { GAIT } from '../data/gait';
 import type { GroundFn } from '../world/fx';
 import { HazardViews } from './hazardViews';
 import { h } from '../ui/screens';
 import { hostile } from '../world/figureLight';
+import type { GroundAt } from '../world/models/gait';
 
 /** Visuals for enemies, projectiles, hazards and pickups, synced from the director each frame. */
 export class EnemyViews {
@@ -18,12 +20,15 @@ export class EnemyViews {
   /** Hit flash per enemy: the non-glowing materials it brightens, the flash level and the last flinch seen. */
   private flashes = new Map<number, { mats: THREE.MeshStandardMaterial[]; k: number; flinch: number; foe: number }>();
 
+  private readonly footing: GroundAt | undefined;
+
   constructor(
     private dir: Director,
     private labelLayer: HTMLElement | null,
     ground?: GroundFn,
   ) {
     this.hazards = new HazardViews(dir, ground);
+    this.footing = ground && ((x, z, y) => ground(x, y + GAIT.probe, z));
     this.group.add(this.hazards.group);
   }
 
@@ -77,6 +82,7 @@ export class EnemyViews {
         aimPitch: e.aimPitch,
         weakOpen: e.weakOpen,
         deadT: e.deadT,
+        ground: this.footing,
       });
       if (!e.alive && e.deadT > AI.fadeAfter) v.setOpacity(Math.max(0, 1 - (e.deadT - AI.fadeAfter)));
       if (e.laser) this.hazards.laser(v.muzzle(this.at), e.laser, Math.min(1, e.stateT / MARKSMAN.charge));

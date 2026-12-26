@@ -3,6 +3,7 @@ import { buildRaider } from './raider';
 import type { EnemyType } from '../../data/names';
 import { buildCreature, buildSpitter } from './creature';
 import { buildForeman } from './foreman';
+import type { GroundAt } from './gait';
 
 export type EnemyAnimState = 'idle' | 'move' | 'telegraph' | 'attack' | 'recover' | 'flinch' | 'stagger' | 'stunned' | 'cover' | 'dead';
 export interface EnemyVisualState {
@@ -25,6 +26,8 @@ export interface EnemyVisualState {
   weakOpen: number;
   /** Seconds since death. */
   deadT: number;
+  /** What people put their feet on. Flat ground if left out. */
+  ground?: GroundAt;
 }
 export interface EnemyVisual {
   /** Caller sets position (feet on ground) and rotation.y (model faces -Z at yaw 0). */

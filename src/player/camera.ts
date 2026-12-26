@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FEEL, BODY, SHAKE, ROADIE, TALK_SHOTS } from '../data/tuning';
+import { FEEL, BODY, SHAKE, TALK_SHOTS } from '../data/tuning';
 import type { PhysicsWorld } from '../world/physics';
 import type { PlayerController } from './controller';
 import type { Shot } from './shots';
@@ -41,6 +41,10 @@ export class CameraRig {
   /** Distance from camera to the commander's head, for fading. */
   headDist = 3;
   trauma = 0;
+  /** Rise and fall of the commander's body, 1 as it comes down on a foot, -1 between steps. */
+  beat = 0;
+  /** Which leg is ahead: 1 left, -1 right. */
+  swing = 0;
   private shakeT = 0;
   /** 0 to 1 blend into the roadie run's bob, sway and handheld shake. */
   private runK = 0;
@@ -111,9 +115,8 @@ export class CameraRig {
       target = { behind: FEEL.camBehind, right: FEEL.camRight, height: FEEL.camHeight - crouchDrop, fov: FEEL.camFov };
     }
     lerpF(this.cur, target, 1 - Math.exp((-dt * 3) / blend));
-    // Footfall-synced bob: the camera dips each time a foot lands.
-    const phase = (p.odometer / ROADIE.stride) * Math.PI * 2;
-    const bob = (Math.abs(Math.sin(phase)) - 0.6) * FEEL.runBob * this.runK;
+    // The camera dips each time the body comes down on a foot.
+    const bob = -0.5 * this.beat * FEEL.runBob * this.runK;
 
     const yaw = this.yaw * DEG;
     const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
@@ -156,7 +159,7 @@ export class CameraRig {
     this.shakeT += dt * SHAKE.freq * (1 + this.trauma);
     if (this.shakeEnabled && calm > 0 && (tr > 0.001 || this.runK > 0.001)) {
       const s = tr * tr * calm;
-      const sway = Math.sin(phase) * FEEL.runRoll * this.runK * calm;
+      const sway = this.swing * FEEL.runRoll * this.runK * calm;
       const e = new THREE.Euler(noise(this.shakeT, 1) * SHAKE.maxDeg * s * DEG, noise(this.shakeT, 2) * SHAKE.maxDeg * s * DEG, (noise(this.shakeT, 3) * SHAKE.maxRoll * s + sway) * DEG, 'YXZ');
       q.multiply(new THREE.Quaternion().setFromEuler(e));
       camPos.addScaledVector(right, noise(this.shakeT, 4) * SHAKE.maxMove * s).y += noise(this.shakeT, 5) * SHAKE.maxMove * s;

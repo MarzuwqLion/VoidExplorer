@@ -58,8 +58,6 @@ export class PlayerController {
   private collider: RAPIER.Collider;
   private cc: RAPIER.KinematicCharacterController;
   private curHalf: number;
-  /** Total distance travelled, for footstep timing. */
-  odometer = 0;
 
   constructor(
     private physics: PhysicsWorld,
@@ -329,7 +327,6 @@ export class PlayerController {
       }
     }
     this.body.setNextKinematicTranslation({ x: nx, y: ny, z: nz });
-    this.odometer += Math.hypot(mv.x, mv.z);
     this.pos.set(nx, ny, nz);
     // Remove velocity into walls (collider normals that are mostly horizontal).
     if (this.state !== 'roll') {

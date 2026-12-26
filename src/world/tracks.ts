@@ -112,8 +112,6 @@ export class Footprints {
   private mark: THREE.InstancedBufferAttribute;
   private next = 0;
   private made = 0;
-  private side = 1;
-  private last = new THREE.Vector3(Infinity, 0, 0);
   private up = new THREE.Vector3();
   private fwd = new THREE.Vector3();
   private right = new THREE.Vector3();
@@ -121,7 +119,7 @@ export class Footprints {
 
   constructor(private ground: Ground, private snow: Ground, readonly count = active.q.prints) {
     const g = new THREE.PlaneGeometry(PRINT.width, PRINT.length).rotateX(-Math.PI / 2), p = g.attributes.position;
-    g.setAttribute('aAt', new THREE.Float32BufferAttribute(Array.from({ length: p.count }, (_, i) => [p.getX(i), -p.getZ(i)]).flat(), 2));
+    g.setAttribute('aAt', new THREE.Float32BufferAttribute(Array.from({ length: p.count }, (_, i) => [p.getX(i) * PRINT.fit[0], -p.getZ(i) * PRINT.fit[1]]).flat(), 2));
     g.setAttribute('aDir', new THREE.Float32BufferAttribute(new Array(p.count * 2).fill(0), 2));
     this.mark = new THREE.InstancedBufferAttribute(new Float32Array(count * 2), 2);
     g.setAttribute('aMark', this.mark);
@@ -132,15 +130,9 @@ export class Footprints {
     this.mesh.receiveShadow = true;
   }
 
-  /** Call every frame with where the walker's feet are. Leaves a print once they have moved a stride over snow. */
-  walk(at: { x: number; y: number; z: number }, onFoot: boolean): void {
-    const dx = at.x - this.last.x, dz = at.z - this.last.z, d = Math.hypot(dx, dz);
-    if (d < PRINT.stride) return;
-    this.last.set(at.x, at.y, at.z);
-    // A jump, a roll or a fresh start leaves no trail between the two places.
-    if (!onFoot || d > PRINT.stride * 2) return;
-    this.side = -this.side;
-    const fx = dx / d, fz = dz / d, x = at.x - fz * PRINT.stance * this.side, z = at.z + fx * PRINT.stance * this.side, y = this.ground(x, z), k = this.snow(x, z);
+  /** A foot came down with its ankle over a point: leaves a print if there is snow. */
+  press(at: { x: number; y: number; z: number; yaw: number }): void {
+    const fx = -Math.sin(at.yaw), fz = -Math.cos(at.yaw), x = at.x + fx * PRINT.ahead, z = at.z + fz * PRINT.ahead, y = this.ground(x, z), k = this.snow(x, z);
     if (Math.abs(at.y - y) > PRINT.gap || k < PRINT.snow) return;
     const e = PRINT.length / 2;
     this.up.set(this.ground(x - e, z) - this.ground(x + e, z), 2 * e, this.ground(x, z - e) - this.ground(x, z + e)).normalize();

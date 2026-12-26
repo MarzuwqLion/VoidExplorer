@@ -5,12 +5,14 @@ import { animateFace } from '../world/models/figureMaterial';
 import { buildWeapon } from '../world/models/weapons';
 import { dissolve, ripple } from '../world/figureLight';
 import { SHIELD_LOOK } from '../data/fx';
+import { Gait, type GroundAt } from '../world/models/gait';
 import { GunHold } from '../world/models/hold';
-import { commanderPose, type CommanderAnim } from './anim';
+import { commanderPose, huddle, type CommanderAnim } from './anim';
 import { LOOKS } from '../data/characters';
 import type { PlayerController } from './controller';
 import type { WeaponId } from '../data/names';
-import { STOW } from '../data/figures';
+import { FIGURE, STOW } from '../data/figures';
+import { CARRY, GAIT } from '../data/gait';
 import { CAMERA_FADE, FEEL, SURVIVAL, MELEE, SIM } from '../data/tuning';
 
 export interface WeaponPose {
@@ -36,6 +38,10 @@ export class CommanderView {
   private solid = 1;
   private turn = 0;
   private hold: GunHold;
+  /** Feet: what they stand on and when they land. */
+  readonly gait = new Gait((LOOKS.kade.height ?? FIGURE.height) / FIGURE.height, LOOKS.kade.build);
+  ground: GroundAt | undefined;
+  private airT = 0;
   private shieldT = 0;
   private shieldAt = new THREE.Vector3();
 
@@ -97,10 +103,10 @@ export class CommanderView {
       this.held = null;
       this.stow(null);
     }
+    this.airT = p.grounded ? 0 : this.airT + dt;
     const a: CommanderAnim = {
       t: this.t,
-      dist: p.odometer,
-      speed: p.speed,
+      step: p.state === 'move' || p.state === 'melee' ? this.gait.update(dt, pos, this.root.rotation.y, { armed: this.armed ? 1 : 0, aim: this.aim, crouch: this.crouch, air: this.airT > GAIT.airborne }, this.ground) : this.gait.out,
       armed: this.armed,
       crouch: this.crouch,
       aim: this.aim,
@@ -122,6 +128,8 @@ export class CommanderView {
     if (this.held && a.roll === 0 && a.knock === 0 && a.dead === 0)
       this.hold.update(dt, this.weapons[this.held], this.held, {
         aim: Math.max(this.aim, a.melee > 0 ? 0.4 : 0),
+        level: huddle(a.crouch, a.step, a.aim) * CARRY.level,
+        pitch: a.aimPitch * (Math.PI / 180) * CARRY.sight[2] * this.aim,
         sprint: this.sprint,
         lowered: Math.sin(a.swap * Math.PI),
         recoil: a.recoil,

@@ -6,6 +6,7 @@ import { PlayerController, type MoveMode, type PlayerCmd } from '../player/contr
 import { CameraRig } from '../player/camera';
 import type { Input } from '../core/input';
 import { INPUT, SIM, BODY } from '../data/tuning';
+import { GAIT } from '../data/gait';
 
 export interface Interactable {
   id: string;
@@ -101,6 +102,9 @@ export class WalkWorld {
     this.physics.step();
     this.cam.update(dt, this.player, this.physics, { aiming: this.player.aiming, running: this.player.sprinting });
   }
+
+  /** What a foot can stand on near a height, for the figures. */
+  footing = (x: number, z: number, y: number): number | null => this.physics.ray({ x, y: y + GAIT.probe, z }, { x: 0, y: -1, z: 0 }, GAIT.probe * 2)?.point.y ?? null;
 
   /** Nearest usable interactable within range and within the camera's view cone. */
   findFocus(): Interactable | null {

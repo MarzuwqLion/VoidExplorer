@@ -14,6 +14,7 @@ import { buildWeapon } from '../../src/world/models/weapons';
 import { RIM, patch, type Piece } from '../../src/world/sculpt/patch';
 import { Sculptor, evaluate, type Field } from '../../src/world/sculpt/sdf';
 import { Shields } from '../../src/world/sculpt/shield';
+import { March } from './march';
 
 const V = (x = 0, y = 0, z = 0): THREE.Vector3 => new THREE.Vector3(x, y, z);
 const SOLDIERS = { commander: { ...LOOKS.kade, helmet: true }, rifleman: LOOKS.rifleman, rusher: LOOKS.rusher, marksman: LOOKS.marksman, lookout: LOOKS.lookout } as const;
@@ -33,12 +34,13 @@ function layers(h: Humanoid): Map<number, number> {
 /** How far in from its rim a point of a hard plate lies (m), or -1 if it belongs to none. */
 const inFrom = (face: number): number => (face > RIM.lined + 0.01 ? -1 : (face > (RIM.lined + RIM.bare) / 2 ? RIM.lined : RIM.bare) - face);
 
-const still: CommanderAnim = { t: 0, dist: 0, speed: 0, armed: true, crouch: 0, aim: 0, aimPitch: 0, sprint: 0, roll: 0, reload: 0, swap: 0, melee: 0, hit: 0, knock: 0, dead: 0, harvest: 0, recoil: 0, heavy: false };
-const MOVES: Record<string, Partial<CommanderAnim>[]> = {
+const still: Omit<CommanderAnim, 'step'> = { t: 0, armed: true, crouch: 0, aim: 0, aimPitch: 0, sprint: 0, roll: 0, reload: 0, swap: 0, melee: 0, hit: 0, knock: 0, dead: 0, harvest: 0, recoil: 0, heavy: false };
+/** What a figure does, how fast it goes ahead (m/s), and how many moments of it to look at. */
+const MOVES: Record<string, { a?: Partial<CommanderAnim>; ahead?: number; looks?: number }[]> = {
   standing: [{}],
-  aiming: [{ aim: 1 }],
-  running: [0, 0.4, 0.8, 1.2, 1.6].map((dist) => ({ speed: 5, dist })),
-  crouching: [{ crouch: 1 }, { crouch: 1, aim: 1 }],
+  aiming: [{ a: { aim: 1 } }],
+  running: [{ ahead: 5, looks: 6 }, { ahead: 7, a: { sprint: 1 }, looks: 6 }],
+  crouching: [{ a: { crouch: 1 } }, { a: { crouch: 1, aim: 1 } }, { a: { crouch: 1 }, ahead: 2, looks: 4 }],
 };
 
 describe('hard armour', () => {
@@ -58,12 +60,12 @@ describe('hard armour', () => {
       if (!n) continue;
       worn++;
       mid.divideScalar(n).applyMatrix4(boneInverses[b]);
-      for (const [move, steps] of Object.entries(MOVES)) for (const s of steps) {
-        const a = { ...still, ...s };
-        for (let i = 0; i < 40; i++) {
-          applyPose(h, commanderPose(a));
-          hold.update(1 / 30, gun, 'rifle', { aim: a.aim });
-        }
+      for (const [move, ways] of Object.entries(MOVES)) for (const w of ways) for (let look = 0; look < (w.looks ?? 1); look++) {
+        const a = { ...still, ...w.a }, way = { ahead: w.ahead, as: { armed: 1, aim: a.aim, crouch: a.crouch } }, m = new March().go(1.2 + look * 0.07, way);
+        m.go(0.7, way, (step) => {
+          applyPose(h, commanderPose({ ...a, step }));
+          hold.update(1 / 60, gun, 'rifle', { aim: a.aim, sprint: a.sprint });
+        });
         h.root.updateMatrixWorld(true);
         const at = (id: string): THREE.Vector3 => bones[boneOf(h, id)].getWorldPosition(V()), c = at(joint), up = at(before).sub(c).normalize(), down = at(after).sub(c).normalize();
         // Away from both ends of the joint: the outside of the bend. A straight limb has none.
