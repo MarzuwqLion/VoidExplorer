@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: the owner tries the repaired start-up on their Windows laptop (KNOWN_ISSUES.md, first item). After that M80 Korr's loading dock (not started). Work on looks was stopped by the owner after M78. M65 to M79 are on the branch and not on `main`.
+Next up: M80 Korr's loading dock (not started). Work on looks was stopped by the owner after M78. Everything up to M79 is on `main` and on the website; the owner confirmed on 26 December 2026 that M79 starts on the Windows laptop where the build before it froze.
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -476,7 +476,7 @@ Next up: the owner tries the repaired start-up on their Windows laptop (KNOWN_IS
   - [x] A scene now counts as up when its first picture is really drawn, so a loading card or a fade never lifts on work still queued; the wait does not hold the page and gives up after 30 s
   - [x] If the graphics driver stops, the page says so and names the step it stopped in, where it used to stay frozen and blank
   - [x] A change of quality during play keeps the old textures until the new ones are ready, and reuses the programs
-  - [x] Logged, not passed: none of this has been tried on the owner's laptop or on any real graphics card. Nothing here runs Windows; the compiler was run on its own, outside a browser (KNOWN_ISSUES.md, first item)
+  - [x] Confirmed by the owner on 26 December 2026: the one-file build of this milestone started and played on the Razer Blade 14 where the published build froze ("worked perfectly fine"). Published to `main` and the website on their word. Still not measured there: frame rate, and which quality level the laptop is given
   - [x] Unit tests: a program per surface and per kind of planet, every painter loop steady, the noise unchanged, building before drawing, one surface per layer in order, programs kept between sizes, the wait for the graphics card and its limit, the card's wording (10 tests). Browser test: the loading card counts up and lifts on a drawn title (1 test)
   - [x] Full suite green, production build checked: browser suite 38 passed and 1 skipped by design (9.1 min, where M78 took 18.2: start-up is quicker on the software renderer too), served code check 299 files 0 differ, preview passed; unit tests 66 files, 736 passed; 0 type errors, 0 lint problems
   - [x] One-file game rebuilt from this build (`play/Sojourner.html`, 6.0 MB) so it can be tried on the laptop without publishing; its unit tests (3) and its browser test pass
