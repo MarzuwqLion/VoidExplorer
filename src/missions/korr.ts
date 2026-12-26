@@ -1,4 +1,5 @@
 import { TOUCH } from '../data/scan';
+import { VAULT } from '../data/works';
 import { BeatMission, type Beat } from './beatMission';
 import type { PlanetScene } from '../scenes/planet';
 import type { EncounterDef, SpawnDef } from '../ai/encounter';
@@ -82,17 +83,17 @@ export function korrMission(host: PlanetScene): BeatMission {
   const encs = KORR_ENCOUNTERS.map((e) => ({ ...e, waves: e.waves.map((w) => [...w]) }));
   d.addEncounters(encs);
   const yard = encs.find((e) => e.id === 'yard')!;
-  for (const e of encs) host.addCrate(e.id, e.crate);
+  for (const e of encs) host.works.addCrate(e.id, e.crate);
   host.addNodes(KORR.nodes);
   host.addNpc('lookout', 'lookout', KORR.lookoutNpc, () => LOOKOUT, true);
   let kwan: Npc | null = null;
   const applyChoice = (choice: string | undefined) => {
     if (choice === 'reassure') {
-      host.openGate('gate-main');
-      host.openGate('gate-side');
+      host.works.openGate('gate-main');
+      host.works.openGate('gate-side');
       yard.startAlerted = false;
     } else if (choice === 'threaten') {
-      host.openGate('gate-main');
+      host.works.openGate('gate-main');
       yard.startAlerted = true;
       if (!yard.waves.includes(KORR_EXTRA_WAVE)) d.addWave('yard', KORR_EXTRA_WAVE);
     }
@@ -127,12 +128,12 @@ export function korrMission(host: PlanetScene): BeatMission {
     z: KORR.vault.z + 1.4,
     range: 2.6,
     hand: TOUCH.hand.vault,
+    reach: { x: KORR.vault.x - VAULT.hinge[0] * 0.4, z: KORR.vault.z + 0.5 },
     label: 'Take the isotope samples',
     enabled: () => host.game.state.flag('korr_vault') && !vaultTaken,
     onUse: () => {
       vaultTaken = true;
-      host.giveResource('isotopes', 2);
-      host.openGate('vault-door');
+      host.works.openVault(() => host.giveResource('isotopes', 2));
     },
   });
   d.events.on('spawned', (e) => {
@@ -147,8 +148,7 @@ export function korrMission(host: PlanetScene): BeatMission {
     landShuttle();
   });
   const landShuttle = () => {
-    host.moveShuttle(KORR.extraction.x, KORR.extraction.z + 2, 180);
-    host.game.audio.play('shuttle_thrust');
+    host.works.flyShuttleIn(KORR.extraction.x, KORR.extraction.z + 2, 180);
     if (kwan) {
       kwan.pos.set(KORR.kwanAtDock.x, host.world.nav.heightAt(KORR.kwanAtDock.x, KORR.kwanAtDock.z), KORR.kwanAtDock.z);
       kwan.root.position.copy(kwan.pos);

@@ -1,17 +1,14 @@
-import * as THREE from 'three';
 import type { Finish } from '../meshBuilder';
 import type { Kit } from './kit';
 import type { ModelBox } from './outpost';
 import { MACHINES } from './machines';
 import { shade } from './shapes';
+import { vaultShut } from './works';
 
 type Build = (k: Kit, b: ModelBox) => void;
 
 const DARK: Finish = { color: 0x24282c, surf: 'metal', rough: 0.6 };
-const STEEL: Finish = { color: 0x9098a0, surf: 'metal' };
-const ORANGE: Finish = { color: 0xb8622a, surf: 'paint', rough: 0.55 };
 const SCREEN: Finish = { color: 0x66e6d4, surf: 'skin', glow: 1.8 };
-const RED: Finish = { color: 0xff4a30, surf: 'skin', glow: 3 };
 const STRIP: Finish = { color: 0xbfe4ff, surf: 'skin', glow: 3 };
 
 /** Roof section with deep trusses, purlins and strip lights beneath. */
@@ -45,16 +42,6 @@ const desk: Build = (k, { w, h, d }) => {
   k.box({ color: 0xd8d2c0, surf: 'paint' }, -w * 0.3, h + 0.005, d * 0.05, 0.22, 0.012, 0.3, 0, [0, 0.3, 0]).pipe(DARK, [[w * 0.4, h, -d * 0.3], [w * 0.42, h + 0.4, -d * 0.3], [w * 0.28, h + 0.5, -d * 0.1]], 0.014).ball({ color: 0xffd9a0, surf: 'skin', glow: 3 }, w * 0.27, h + 0.47, -d * 0.08, 0.045);
 };
 /** Vault door: thick round plug with a wheel, in a heavy frame. */
-const vault: Build = (k, { w, h, d }) => {
-  k.box({ color: 0x5c646c, surf: 'panel' }, 0, h / 2, 0, w, h, d * 0.7, 0.05);
-  for (const s of [-1, 1]) {
-    const z = (s * d) / 2, R = Math.min(w, h) * 0.42, turn: [number, number, number] = [Math.PI / 2, 0, 0];
-    k.cyl({ color: 0x8c959d, surf: 'metal', rough: 0.35 }, 0, h * 0.5, z * 0.86, R, 0.16, { rot: turn, seg: 40 }).cyl(DARK, 0, h * 0.5, z * 0.92, R * 0.78, 0.1, { rot: turn, seg: 40 }).cyl(STEEL, 0, h * 0.5, z * 1.0, R * 0.66, 0.08, { rot: turn, seg: 40 });
-    for (let i = 0; i < 12; i++) k.cyl(STEEL, Math.cos((i / 12) * 6.283) * R * 0.88, h * 0.5 + Math.sin((i / 12) * 6.283) * R * 0.88, z * 0.98, 0.05, 0.08, { rot: turn, seg: 8 });
-    k.at(new THREE.TorusGeometry(R * 0.34, 0.028, 8, 28), ORANGE, 0, h * 0.5, z * 1.22);
-    for (let i = 0; i < 3; i++) k.box(ORANGE, 0, h * 0.5, z * 1.2, R * 0.68, 0.045, 0.04, 0.01, [0, 0, (i * Math.PI) / 3]);
-    k.box(RED, w * 0.4, h * 0.88, z * 0.78, 0.12, 0.08, 0.05, 0.015);
-  }
-};
+const vault: Build = (k, { w, h, d }) => vaultShut(k, w, h, d);
 
 export const PLANT: Record<string, Build> = { ...MACHINES, roof, floor, desk, vault };

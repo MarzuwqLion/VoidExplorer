@@ -25,14 +25,15 @@ import { PlanetLight } from '../world/planetLight';
 import { buildShuttle, rigShuttle } from '../world/models/shuttle';
 import { NAMES, speakerName, type MissionPlanet, type ResourceId } from '../data/names';
 import { PLANET_BY_ID } from '../data/planets';
-import { SCAN_LIGHT, SCAN_POSE, TOUCH } from '../data/scan';
+import { SCAN_LIGHT, SCAN_POSE } from '../data/scan';
 import { BOUNDARY, HARVEST } from '../data/tuning';
 import type { Landing } from '../world/models/gait';
 import { LAND_DUST } from '../data/fx';
 import type { Mission, PlanetLevel } from '../missions/types';
 import { createPlanet } from '../missions/registry';
 import type { NodeDef, XZ } from '../data/layouts';
-import { buildBeacon, buildNodeView, nodeLabel, buildCrate, setCrateUnlocked, NODE_COLORS } from '../world/nodes';
+import { buildNodeView, nodeLabel, NODE_COLORS } from '../world/nodes';
+import { PlanetWorks, isWork } from './planetWorks';
 import { Scanner, type ScanTarget } from '../world/scanner';
 import { Npc } from '../world/npc';
 import { LOOKS } from '../data/characters';
@@ -58,15 +59,15 @@ export class PlanetScene extends FieldScene {
   private staging!: Staging;
   shuttle!: THREE.Group;
   private shuttleCollider: import('@dimforge/rapier3d-compat').Collider | null = null;
-  private byId = new Map<string, THREE.Object3D>();
   private view!: LevelView;
   private meadow: Meadow | null = null;
   readonly nodes = new Map<string, { def: NodeDef; view: THREE.Group; y: number; done: boolean; target: ScanTarget }>();
-  private crates = new Map<string, { view: THREE.Group; unlocked: boolean }>();
+  /** Gates, crates, cores, the beacon, the vault and the shuttle coming in. */
+  works!: PlanetWorks;
+  private pad = { x: 0, z: 0, r: 0 };
   private scanner = new Scanner();
   /** How much longer the hand stays out after a scan (s). */
   private catching = 0;
-  private beacon: THREE.Mesh | null = null;
   private snow: Snow | null = null;
   private tracks: Tracks | null = null;
   private ambience!: Ambience;
@@ -103,9 +104,9 @@ export class PlanetScene extends FieldScene {
     if (level.lamps) lightSite({ ground, prims: world.level.prims, min: level.terrain.min, max: level.terrain.max }, level.lamps);
     const rock = (terrain.children[0] as THREE.Mesh).material as THREE.Material, vines = dressCliffs(this.three, ground, level.terrain, rock, world.level.prims, active.q.density);
     const scree = screeRocks(this.planet, level.terrain, world.level.prims, active.q.density);
-    const lv = (this.view = buildLevelView([...world.level.prims, ...scree], level.rockTop ?? null, ground));
-    this.byId = lv.byId;
-    this.three.add(lv.group);
+    const lv = (this.view = buildLevelView([...world.level.prims.filter((p) => !isWork(p)), ...scree], level.rockTop ?? null, ground));
+    this.three.add(lv.group, (this.works = new PlanetWorks(this, this.dust)).group);
+    this.onExit(() => this.works.dispose());
     this.light = new PlanetLight(g.renderer, this.planet, this.three, this.post);
     this.onExit(() => this.light.dispose());
     if (level.water) this.grow(buildGroundMap(level.terrain, (terrain.children[0] as THREE.Mesh).geometry, [...world.level.prims, ...siteFootprints(level.site)], COVER.slope), vines);
@@ -142,6 +143,7 @@ export class PlanetScene extends FieldScene {
       z: 0,
       range: 3,
       label: '',
+      enabled: () => this.works.shuttleReady,
       onUse: () => (this.mission.complete ? this.extract() : this.abort()),
     });
     this.placeShuttleInteract();
@@ -191,43 +193,10 @@ export class PlanetScene extends FieldScene {
   protected handleEffect(e: Effect): void {
     for (const f of this.effectHandlers) f(e);
   }
-  openGate(id: string): void {
-    if (this.world.openGate(id)) {
-      const v = this.byId.get(id);
-      if (v) v.visible = false;
-      this.game.audio.play('door_open');
-    }
-  }
-  addCrate(id: string, at: XZ): void {
-    const v = buildCrate();
-    v.position.set(at.x, this.world.nav.heightAt(at.x, at.z), at.z);
-    this.three.add(v);
-    this.crates.set(id, { view: v, unlocked: false });
-    this.addInteract({
-      id: 'crate-' + id,
-      x: at.x,
-      y: v.position.y,
-      z: at.z,
-      hand: TOUCH.hand.crate,
-      label: 'Refill ammo and medkits',
-      enabled: () => this.crates.get(id)!.unlocked,
-      onUse: () => {
-        this.combat.refillAmmo();
-        this.game.audio.play('pickup');
-        this.game.ui.toast('Ammo and medkits refilled', 'medkit');
-      },
-    });
-  }
-  unlockCrate(id: string): void {
-    const c = this.crates.get(id);
-    if (!c) return;
-    c.unlocked = true;
-    setCrateUnlocked(c.view, true);
-  }
   /** Save a checkpoint and unlock the crate there. */
   checkpointAt(at: XZ & { yaw: number }, crate?: string): void {
     this.setCheckpoint(at.x, this.world.nav.heightAt(at.x, at.z), at.z, at.yaw);
-    if (crate) this.unlockCrate(crate);
+    if (crate) this.works.crates.unlock(crate);
     this.game.audio.play('checkpoint');
     this.game.ui.toast('Checkpoint', 'flag');
   }
@@ -268,28 +237,24 @@ export class PlanetScene extends FieldScene {
     this.boss = e;
     this.bossName = name;
   }
-  lightBeacon(): void {
-    const b = this.byId.get('beacon-light') ?? this.byId.get('beacon');
-    const base = b ? b.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3();
-    const { beam, lamp } = buildBeacon(base);
-    this.three.add(beam, lamp);
-    this.beacon = beam;
-    this.game.audio.play('beacon_fire');
-  }
-  moveShuttle(x: number, z: number, yawDeg: number): void {
-    const y = this.level.terrain.height(x, z);
-    this.shuttle.position.set(x, y, z);
-    this.shuttle.rotation.y = (yawDeg * Math.PI) / 180;
+  /** Put the shuttle on a pad. landed false: it is still on its way there, and only the way to it is marked. */
+  moveShuttle(x: number, z: number, yawDeg: number, landed = true): void {
+    const y = this.level.terrain.height(x, z), r = (yawDeg * Math.PI) / 180;
+    this.pad = { x, z, r };
     if (this.shuttleCollider) this.world.physics.remove(this.shuttleCollider);
-    this.shuttleCollider = this.world.physics.addBox({ x, y: y + 2, z }, { x: 1.8, y: 1.6, z: 3.8 }, this.shuttle.rotation.y, { kind: 'static', id: 'shuttle' });
+    this.shuttleCollider = null;
+    if (landed) {
+      this.shuttle.position.set(x, y, z);
+      this.shuttle.rotation.set(0, r, 0);
+      this.shuttleCollider = this.world.physics.addBox({ x, y: y + 2, z }, { x: 1.8, y: 1.6, z: 3.8 }, r, { kind: 'static', id: 'shuttle' });
+    }
     this.placeShuttleInteract();
   }
   private placeShuttleInteract(): void {
-    const it = this.world?.interactables.find((i) => i.id === 'shuttle');
+    const it = this.world?.interactables.find((i) => i.id === 'shuttle'), { x, z, r } = this.pad;
     if (!it) return;
-    const r = this.shuttle.rotation.y;
-    it.x = this.shuttle.position.x + Math.sin(r) * 5.5;
-    it.z = this.shuttle.position.z + Math.cos(r) * 5.5;
+    it.x = x + Math.sin(r) * 5.5;
+    it.z = z + Math.cos(r) * 5.5;
     it.y = this.level.terrain.height(it.x, it.z);
   }
   shuttlePoint(): XZ {
@@ -341,6 +306,7 @@ export class PlanetScene extends FieldScene {
     const sh = this.world.interactables.find((i) => i.id === 'shuttle');
     if (sh) sh.label = this.mission.complete ? 'Extract' : 'Abort mission';
     this.mission.update(dt);
+    this.works.update(dt);
     const p = this.world.player.pos;
     // The wrist scanner on a resource.
     const f = this.world.focus, node = f?.id.startsWith('node-') && this.world.holdT > 0 ? this.nodes.get(f.id.slice(5)) : undefined, done = node ? this.world.holdT / HARVEST.holdTime : 0;
@@ -398,7 +364,6 @@ export class PlanetScene extends FieldScene {
     this.view.update(this.camera);
     this.meadow?.update(this.camera, p);
     if (this.lamp) this.lamp.position.set(p.x, p.y + SUIT_LAMP.up, p.z).addScaledVector(this.world.cam.forward(), SUIT_LAMP.ahead);
-    if (this.beacon) (this.beacon.material as THREE.MeshBasicMaterial).opacity = 0.35 + Math.sin(this.t * 3) * 0.1;
     this.ambience.update(frameDt, p, this.talkLight);
     if (this.snow) this.snow.wind = this.ambience.wind;
     this.snow?.update(frameDt, p);

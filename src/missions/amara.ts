@@ -1,4 +1,5 @@
 import { TOUCH } from '../data/scan';
+import { BEACON } from '../data/works';
 import { BeatMission, type Beat } from './beatMission';
 import type { PlanetScene } from '../scenes/planet';
 import type { EncounterDef } from '../ai/encounter';
@@ -68,18 +69,18 @@ function skipEncounter(m: BeatMission, id: string): void {
 export function amaraMission(host: PlanetScene): BeatMission {
   const d = host.director;
   d.addEncounters(AMARA_ENCOUNTERS.map((e) => ({ ...e, waves: e.waves.map((w) => [...w]) })));
-  for (const e of AMARA_ENCOUNTERS) host.addCrate(e.id, e.crate);
-  host.addCrate('station', { x: -23, z: 49 });
-  host.unlockCrate('station');
+  for (const e of AMARA_ENCOUNTERS) host.works.addCrate(e.id, e.crate);
+  host.works.addCrate('station', { x: -23, z: 49 });
+  host.works.crates.unlock('station');
   host.addNodes(AMARA.nodes);
   host.addNpc('boateng', 'boateng', AMARA.npcs.boateng, () => BOATENG);
   host.addNpc('varga', 'varga', AMARA.npcs.varga, () => VARGA);
   host.addNpc('park', 'park', AMARA.npcs.park, () => PARK);
   host.onEffect((e) => {
-    if (e.event === 'tunnelOpen') host.openGate('gate-tunnel');
+    if (e.event === 'tunnelOpen') host.works.openGate('gate-tunnel');
     if (e.event === 'vargaBiomass') host.game.ui.toast('Biomass beds marked on your compass', 'biomass');
   });
-  if (host.game.state.flag('amara_tunnel')) host.openGate('gate-tunnel');
+  if (host.game.state.flag('amara_tunnel')) host.works.openGate('gate-tunnel');
   // Encounter clears: checkpoint and crate.
   d.events.on('cleared', (enc) => {
     host.checkpointAt(enc.checkpoint, enc.id);
@@ -89,7 +90,7 @@ export function amaraMission(host: PlanetScene): BeatMission {
   // Relay cores as pick-ups after each nest is cleared.
   const cores = [false, false, false];
   C.forEach((c, i) => {
-    const enc = ['grove', 'ravine', 'den'][i];
+    const enc = ['grove', 'ravine', 'den'][i], take = host.works.addCore(c, () => (cores[i] ? 'gone' : cleared(m, enc) ? 'ready' : 'wait'));
     host.addInteract({
       id: 'core' + (i + 1),
       x: c.x,
@@ -101,6 +102,7 @@ export function amaraMission(host: PlanetScene): BeatMission {
       enabled: () => !cores[i] && cleared(m, enc),
       onUse: () => {
         cores[i] = true;
+        take();
         host.game.ui.toast('Relay core ' + (i + 1) + ' recovered', 'check');
         host.game.audio.play('pickup');
       },
@@ -116,7 +118,7 @@ export function amaraMission(host: PlanetScene): BeatMission {
   d.events.on('kill', (e) => {
     if (e.type === 'alpha') {
       host.giveResource('isotopes', 1);
-      host.openGate('gate-den');
+      host.works.openGate('gate-den');
       host.radio(...R.alphaDown);
     }
   });
@@ -128,11 +130,12 @@ export function amaraMission(host: PlanetScene): BeatMission {
     z: AMARA.beacon.z,
     range: 2.8,
     hand: TOUCH.hand.beacon,
+    reach: { x: AMARA.beacon.x + BEACON.rack[0], z: AMARA.beacon.z + BEACON.rack[2] },
     label: 'Install relay cores',
     enabled: () => cores.every(Boolean) && !installed,
     onUse: () => {
       installed = true;
-      host.lightBeacon();
+      host.works.lightBeacon();
       host.game.state.setFlag('amara_beacon');
       host.radio(...R.beacon, 9);
       if (host.game.state.flag('amara_tunnel')) setTimeout(() => host.radio(...R.beaconTunnel, 6), 7000);
@@ -204,7 +207,7 @@ export function amaraMission(host: PlanetScene): BeatMission {
       done: () => cores[2],
       skip: (mm) => {
         skipEncounter(mm, 'den');
-        host.openGate('gate-den');
+        host.works.openGate('gate-den');
         cores[2] = true;
       },
       wantFocus: () => 'core3',
@@ -218,7 +221,7 @@ export function amaraMission(host: PlanetScene): BeatMission {
       done: () => installed,
       skip: () => {
         installed = true;
-        host.lightBeacon();
+        host.works.lightBeacon();
         host.game.state.setFlag('amara_beacon');
       },
       wantFocus: () => 'beacon',

@@ -6,7 +6,9 @@ Read this to pick the project up again. It says where things stand, what changed
 
 The game can be played from start to finish: title, bridge with four crew members, star map with a sun and 15 planets, two missions (Landfall on Amara, Cold Seam on Korr), upgrades, debrief and end screen.
 
-This round (milestones M20 to M64) rebuilt how almost everything looks and moves. Weapon damage, enemy strength, maps and missions did not change. Everything is on `main`, every milestone in `PLAN.md` is ticked, and all checks were green at the end: 630 unit tests, 37 browser tests and the production build.
+This round (milestones M20 to M64) rebuilt how almost everything looks and moves. Weapon damage, enemy strength, maps and missions did not change. M20 to M64 are on `main`, and all checks were green at the end: 630 unit tests, 37 browser tests and the production build.
+
+**Work after M64 is on the branch `claude/gallant-johnson-nc071e` and not yet on `main`.** `PLAN.md` on that branch says how far it got. To publish it: run `npm run build:play`, commit `play/Sojourner.html`, and merge the branch into `main`.
 
 ## Playing it
 
@@ -37,6 +39,7 @@ This round (milestones M20 to M64) rebuilt how almost everything looks and moves
 | Space | Painted planets with clouds and relief, dust between the orbits, a rebuilt ship, new title and ending | M26, M32, M33, M38, M47, M53 | `src/world/planet*.ts`, `src/world/models/ship*.ts`, `src/scenes/systemMap.ts` |
 | Bridge and talks | New interior, conversations staged in film shots with background blur | M24, M29, M45, M51, M56 | `src/scenes/bridge.ts`, `src/player/shots.ts` |
 | Interface | Own lettering and icons, new HUD and menus, touch controls for phones | M27, M28 | `src/ui/`, `src/data/touch.ts` |
+| Things that are used | Gates slide into their posts, crates open, relay cores are taken by hand, the beacon lights in steps, the vault's wheel turns and its door swings, and Korr's shuttle flies in and lands | M65 | `src/scenes/planetWorks.ts`, `src/world/works/`, `src/data/works.ts` |
 | Playing | One-file build and batch file | M64 | `Play Sojourner.bat`, `scripts/one-file.mjs` |
 
 `PLAN.md` has the detail and the measurements for every milestone. `DECISIONS.md` has the reason for each choice and how to reverse it. `tests/screenshots/M<n>/` has the pictures.
@@ -89,19 +92,5 @@ await page.screenshot({ path: 'korr.png' });
 Best first. The score says how much it would improve the game for the work it takes.
 
 1. **Play it on a real PC and a real phone (10/10).** Ten minutes on each, with the checklist at the end of `README.md`. Speed and feel are the two things that could not be checked here. The Tuning tab (Backquote key) changes the feel while you play.
-2. **M65: things that answer when they are used (9/10).** This is now the weakest part of what a player sees, and the plan below is ready to build.
-3. **Better sound (7/10).** Every sound is generated and works, but none of it is as good as the picture now is.
-4. **The small leftovers above (5/10).** Each is quick, and few players would notice any one of them.
-
-### Plan for M65
-
-| Now | Should be |
-| --- | --- |
-| Gates vanish when they open (`openGate` in `src/scenes/planet.ts` hides them) | The two leaves slide apart into their posts, with a lamp turning green, dust and a sound. Build one leaf and draw it twice, so it stays one draw call. Remove the collider at the start, as now. A gate that is already open when the level loads should simply be open |
-| Relay cores are not drawn at all, there is only a prompt | A glowing canister half sunk in each nest. The hand takes it and puts it away at the belt |
-| The beacon lights all at once | The three cores click into the base one by one, light runs up the mast, then the beam fires |
-| Ammo crates only change the colour of a lamp | The lid swings open on magazines and medkits with a light inside, and shuts when the commander leaves |
-| The vault door vanishes, with solid wall behind it | The wheel turns and the door swings open on a lit niche with sample canisters |
-| On Korr the shuttle appears on the pad after the last fight | It flies in and lands, and waits in the air while someone stands underneath |
-
-The left hand can already reach for things (`use()` in `src/player/view.ts`, `TOUCH` in `src/data/scan.ts`), and `src/scenes/staging.ts` already flies the shuttle out.
+2. **Better sound (7/10).** Every sound is generated and works, but none of it is as good as the picture now is.
+3. **The small leftovers above (5/10).** Each is quick, and few players would notice any one of them.

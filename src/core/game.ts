@@ -80,6 +80,8 @@ export class Game {
       r.toneMappingExposure = 1.0;
       r.outputColorSpace = THREE.SRGBColorSpace;
       r.shadowMap.enabled = true;
+      // Gate leaves are cut off where they slide into their posts.
+      r.localClippingEnabled = true;
       r.shadowMap.type = THREE.PCFShadowMap;
     } catch (e) {
       console.error('WebGL unavailable', e);

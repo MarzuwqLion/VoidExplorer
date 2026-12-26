@@ -30,3 +30,8 @@ export const KORR_RADIO = {
   yardClear: ['xo', 'Yard is clear. The hall entrance is on the east side.'],
   hallClear: ['xo', 'Hall is clear. That locked office in the north-east corner is broadcasting a Corps transponder.'],
 } as const;
+
+/** Lines about the shuttle that any landing may need. */
+export const SHUTTLE_RADIO = {
+  padBlocked: ['xo', 'The shuttle is holding right above you, Commander. Step off the pad.'],
+} as const;

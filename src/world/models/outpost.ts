@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Finish } from '../meshBuilder';
 import { fallenLog } from './deadwood';
+import { gateLeaf } from './works';
 import { Kit } from './kit';
 import { shade } from './shapes';
 
@@ -84,18 +85,8 @@ const crate = (soft: boolean): Build => (k, { w, h, d, color }) => {
 
 /** Sliding security gate: two leaves with a hazard band, cross-bracing and a lock. */
 const gate: Build = (k, { w, h, d }) => {
-  for (const s of [-1, 1]) {
-    const x = (s * w) / 4;
-    k.box({ color: 0x4a5258, surf: 'panel' }, x, h / 2, 0, w / 2 - 0.04, h, d * 0.55, 0.05);
-    for (const z of [-1, 1]) {
-      const f = (z * d) / 2;
-      k.box(HAZARD, x, h * 0.62, f * 0.62, w / 2 - 0.16, h * 0.24, 0.06, 0.02);
-      for (let i = 0; i < Math.round(w); i++) k.box({ color: 0x1c1f22, surf: 'paint' }, (s * w * 0.5 * (i + 0.5)) / Math.round(w), h * 0.62, f * 0.62 + z * 0.032, 0.13, h * 0.27, 0.012, 0.003, [0, 0, z * 0.6]);
-      for (const y of [0.12, h * 0.4, h * 0.84, h - 0.1]) k.box(STEEL, x, y, f * 0.7, w / 2 - 0.08, 0.13, 0.1, 0.03);
-      k.box(STEEL, x, h * 0.25, f * 0.66, 0.1, h * 0.28, 0.08, 0.02, [0, 0, s * 0.7]);
-    }
-  }
-  k.cyl(STEEL, 0, h * 0.5, 0, 0.36, d * 1.02, { rot: [Math.PI / 2, 0, 0], seg: 24 }).cyl({ ...LAMP, color: 0xff4a30, glow: 3 }, 0, h * 0.5, 0, 0.14, d * 1.1, { rot: [Math.PI / 2, 0, 0] });
+  gateLeaf(k, w, h, d, 1);
+  gateLeaf(k, w, h, d, -1);
 };
 /** Gate post or lintel. */
 const frame: Build = (k, { w, h, d }) => {

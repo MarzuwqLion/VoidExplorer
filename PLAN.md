@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: nothing is open. The ideas for what comes next, best first, are in docs/HANDOFF.md (M65 "things that answer" has a plan ready).
+Next up: M66, chosen from a fresh look at every screen a player sees.
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -342,3 +342,11 @@ Next up: nothing is open. The ideas for what comes next, best first, are in docs
   - [x] the batch file run in a Windows command prompt under Wine: plain folder, folder with spaces, brackets and &, started from elsewhere, game file missing (not on a real Windows PC)
   - [x] docs/HANDOFF.md sums up M20 to M64, what is not verified, and what to do next
   - [x] full suite green: 630 unit, 37 browser (1 skipped), production build checked
+- [x] M65 Things that answer when they are used
+  - [x] gates part into their posts with the lock turning green, dust and three sounds, one draw call each, and one that is open when the level loads simply stands open (unit tests, photos of all four gates)
+  - [x] supply crates open on magazines and medkits when they are unlocked and the commander is near, and shut behind them (unit test, photo)
+  - [x] relay cores stand in their nests under a shaft of light and go into the hand that takes them (unit test, photos)
+  - [x] the beacon takes its three cores one by one, light climbs the mast, then the beam fires (unit test, photos)
+  - [x] the vault's wheel turns, its door swings open on a lit cabinet, and a hand takes the samples (unit tests, photos)
+  - [x] on Korr the shuttle flies in over the cliffs, waits in the air while someone stands on the pad, lands in blown snow and lowers its ramp (unit tests, photos)
+  - [x] full suite green: 646 unit, 37 browser (1 skipped), production build checked

@@ -7,7 +7,7 @@ export const SCAN_POSE = { reach: 0.45, elbow: [-0.55, -1, 0.15] as V3, rate: 9,
 export const SCAN_CAMERA = { behind: 1.95, right: 0.78, height: 1.78, fov: 50, rate: 5, blend: 0.4 } as const;
 
 /** Reaching for something to use, in seconds: the hand is there, leaves again, and is back. stoop: how far the trunk bends (rad) and the knees do (share of a crouch) for something on the ground, and from what height above the feet they do not have to (m). hand: how far above its foot each thing is taken hold of (m). */
-export const TOUCH = { there: 0.26, leave: 0.42, back: 0.84, elbow: [-0.8, -0.8, 0.2] as V3, stoop: 0.75, knees: 0.8, upright: 1.05, reach: 0.58, hand: { crate: 0.7, core: 0.3, beacon: 1.15, vault: 0.95, starmap: 1, terminal: 1.1 } } as const;
+export const TOUCH = { there: 0.26, leave: 0.42, back: 0.84, elbow: [-0.8, -0.8, 0.2] as V3, stoop: 0.75, knees: 0.8, upright: 1.05, reach: 0.58, hand: { crate: 0.7, core: 0.3, beacon: 0.7, vault: 1.3, starmap: 1, terminal: 1.1 } } as const;
 
 /** The display over the forearm: width and height (m), where its middle is along the arm and out from it (m), how the arm is rolled when it is held out, how far it turns back and up toward the eyes (rad), how fast it opens and shuts (1/s), and its colour and brightness. */
 export const WRIST = { size: [0.235, 0.15], at: [-0.13, 0.165], lens: 0.068, roll: 0.5, lean: 0.8, tilt: 0.3, rate: 7, color: 0x7fe0ff, glow: 1.5 } as const;

@@ -19,6 +19,8 @@ export interface Interactable {
   range?: number;
   /** How far up a hand goes to it (m). Without it, using it takes no hand. */
   hand?: number;
+  /** Where on the ground the hand goes, if not to the thing's own spot. */
+  reach?: { x: number; z: number };
   enabled?: () => boolean;
   onUse: () => void;
 }
@@ -155,7 +157,7 @@ export class WalkWorld {
     }
     if (input.pressed('interact')) {
       input.consume('interact');
-      if (f.hand !== undefined) this.onHand?.(new THREE.Vector3(f.x, f.y + f.hand, f.z));
+      if (f.hand !== undefined) this.onHand?.(new THREE.Vector3(f.reach?.x ?? f.x, f.y + f.hand, f.reach?.z ?? f.z));
       f.onUse();
       return true;
     }
