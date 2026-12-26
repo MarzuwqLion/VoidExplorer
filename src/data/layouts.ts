@@ -101,6 +101,21 @@ export const KORR = {
   shuttle: { x: -88, z: 88, yaw: 135 },
   spawn: { x: -83, z: 82, yaw: -45 },
   lzRamp: { from: { x: -80, z: 79 }, to: { x: -68, z: 66 } },
+  /**
+   * What marks the landing ground. ring: landing lights round the mesa's middle (how many, how far out, height), left out
+   * where one would stand within `clear` of a rock, a crate or the way to the ramp. windsock: its bearing (radians) and
+   * distance from the middle, and height. wands: trail wands down the ramp every `step` metres on alternate sides, `aside`
+   * from its middle line, then up to `canyon` more along the canyon floor: every `canyonStep` one is tried at each of the
+   * `canyonAside` distances from its middle, on either side, and set where it stands `clear` of everything and `apart`
+   * from the wands already set. cache: the survey team's stores
+   * by the pad, as offsets from the mesa's middle, and their instrument on its tripod at the rim.
+   */
+  lzDress: {
+    ring: { count: 12, r: 8.4, h: 0.55, clear: 1.7 },
+    windsock: { a: 2.75, r: 8.9, h: 4.2 },
+    wands: { step: 5, aside: 2.2, h: 2.3, from: -3, canyon: 7, canyonStep: 3, canyonAside: [3.6, 2.6, 4.6, 1.8, 5.4], clear: 1.5, apart: 7.5 },
+    cache: { stack: { x: 4.3, z: 8.0, rot: 0.35 }, drums: { x: 7.9, z: 4.9, rot: 1.2 }, tripod: { x: 9.3, z: -2.6, h: 1.5 } },
+  },
   canyonPath: [ { x: -70, z: 65 }, { x: -60, z: 52 }, { x: -55, z: 45 }, { x: -48, z: 34 }, { x: -35, z: 20 } ] as XZ[],
   patrolStart: { x: -55, z: 45 },
   lookoutNpc: { x: -31, z: 11.5, yaw: 150 },

@@ -108,7 +108,7 @@ describe('buildings and props', () => {
   });
   it('every model fills its collision box and does not stick far out of it', () => {
     /** Thin posts and trims, and things that are not solid. */
-    const loose = ['beacon', 'flood', 'mast', 'post', 'rib', 'tarp', 'snowcap', 'weather', 'banner', 'windsock', 'shelter', 'crops'];
+    const loose = ['beacon', 'flood', 'mast', 'post', 'rib', 'tarp', 'snowcap', 'weather', 'banner', 'windsock', 'shelter', 'crops', 'wand', 'padlight', 'tripod'];
     for (const [name, s] of used) {
       if (name === 'lantern') continue;
       const g = buildModel(name, s), b = box(g);

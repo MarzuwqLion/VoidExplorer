@@ -54,7 +54,9 @@ describe('lamp map', () => {
     expect(floods).toBeGreaterThan(8);
     expect(walls).toBeGreaterThan(20);
     expect(doors).toBe(6);
-    expect(lamps).toHaveLength(floods + walls + doors + l.lamps!.length);
+    // Trail wands carry lanterns too: see landing.test.ts.
+    const wands = l.prims.filter((p) => p.kind === 'cyl' && p.model === 'wand').length;
+    expect(lamps).toHaveLength(floods + walls + doors + wands + l.lamps!.length);
     const f = bakeLamps(lamps, { ground, prims: l.prims, min: l.terrain.min, max: l.terrain.max });
     for (const p of lamps) {
       let best = 0;

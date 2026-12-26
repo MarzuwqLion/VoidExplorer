@@ -4,7 +4,7 @@ import { KORR } from '../../data/layouts';
 import { fbm } from '../../core/rng';
 import { MESAS, MESA_EDGE } from '../../data/ambience';
 import { edgeBlend, mesaHeight } from '../outerLand';
-import { KORR_ROADS, WORN } from '../../data/tracks';
+import { KORR_ROADS, KORR_TRAILS, WORN } from '../../data/tracks';
 import { KORR_PAINT } from '../../data/markings';
 import { SEED, RAMP, MESA, CANYON, BASIN, LOOKOUT_CAP, ALLEY, DOOR_POCKET, ALCOVES, FLATS, segDist, polyDist, canyonHw, korrProps } from './korrProps';
 
@@ -127,6 +127,7 @@ export function korrLevel(): PlanetLevel {
     inside: (x, z) => Math.abs(x) < 108 && Math.abs(z) < 108 && regionDist(x, z) < 3,
     weather: 'snow',
     roads: KORR_ROADS,
+    trails: KORR_TRAILS,
     snowAt: (x, z) => mix(x, z, height(x, z), 0)[1],
     rockTop: { color: SNOW, cover: true },
     lamps: KORR.lamps,

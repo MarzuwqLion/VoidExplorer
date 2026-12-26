@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M78, to be chosen from an eye-level look at the places away from the two landing sites.
+Next up: the crash in Chrome on the owner's computer (KNOWN_ISSUES.md, first item), then M79 Korr's loading dock (not started). Work was stopped by the owner after M78. M65 to M78 are on the branch and not on `main`.
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -456,3 +456,13 @@ Next up: M78, to be chosen from an eye-level look at the places away from the tw
   - [x] Cost measured: a tree's three meshes went from 5484, 1488 and 458 triangles to 6362, 1788 and 572 at medium, and from 3584, 870 and 316 to 4026, 1050 and 386 at low; the whole picture by the landing site from 1.660M to 1.725M at medium and from 545,000 to 569,000 at low (about 4% more); draw calls unchanged (199 and 187). Frame time was not measured again: a 4% change is far inside this machine's run-to-run noise. Not measured on a real graphics card or phone
   - [x] Unit tests: sky seen through a canopy on every quality level, the large leaves' numbers, triangle budgets, no stray leaves (4 tests)
   - [x] Full suite green, production build checked: browser suite 37 passed and 1 skipped by design (16.6 min), served code check 297 files 0 differ, preview passed; unit tests 64 files, 720 passed; 0 type errors, 0 lint problems
+- [x] M78 Korr's landing ground
+  - [x] Before: the first thing seen on Korr was a shuttle on empty snow with three rocks and two crates (`tests/screenshots/M78/landing-before-after.jpg`, left column)
+  - [x] The survey team's landing ground: landing lights round the pad, a windsock, their stores (cases and drums) and their instrument on a tripod at the rim, looking down the canyon
+  - [x] Trail wands with lanterns and pennants down the ramp and on along the canyon floor; each lantern lights the ground about it through the lamp map
+  - [x] A trail of boot prints trodden from the shuttle to the ramp, down it and into the canyon, and to the stores and the instrument; uneven like real walking, not a zip (first try was)
+  - [x] Nothing new can be bumped into or blocks a route: markers have no collision and stand clear of the walk to the ramp
+  - [x] Low quality looked at (`tests/screenshots/M78/landing-low-quality.jpg`)
+  - [x] Cost measured at the landing spot: draw calls 173 to 177 and triangles 859,000 to 881,000 at medium (2.6% more); 164 calls and 459,000 triangles at low
+  - [x] Unit tests: markers placed and spaced, none in the way, a lamp per wand at the lantern's height, model budgets, the trail's prints (6 tests)
+  - [x] Full suite green, production build checked: browser suite 37 passed and 1 skipped by design (18.2 min), served code check 298 files 0 differ, preview passed; unit tests 65 files, 726 passed; 0 type errors, 0 lint problems

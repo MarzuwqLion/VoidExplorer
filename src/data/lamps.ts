@@ -22,6 +22,8 @@ export const LAMP_MAP = {
   shade: [-0.12, 0.2],
   /** Floodlights on masts: strength (candela), reach, how far below the head they shine from, and the cosines between which the beam thins out. */
   flood: { power: 150, reach: 26, drop: 0.06, beam: [0.36, 0.84] },
+  /** Lanterns on trail wands: `at` is how far up the wand one hangs, as a share of its height. */
+  wand: { power: 17, reach: 8, at: 0.78, beam: [-0.35, 0.25] },
   /** Small lamps on walls: distance from the face of the wall. Light starts this far from what holds a lamp. */
   wall: { power: 5, reach: 7, out: 0.1, beam: [-0.02, 0.5] },
   held: 0.6,

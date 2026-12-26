@@ -25,6 +25,7 @@ export function siteLamps(prims: readonly Prim[], indoor: readonly { x: number; 
   const hang = (at: readonly [number, number, number], way: XZ, off: number, k: { power: number; reach: number }, beam: SiteLamp['beam']): void => void out.push({ x: at[0], y: at[1], z: at[2], power: k.power, reach: k.reach, beam, wall: { ...way, off } });
   for (const p of prims) {
     if (p.kind === 'cyl' && p.model === 'flood') out.push({ x: p.x, y: (p.y ?? ground(p.x, p.z)) + p.h - L.flood.drop, z: p.z, power: L.flood.power, reach: L.flood.reach, beam: L.flood.beam });
+    if (p.kind === 'cyl' && p.model === 'wand') out.push({ x: p.x, y: (p.y ?? ground(p.x, p.z)) + p.h * L.wand.at, z: p.z, power: L.wand.power, reach: L.wand.reach, beam: L.wand.beam });
     if (p.kind === 'box' && p.model === 'housing') for (const b of hallBays(p)) if (b.lamp) hang(b.lamp, b.out, b.hung, b.kind === 'shutter' ? L.door.shutter : L.door.door, L.door.beam);
   }
   for (const f of wallFaces(prims))

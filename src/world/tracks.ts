@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { active } from '../core/quality';
-import { fbm } from '../core/rng';
+import { Rng, fbm } from '../core/rng';
 import type { XZ } from '../data/layouts';
-import { PRESSED, PRINT, RUT } from '../data/tracks';
+import { PRESSED, PRINT, RUT, TRAIL } from '../data/tracks';
 import { SURF, SURFACES } from '../data/surfaces';
 import { litByLamps } from './lampLight';
 import { SURF_SAMPLE, extendMaterial, surfaceTexture } from './surfaces';
@@ -106,40 +106,73 @@ export function buildRuts(roads: XZ[][], ground: Ground, snow: Ground): THREE.Me
   return m;
 }
 
+/** Room for a number of boot prints: one flat piece each, with its strength and the snow under it in `mark`. */
+function printMesh(count: number, name: string): { mesh: THREE.InstancedMesh; mark: THREE.InstancedBufferAttribute } {
+  const g = new THREE.PlaneGeometry(PRINT.width, PRINT.length).rotateX(-Math.PI / 2), p = g.attributes.position;
+  g.setAttribute('aAt', new THREE.Float32BufferAttribute(Array.from({ length: p.count }, (_, i) => [p.getX(i) * PRINT.fit[0], -p.getZ(i) * PRINT.fit[1]]).flat(), 2));
+  g.setAttribute('aDir', new THREE.Float32BufferAttribute(new Array(p.count * 2).fill(0), 2));
+  const mark = new THREE.InstancedBufferAttribute(new Float32Array(count * 2), 2);
+  g.setAttribute('aMark', mark);
+  const mesh = new THREE.InstancedMesh(g, pressedMaterial('boot'), count);
+  mesh.name = name;
+  mesh.frustumCulled = false;
+  mesh.receiveShadow = true;
+  return { mesh, mark };
+}
+
+const UP = new THREE.Vector3(), FWD = new THREE.Vector3(), RIGHT = new THREE.Vector3();
+/** Lays a print flat on the ground at (x, z), toes towards (fx, fz). */
+function layPrint(m: THREE.Matrix4, x: number, z: number, fx: number, fz: number, ground: Ground): THREE.Matrix4 {
+  const e = PRINT.length / 2;
+  UP.set(ground(x - e, z) - ground(x + e, z), 2 * e, ground(x, z - e) - ground(x, z + e)).normalize();
+  FWD.set(fx, 0, fz).addScaledVector(UP, -(fx * UP.x + fz * UP.z)).normalize();
+  RIGHT.crossVectors(FWD, UP);
+  return m.makeBasis(RIGHT, UP, FWD.negate()).setPosition(x, ground(x, z) + RUT.lift, z);
+}
+
+/** Prints left by people who walked each line several times, there and back by turns. They stay as they are. */
+export function buildTrail(lines: XZ[][], ground: Ground, snow: Ground, passes: number = TRAIL.passes[active.q.id]): THREE.InstancedMesh {
+  const prints: { x: number; z: number; fx: number; fz: number; k: number; s: number }[] = [], T = TRAIL;
+  lines.forEach((line, l) => {
+    const c = new THREE.CatmullRomCurve3(line.map((p) => new THREE.Vector3(p.x, 0, p.z)), false, 'centripetal'), len = c.getLength();
+    for (let pass = 0; pass < passes; pass++) {
+      const r = new Rng(l * 131 + pass * 17 + 5), back = pass % 2 ? -1 : 1, aside = r.range(-T.spread, T.spread), fresh = T.oldest + (1 - T.oldest) * ((pass + 1) / passes);
+      for (let d = r.range(0, T.stride), i = 0; d < len; d += T.stride * (1 + r.range(-T.uneven, T.uneven)), i++) {
+        const p = c.getPointAt(d / len), t = c.getTangentAt(d / len), foot = (i % 2 ? 1 : -1) * back;
+        const o = aside + (fbm(d / T.wave, pass * 3.1, l * 7 + 11, 2) - 0.5) * 2 * T.wander + (foot * T.gauge) / 2, x = p.x - t.z * o, z = p.z + t.x * o, k = snow(x, z);
+        if (k < PRINT.snow) continue;
+        const turn = r.range(-T.turn, T.turn) + foot * 0.1, cs = Math.cos(turn), sn = Math.sin(turn), end = Math.min(1, Math.min(d, len - d) / 1.5 + 0.25);
+        prints.push({ x, z, fx: (t.x * cs - t.z * sn) * back, fz: (t.x * sn + t.z * cs) * back, k, s: PRESSED.onSnow * fresh * end });
+      }
+    }
+  });
+  const { mesh, mark } = printMesh(Math.max(1, prints.length), 'trail'), m = new THREE.Matrix4();
+  prints.forEach((p, i) => {
+    mesh.setMatrixAt(i, layPrint(m, p.x, p.z, p.fx, p.fz, ground));
+    mark.setXY(i, p.s, p.k);
+  });
+  mesh.count = prints.length;
+  return mesh;
+}
+
 /** Boot prints behind a walker. The oldest fade and are reused. */
 export class Footprints {
   mesh: THREE.InstancedMesh;
   private mark: THREE.InstancedBufferAttribute;
   private next = 0;
   private made = 0;
-  private up = new THREE.Vector3();
-  private fwd = new THREE.Vector3();
-  private right = new THREE.Vector3();
   private m = new THREE.Matrix4();
 
   constructor(private ground: Ground, private snow: Ground, readonly count = active.q.prints) {
-    const g = new THREE.PlaneGeometry(PRINT.width, PRINT.length).rotateX(-Math.PI / 2), p = g.attributes.position;
-    g.setAttribute('aAt', new THREE.Float32BufferAttribute(Array.from({ length: p.count }, (_, i) => [p.getX(i) * PRINT.fit[0], -p.getZ(i) * PRINT.fit[1]]).flat(), 2));
-    g.setAttribute('aDir', new THREE.Float32BufferAttribute(new Array(p.count * 2).fill(0), 2));
-    this.mark = new THREE.InstancedBufferAttribute(new Float32Array(count * 2), 2);
-    g.setAttribute('aMark', this.mark);
-    this.mesh = new THREE.InstancedMesh(g, pressedMaterial('boot'), count);
-    this.mesh.name = 'prints';
+    ({ mesh: this.mesh, mark: this.mark } = printMesh(count, 'prints'));
     this.mesh.count = 0;
-    this.mesh.frustumCulled = false;
-    this.mesh.receiveShadow = true;
   }
 
   /** A foot came down with its ankle over a point: leaves a print if there is snow. */
   press(at: { x: number; y: number; z: number; yaw: number }): void {
     const fx = -Math.sin(at.yaw), fz = -Math.cos(at.yaw), x = at.x + fx * PRINT.ahead, z = at.z + fz * PRINT.ahead, y = this.ground(x, z), k = this.snow(x, z);
     if (Math.abs(at.y - y) > PRINT.gap || k < PRINT.snow) return;
-    const e = PRINT.length / 2;
-    this.up.set(this.ground(x - e, z) - this.ground(x + e, z), 2 * e, this.ground(x, z - e) - this.ground(x, z + e)).normalize();
-    this.fwd.set(fx, 0, fz).addScaledVector(this.up, -(fx * this.up.x + fz * this.up.z)).normalize();
-    this.right.crossVectors(this.fwd, this.up);
-    this.m.makeBasis(this.right, this.up, this.fwd.negate()).setPosition(x, y + RUT.lift, z);
-    this.mesh.setMatrixAt(this.next, this.m);
+    this.mesh.setMatrixAt(this.next, layPrint(this.m, x, z, fx, fz, this.ground));
     this.mark.setXY(this.next, 0, k);
     this.next = (this.next + 1) % this.count;
     this.made = Math.min(this.made + 1, this.count);
@@ -156,9 +189,10 @@ export class Footprints {
 export class Tracks {
   group = new THREE.Group();
   prints: Footprints;
-  constructor(roads: XZ[][], ground: Ground, snow: Ground) {
+  constructor(roads: XZ[][], ground: Ground, snow: Ground, trails: XZ[][] = []) {
     this.prints = new Footprints(ground, snow);
     this.group.add(this.prints.mesh);
+    if (trails.length) this.group.add(buildTrail(trails, ground, snow));
     if (roads.length) this.group.add(buildRuts(roads, ground, snow));
   }
 }

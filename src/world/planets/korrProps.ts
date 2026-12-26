@@ -1,4 +1,4 @@
-import type { BoxPrim, Prim, RockPrim } from '../level';
+import type { BoxPrim, CylPrim, Prim, RockPrim } from '../level';
 import { KORR, type XZ } from '../../data/layouts';
 import { Rng, fbm } from '../../core/rng';
 import { touches } from '../scree';
@@ -110,6 +110,26 @@ export function korrProps(ground: (x: number, z: number) => number): Prim[] {
   add(box(MESA.x + 6.2, MESA.z + 6.8, 1.2, 1.2, 1.2, CONT[1], { cover: true, mat: 'metal', rotY: 0.4, model: 'crate' }));
   add(box(MESA.x - 7.0, MESA.z - 6.0, 1.2, 1.2, 1.2, CONT[1], { cover: true, mat: 'metal', rotY: 0.9, model: 'crate' }));
 
+  // Landing lights round the pad, a windsock, and wands down the ramp. None of it stops anyone: wands are thin canes.
+  const Z = KORR.lzDress, mark = (x: number, z: number, h: number, model: string): void => void add({ kind: 'cyl', x, z, r: 0.05, h, color: COL.pole, mat: 'metal', model, solid: false, noNav: true });
+  const rampAt = (t: number, lat: number): XZ => ({ x: RAMP.a.x + RAMP.u.x * t - RAMP.u.z * lat, z: RAMP.a.z + RAMP.u.z * t + RAMP.u.x * lat });
+  const free = (x: number, z: number, pad: number): boolean => out.every((p) => {
+    if (!('w' in p)) return true;
+    const c = Math.cos(p.rotY ?? 0), s = Math.sin(p.rotY ?? 0), dx = x - p.x, dz = z - p.z;
+    return Math.abs(dx * c - dz * s) > p.w / 2 + pad || Math.abs(dx * s + dz * c) > p.d / 2 + pad;
+  });
+  for (let i = 0; i < Z.ring.count; i++) {
+    const a = (i / Z.ring.count) * Math.PI * 2, x = MESA.x + Math.cos(a) * Z.ring.r, z = MESA.z + Math.sin(a) * Z.ring.r;
+    if (free(x, z, Z.ring.clear) && segDist(x, z, KORR.spawn, rampAt(4, 0)) > RAMP.hw + 0.6) mark(x, z, Z.ring.h, 'padlight');
+  }
+  mark(MESA.x + Math.cos(Z.windsock.a) * Z.windsock.r, MESA.z + Math.sin(Z.windsock.a) * Z.windsock.r, Z.windsock.h, 'windsock');
+  // What the survey team left by the pad: cases, fuel drums, and their instrument at the rim, looking down the canyon.
+  const Q = Z.cache;
+  add(box(MESA.x + Q.stack.x, MESA.z + Q.stack.z, 1.8, 1.35, 1.1, CONT[1], { cover: true, mat: 'metal', rotY: Q.stack.rot, model: 'stack' }));
+  add(box(MESA.x + Q.drums.x, MESA.z + Q.drums.z, 1.5, 1.02, 1.35, CONT[1], { cover: true, mat: 'metal', rotY: Q.drums.rot, model: 'drums' }));
+  mark(MESA.x + Q.tripod.x, MESA.z + Q.tripod.z, Q.tripod.h, 'tripod');
+  for (let t = Z.wands.from, i = 0; t < RAMP.len; t += Z.wands.step, i++) mark(...(Object.values(rampAt(t, (i % 2 ? 1 : -1) * Z.wands.aside)) as [number, number]), Z.wands.h, 'wand');
+
   // ----- Canyon: 9 cover boulders, 2 wrecked rovers, ledges for the biomass nodes -----
   const boulders: [number, number, number, number][] = [
     [0, 0.85, 3.4, 1.2], [1, 0.05, 5.2, 2.4], [0, 0.9, -4.6, 1.3], [2, 0.45, 4.8, 1.1], [2, 0.9, -3.4, 2.5],
@@ -155,6 +175,19 @@ export function korrProps(ground: (x: number, z: number) => number): Prim[] {
         if (spot) add({ ...piece, ...spot });
       }
     }
+  }
+
+  // The wands go on along the canyon floor, on alternate sides, wherever one can stand clear on level ground.
+  const wands = (): XZ[] => out.filter((p): p is CylPrim => p.kind === 'cyl' && p.model === 'wand');
+  for (let i = 0, at = Z.wands.canyonStep * 0.5, s = 0; s < CANYON.length - 1 && i < Z.wands.canyon; s++) {
+    const len = Math.hypot(CANYON[s + 1].x - CANYON[s].x, CANYON[s + 1].z - CANYON[s].z);
+    for (; at < len && i < Z.wands.canyon; at += Z.wands.canyonStep) {
+      const mid = along(s, at / len, 0), side = i % 2 ? 1 : -1;
+      const set = wands(), p = Z.wands.canyonAside.flatMap((a) => [along(s, at / len, side * a), along(s, at / len, -side * a)])
+        .find((q) => free(q.x, q.z, Z.wands.clear) && Math.abs(ground(q.x, q.z) - ground(mid.x, mid.z)) < 0.5 && set.every((w) => Math.hypot(w.x - q.x, w.z - q.z) > Z.wands.apart));
+      if (p && (i++, true)) mark(p.x, p.z, Z.wands.h, 'wand');
+    }
+    at -= len;
   }
 
   // ----- Lookout post -----

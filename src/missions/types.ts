@@ -33,6 +33,8 @@ export interface PlanetLevel {
   weather?: 'snow' | 'pollen';
   /** Roads that wheels have worn into the snow, and how much snow lies at a point, 0 to 1. */
   roads?: XZ[][];
+  /** Lines that people have trodden into the snow on foot. */
+  trails?: XZ[][];
   snowAt?: (x: number, z: number) => number;
   /** Painted signs, bands and stains on walls and floors. */
   paint?: PaintJob;

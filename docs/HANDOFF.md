@@ -6,9 +6,9 @@ Read this to pick the project up again. It says where things stand, what changed
 
 The game can be played from start to finish: title, bridge with four crew members, star map with a sun and 15 planets, two missions (Landfall on Amara, Cold Seam on Korr), upgrades, debrief and end screen.
 
-This round (milestones M20 to M64) rebuilt how almost everything looks and moves. Weapon damage, enemy strength, maps and missions did not change. M20 to M64 are on `main`, and all checks were green at the end: 630 unit tests, 37 browser tests and the production build.
+This round (milestones M20 to M78) rebuilt how almost everything looks and moves. Weapon damage, enemy strength, maps and missions did not change. All checks were green at the end of M78: 726 unit tests, 37 browser tests and the production build.
 
-**Work after M64 is on the branch `claude/gallant-johnson-nc071e` and not yet on `main`.** `PLAN.md` on that branch says how far it got. To publish it: run `npm run build:play`, commit `play/Sojourner.html`, and merge the branch into `main`.
+**M20 to M64 are on `main` and on the website. M65 to M78 are on the branch `claude/gallant-johnson-nc071e` and not on `main`.** The owner asked for them to be published, then stopped it after the published build crashed Chrome on their computer (first item in `KNOWN_ISSUES.md`). The newer work is heavier, not lighter, so it should not be published until that is understood. To publish later: run `npm run build:play`, commit `play/Sojourner.html`, and merge the branch into `main`.
 
 ## Playing it
 
@@ -52,6 +52,7 @@ This round (milestones M20 to M64) rebuilt how almost everything looks and moves
 | Painted walls | Amara's rock walls are painted in crisp formations of cream, rust and umber with green growing on their ledges, where they were soft orange bands | M75 | `PAINTED_BEDS` in `src/data/surfaces.ts`, `src/world/terrainMaterial.ts`, `beds` in `src/world/planets/amara.ts` |
 | Far shadows | Trees, rocks and buildings throw sun shadows right across the map, not only near the player: a second shadow map of everything that stands still, drawn once | M76 | `src/world/farShade.ts`, `FAR_SHADE` in `src/data/skies.ts`, `farShadow` in `src/data/quality.ts` |
 | Tree canopies | Amara's trees are dense layered foliage with little sky showing through, where they were loose flakes: large dark leaves lie inside each pad | M77 | `canopy` in `src/world/flora/plants.ts`, `TREE.inner` in `src/data/flora.ts` |
+| Korr's landing ground | The first view of Korr is the survey team's landing ground, where it was a shuttle on empty snow: landing lights, a windsock, their stores and instrument, lantern wands down the ramp and along the canyon, and a trail of boot prints | M78 | `KORR.lzDress` in `src/data/layouts.ts`, `KORR_TRAILS` in `src/data/tracks.ts`, `src/world/models/markers.ts`, `buildTrail` in `src/world/tracks.ts` |
 | Playing | One-file build and batch file | M64 | `Play Sojourner.bat`, `scripts/one-file.mjs` |
 
 `PLAN.md` has the detail and the measurements for every milestone. `DECISIONS.md` has the reason for each choice and how to reverse it. `tests/screenshots/M<n>/` has the pictures.
@@ -101,6 +102,8 @@ await page.screenshot({ path: 'korr.png' });
 
 Best first. The score says how much it would improve the game for the work it takes.
 
-1. **Play it on a real PC and a real phone (10/10).** Ten minutes on each, with the checklist at the end of `README.md`. Speed and feel are the two things that could not be checked here. The Tuning tab (Backquote key) changes the feel while you play.
-2. **Better sound (7/10).** Every sound is generated and works, but none of it is as good as the picture now is.
-3. **The small leftovers above (5/10).** Each is quick, and few players would notice any one of them.
+1. **Find out why the published build crashed Chrome on the owner's computer, and make start-up safe (10/10).** `KNOWN_ISSUES.md`, first item, has what was measured, the suspects and the fixes to try. It needs the owner's answers (which page, which computer, when it froze) and a try on their machine: nothing here has a real graphics card.
+2. **Play it on a real PC and a real phone (10/10).** Ten minutes on each, with the checklist at the end of `README.md`. Speed and feel are the two things that could not be checked here. The Tuning tab (Backquote key) changes the feel while you play.
+3. **Korr's loading dock (8/10).** The last arena is still a dark, bare gravel yard. Planned and not started: an overhead gantry crane across it with work lamps (lamps listed in `KORR.lamps` get light pools and light cones for free), pallets of isotope casks by the pad, and a look at the bridge, crew and fights at eye level to choose what comes after.
+4. **Better sound (7/10).** Every sound is generated and works, but none of it is as good as the picture now is.
+5. **The small leftovers above (5/10).** Each is quick, and few players would notice any one of them.

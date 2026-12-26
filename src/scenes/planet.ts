@@ -130,7 +130,7 @@ export class PlanetScene extends FieldScene {
     const scatter = buildScatter(this.planet, level.terrain, world.physics, world.level.prims, level.rockTop ?? null);
     lv.fields.push(...scatter.fields);
     this.three.add(this.ambience.group, scatter.group, buildPaintwork(world.level.prims, level.paint, ground), buildSite(level.site, ground));
-    if (level.snowAt) this.three.add((this.tracks = new Tracks(level.roads ?? [], ground, level.snowAt)).group);
+    if (level.snowAt) this.three.add((this.tracks = new Tracks(level.roads ?? [], ground, level.snowAt, level.trails)).group);
     if (level.weather === 'snow') {
       const nav = world.nav, terrain = level.terrain;
       this.snow = new Snow(world.physics, (x, z) => Math.max(terrain.height(x, z), nav.heightAt(x, z)), snowRoofs(level.prims));
