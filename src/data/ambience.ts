@@ -150,6 +150,13 @@ export const BRIDGE_FX = {
   /** Running lights along the bow outside the viewport. */
   lamps: [[-4.6, -0.72, -13], [4.6, -0.72, -13], [-3, -1.1, -24], [3, -1.1, -24]] as [number, number, number][],
 };
+/**
+ * The deck mirrors the room's lamps. `strength`: overall; `blur`: how much a reflection spreads per metre the light
+ * travels, at full roughness; `wobble`: how far plate seams and scuffs bend it (0 is a flat mirror); `stretch`: how much
+ * longer than wide a reflection is smeared, toward the eye; `floorTop`: what counts as deck (m); `head`: light the
+ * face-on deck returns (the rest comes in at a low angle).
+ */
+export const DECK_SHINE = { strength: 3.2, blur: 0.04, wobble: 0.55, stretch: 3, floorTop: 0.03, head: 0.06 };
 /** Instrument displays: highlight colour and brightness. */
 export const SCREEN_LOOK = { warm: 0xffa53a, gain: 1.5, glass: 0x3a6a9a, glassOpacity: 0.05 };
 /** Map table hologram: model radius (m), colours and brightness. */

@@ -3,6 +3,7 @@ import { BRIDGE_FX, SCREEN_LOOK } from '../data/ambience';
 import { BRIDGE } from '../data/layouts';
 import { SoftParticles } from './fxParticles';
 import { bridgeScreens } from './bridgeLayout';
+import { deckShine } from './deckShine';
 import { buildHologram, hologramBeam } from './hologram';
 import { bowGeometry, bridgeShell } from './models/bridgeShell';
 import { RACK_ROWS } from './models/bridgeStations';
@@ -20,7 +21,7 @@ export class BridgeFx {
   private acc = 0;
   constructor() {
     const B = BRIDGE, mat = kitMaterial();
-    const shell = new THREE.Mesh(bridgeShell(), mat), bow = new THREE.Mesh(bowGeometry(), mat);
+    const shell = new THREE.Mesh(bridgeShell(), deckShine(kitMaterial())), bow = new THREE.Mesh(bowGeometry(), mat);
     shell.castShadow = shell.receiveShadow = true;
     this.group.add(shell, bow, this.dust.points);
     // Glass catches a faint sheen instead of hard light spots.

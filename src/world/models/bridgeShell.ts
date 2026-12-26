@@ -20,6 +20,13 @@ const BLACK: Finish = { color: 0x0a0c0f, surf: 'metal', rough: 0.7 };
 const KNEE = 2.62, BROW = 4.35, TOP = H - 0.14;
 /** Frames along the room, placed clear of the stations. */
 const RIBS = [-8.72, -6.3, -3.5, -0.5, 2.4, 6.15, 8.86];
+/** Light troughs in the ceiling (distance from the middle, width), the lines along the walls (height, how far proud) and the ring over the map table. */
+const TROUGH = { x: 2.2, w: 0.3 }, AMBER_LINE = { y: 1.03, out: 0.165 }, COVE_LINE = { y: KNEE - 0.005, out: 0.17 }, HALO = { r: 1.75, y: 3.42, drop: 0.085, w: 0.035 };
+/** Where the room's lamps are and what they give off, for whatever mirrors them. */
+export const SHELL_LAMPS = {
+  top: TOP + 0.03, ribs: RIBS, ribDeep: 0.26, trough: TROUGH, wall: W,
+  amber: { ...AMBER_LINE, w: 0.028, finish: AMBER }, cove: { ...COVE_LINE, w: 0.03, finish: COVE }, cool: COOL,
+};
 
 /** Solid from an outline in x-y (with optional hole), depth along z, centred on z. */
 function slab(k: Kit, f: Finish, pts: [number, number][], z: number, depth: number, hole?: [number, number][], bevel = 0.03): void {
@@ -41,7 +48,7 @@ function bay(k: Kit, s: number, z0: number, z1: number, kind: number): void {
   const pads = Math.max(1, Math.round(len / 0.8));
   for (let i = 0; i < pads; i++) at(PAD, 0.08, 0.57, 0.68, len / pads - 0.05, ((i + 0.5) / pads - 0.5) * len, 0.12, 0.05);
   at(SLATE, 0.09, 1.03, 0.16, len + 0.1, 0, 0.14);
-  at(AMBER, 0.165, 1.03, 0.028, len, 0, 0.02, 0.004);
+  at(AMBER, AMBER_LINE.out, AMBER_LINE.y, 0.028, len, 0, 0.02, 0.004);
   if (kind === 0) {
     at(HULL, 0.05, 1.82, 1.34, len, 0, 0.1, 0.05);
     at(SLATE, 0.1, 1.82, 0.9, len * 0.42, -len * 0.23, 0.05, 0.03);
@@ -63,7 +70,7 @@ function bay(k: Kit, s: number, z0: number, z1: number, kind: number): void {
     k.cyl({ color: 0xa8482c, surf: 'paint' }, x - s * 0.03, 1.62, z + len * 0.25, 0.1, 0.03, { rot: [0, 0, Math.PI / 2] }).pipe(STEEL, [[x, 1.3, z + len * 0.25], [x, 1.98, z + len * 0.25]], 0.03);
   }
   at(SLATE, 0.08, KNEE - 0.06, 0.13, len + 0.1, 0, 0.16);
-  at(COVE, 0.17, KNEE - 0.005, 0.03, len, 0, 0.05, 0.004);
+  at(COVE, COVE_LINE.out, COVE_LINE.y, 0.03, len, 0, 0.05, 0.004);
   // Upper wall leaning in to the ceiling.
   const dx = W - 0.05 - BROW, dy = TOP - KNEE, a = Math.atan2(dx, dy), run = Math.hypot(dx, dy), m = (o: number): [number, number] => [s * (W - 0.05 - dx * o), KNEE + dy * o];
   const lean = (f: Finish, o: number, h: number, l: number, dz: number, t: number, out = 0): void => void k.box(f, m(o)[0] - s * Math.cos(a) * out, m(o)[1] - Math.sin(a) * out, z + dz, t, h, l, 0.03, [0, 0, s * a]);
@@ -78,7 +85,7 @@ function ceiling(k: Kit, z0: number, z1: number): void {
   k.box(DARK, 0, H + 0.02, z, W * 2, 0.06, z1 - z0, 0);
   for (const s of [-1, 1]) {
     k.box(HULL, s * 3.45, TOP, z, 1.75, 0.1, len, 0.04).box(SLATE, s * 3.45, TOP - 0.06, z, 1.1, 0.04, len * 0.7, 0.02);
-    k.box(SLATE, s * 2.42, TOP - 0.03, z, 0.12, 0.18, len, 0.03).box(SLATE, s * 1.98, TOP - 0.03, z, 0.12, 0.18, len, 0.03).box(COOL, s * 2.2, TOP + 0.03, z, 0.3, 0.03, len - 0.1, 0.008);
+    k.box(SLATE, s * 2.42, TOP - 0.03, z, 0.12, 0.18, len, 0.03).box(SLATE, s * 1.98, TOP - 0.03, z, 0.12, 0.18, len, 0.03).box(COOL, s * TROUGH.x, TOP + 0.03, z, TROUGH.w, 0.03, len - 0.1, 0.008);
     k.box(HULL, s * 1.42, TOP + 0.01, z, 0.95, 0.1, len, 0.04);
     k.pipe(COPPER, [[s * 0.3, TOP + 0.02, z - len / 2], [s * 0.3, TOP + 0.02, z + len / 2]], 0.07);
   }
@@ -121,9 +128,9 @@ function aft(k: Kit): void {
 
 function floor(k: Kit): void {
   const T = BRIDGE.mapTable;
-  k.box({ color: 0x4b545d, surf: 'deck', rough: 0.52, metal: 0.4 }, 0, -0.06, 0, W * 2 + 0.4, 0.12, L * 2 + 0.8, 0);
-  // Runner from the lift to the helm, with lit edges.
-  k.box({ color: 0x272d34, surf: 'leather', rough: 0.85 }, 0, 0.004, 5.2, 2.2, 0.012, 7.2, 0.004);
+  k.box({ color: 0x4b545d, surf: 'deck', rough: 0.45, metal: 0.4 }, 0, -0.06, 0, W * 2 + 0.4, 0.12, L * 2 + 0.8, 0);
+  // Walkway from the lift to the helm, dark and polished so that it mirrors the ceiling, with lit edges.
+  k.box({ color: 0x1d2228, surf: 'leather', rough: 0.3 }, 0, 0.004, 5.2, 2.2, 0.012, 7.2, 0.004);
   for (const s of [-1, 1]) k.box(STEEL, s * 1.16, 0.006, 5.2, 0.1, 0.018, 7.2, 0.004).box(AMBER, s * 1.16, 0.016, 5.2, 0.03, 0.004, 7.2, 0);
   const ring = (r0: number, r1: number, y: number, f: Finish, seg = 72): void => void k.at(new THREE.RingGeometry(r0, r1, seg).rotateX(-Math.PI / 2), f, T.x, y, T.z);
   ring(1.4, 2.55, 0.008, { color: 0x2f3740, surf: 'panel', rough: 0.45, metal: 0.4 });
@@ -138,8 +145,8 @@ function floor(k: Kit): void {
 
 /** Light ring hung over the map table. */
 function halo(k: Kit): void {
-  const T = BRIDGE.mapTable, y = 3.42;
-  k.at(new THREE.TorusGeometry(1.75, 0.11, 10, 72).rotateX(Math.PI / 2).scale(1, 0.8, 1), HULL, T.x, y, T.z).at(new THREE.TorusGeometry(1.75, 0.035, 8, 72).rotateX(Math.PI / 2), COVE, T.x, y - 0.085, T.z);
+  const T = BRIDGE.mapTable, y = HALO.y;
+  k.at(new THREE.TorusGeometry(HALO.r, 0.11, 10, 72).rotateX(Math.PI / 2).scale(1, 0.8, 1), HULL, T.x, y, T.z).at(new THREE.TorusGeometry(HALO.r, HALO.w, 8, 72).rotateX(Math.PI / 2), COVE, T.x, y - HALO.drop, T.z);
   k.at(new THREE.TorusGeometry(1.45, 0.03, 8, 64).rotateX(Math.PI / 2), COPPER, T.x, y + 0.02, T.z);
   for (let i = 0; i < 4; i++) {
     const a = ((i + 0.5) * Math.PI) / 2, c = Math.cos(a), s = Math.sin(a);

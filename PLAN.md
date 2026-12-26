@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M68 The bridge deck shines (the deck mirrors the ceiling troughs, the wall lines and the ring over the map table).
+Next up: M69 Mist that lies low (the boss den on Amara is veiled by its mist; it should sit on the ground and take the light).
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -366,4 +366,11 @@ Next up: M68 The bridge deck shines (the deck mirrors the ceiling troughs, the w
   - [x] Ringlets follow the orbits (checked by laying the true orbit over the picture, and by reproducing the pattern outside the browser)
   - [x] Draw calls on the map unchanged (43, 53, 67 and 68 at the four zooms, as before)
   - [x] Unit tests: shadows are told where planets are, tilted orbits are left out, ringlet settings by quality (2 new, 660 in all)
+  - [x] Full suite green (37 passed, 1 skipped by design), production build checked
+- [x] M68 The bridge deck shines
+  - [x] The deck mirrors the ceiling light troughs as streaks broken at each frame, and the lit lines along both walls (looked at from the lift, the helm and the table, low and medium). The ring over the map table is not mirrored: its reflection is a thin circle that lands round the commander's feet and reads as a selection marker
+  - [x] Reflections are strongest at a low angle and faint underfoot, and plate seams and tread break them up. The walkway from the lift was a matt mat that swallowed the reflections where they fall; it is now a dark polished strip
+  - [x] Nothing outside the deck shines by mistake: walls, ceiling, stations, the bow outside the window (looked at, and the bow has its own material)
+  - [x] Draw calls on the bridge unchanged (112, 108 and 105 from the three spots, as before)
+  - [x] Unit tests: the mirror's lamps are where the room's lamps are, the patch only touches the deck (5 new, 665 in all)
   - [x] Full suite green (37 passed, 1 skipped by design), production build checked
