@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { LOD_STEP } from '../../data/flora';
 import { active } from '../../core/quality';
+import { farProxy } from '../farShade';
 
 export interface LodItem {
   m: THREE.Matrix4;
@@ -35,9 +36,12 @@ export class LodField {
       // Items are culled one by one below.
       m.frustumCulled = false;
       if (items.some((it) => it.tint)) m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(items.length * 3).fill(1), 3);
+      // The far shadow map takes a stand-in instead: which copies a mesh holds changes as the player moves.
+      m.userData.swapped = true;
       this.group.add(m);
       return m;
     });
+    if (casts && active.q.farShadow && items.length) this.group.add(farProxy(geos[Math.max(0, geos.length - 2)], items.map((it) => it.m), material));
     this.centres = items.map((it) => new THREE.Vector3().setFromMatrixPosition(it.m).add(new THREE.Vector3(0, it.y, 0)));
   }
 

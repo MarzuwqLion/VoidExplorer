@@ -171,7 +171,8 @@ describe('detail levels', () => {
     cam.updateMatrixWorld();
     return { f: new LodField(g, new THREE.MeshBasicMaterial(), items, [10, 60], 200, casts), cam };
   };
-  const counts = (f: LodField): number[] => f.group.children.map((m) => (m as THREE.InstancedMesh).count);
+  // The meshes that are swapped by distance: not the stand-in a field keeps for the far shadow map, which always holds every copy.
+  const counts = (f: LodField): number[] => f.group.children.filter((m) => m.userData.swapped).map((m) => (m as THREE.InstancedMesh).count);
   it('uses the mesh for each distance and draws nothing past the view limit', () => {
     const { f, cam } = field();
     f.update(cam);

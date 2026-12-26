@@ -30,6 +30,16 @@ export interface SkyLook {
   bodies: SkyBody[];
 }
 
+/**
+ * The once-drawn shadow map of everything that stands still, used where the map that follows the player gives out. layer: the
+ * layer only its camera looks at. reach: where it starts and has taken over, between the middle (0) and the edge (1) of the
+ * near map. strength: how dark its shadows are. bias, normalBias, radius: as for any shadow map; the bias is large because a
+ * texel is 12 to 46 cm of ground. plainBelow: maps narrower than this (texels) are read once per pixel instead of five times. distance: how far off the map's sun stands (m). pad: margin round the ground square (m).
+ * probe: spacing (m) at which the ground is sounded for its lowest and highest point; under, tall: how far below the lowest
+ * and above the highest anything still throws or takes a shadow (m).
+ */
+export const FAR_SHADE = { layer: 3, reach: [0.78, 0.97] as [number, number], strength: 1, bias: -0.0012, normalBias: 0.3, radius: 1.6, plainBelow: 4096, distance: 320, pad: 6, probe: 4, under: 3, tall: 18 };
+
 /** Shadows of drifting clouds on the ground. */
 export interface CloudShadeLook {
   /** Width of a typical cloud shadow (m). */

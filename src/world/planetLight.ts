@@ -5,6 +5,7 @@ import type { MissionPlanet } from '../data/names';
 import { active } from '../core/quality';
 import type { PostState } from '../core/pipeline';
 import { cloudLightAt, driftCloudShade, setCloudShade } from './cloudShade';
+import { FarShadow, farBox, setFarShade } from './farShade';
 import { setFigureLight } from './figureLight';
 import { setHaze } from './haze';
 import { buildSkyRig, type SkyRig } from './sky';
@@ -20,8 +21,10 @@ export class PlanetLight {
   private right: THREE.Vector3;
   private up: THREE.Vector3;
   private rays: number;
+  /** Shadows beyond the reach of the map that follows the player, of what stands still. */
+  readonly far: FarShadow | null;
 
-  constructor(renderer: THREE.WebGLRenderer | null, planet: MissionPlanet, scene: THREE.Scene, private post: PostState) {
+  constructor(renderer: THREE.WebGLRenderer | null, planet: MissionPlanet, scene: THREE.Scene, private post: PostState, land?: { min: number; max: number; height: (x: number, z: number) => number }) {
     const L = LIGHTS[planet], q = active.q;
     this.sky = buildSkyRig(renderer, SKIES[planet], L);
     this.sunDir = this.sky.sunDir;
@@ -46,6 +49,10 @@ export class PlanetLight {
     this.right = new THREE.Vector3(0, 1, 0).cross(this.sunDir).normalize();
     this.up = this.sunDir.clone().cross(this.right);
     scene.add(this.sky.dome, new THREE.HemisphereLight(L.hemiSky, L.ground, L.hemi), this.sun, this.sun.target);
+    // After the sun, so that the sun stays the first light and this one the second.
+    this.far = land && q.farShadow ? new FarShadow(this.sunDir, q.farShadow, farBox(land)) : null;
+    if (this.far) scene.add(this.far.light, this.far.light.target);
+    setFarShade(!!this.far);
   }
 
   /** Keep the shadow area on the player, moving in whole shadow texels so its edges do not crawl, and let the cloud shadows drift. */
@@ -60,6 +67,8 @@ export class PlanetLight {
   }
 
   dispose(): void {
+    this.far?.dispose();
+    setFarShade(false);
     this.sky.dispose();
   }
 }

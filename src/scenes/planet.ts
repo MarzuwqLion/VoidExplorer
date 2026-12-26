@@ -116,7 +116,7 @@ export class PlanetScene extends FieldScene {
     const lv = (this.view = buildLevelView([...world.level.prims.filter((p) => !isWork(p)), ...scree], level.rockTop ?? null, ground));
     this.three.add(lv.group, (this.works = new PlanetWorks(this, this.dust)).group);
     this.onExit(() => this.works.dispose());
-    this.light = new PlanetLight(g.renderer, this.planet, this.three, this.post);
+    this.light = new PlanetLight(g.renderer, this.planet, this.three, this.post, level.terrain);
     this.onExit(() => this.light.dispose());
     if (level.water) this.grow(buildGroundMap(level.terrain, (terrain.children[0] as THREE.Mesh).geometry, [...world.level.prims, ...siteFootprints(level.site)], COVER.slope), vines);
     this.camera.far = 1200;
@@ -165,6 +165,7 @@ export class PlanetScene extends FieldScene {
     this.api.beats = () => this.mission.beats();
     this.api.jumpTo = (b) => this.mission.jumpTo(b);
     this.api.layoutMap = () => this.layoutMapUrl();
+    this.light.far?.mark(this.three, [this.commander.root, this.enemyViews.group, this.works.group, this.shuttle, this.fx.group, ...this.npcs.map((n) => n.root)]);
     this.staging = new Staging(world, level.terrain.height);
     if (!opts.instant) this.staging.land(this.planet);
   }

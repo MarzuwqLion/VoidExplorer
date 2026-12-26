@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M76 Far shadows (trees, rocks and buildings beyond the 24 to 48 m reach of the moving shadow map cast none today).
+Next up: M77 Fuller canopies (sky shows through Amara's trees from below and far trees read as loose flakes).
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -436,3 +436,13 @@ Next up: M76 Far shadows (trees, rocks and buildings beyond the 24 to 48 m reach
   - [x] Cost measured with the paint on and off: draw calls and triangles unchanged (199 and 1.660M at medium by the landing site); frame time on this machine's software renderer 2682 ms with the paint and 2884 ms without at medium, 1532 ms with and 1387 ms without at low. The same build measured 2296 and 2754 ms an hour apart, so these differences are inside the noise and say only that the paint is not a large cost
   - [x] Unit tests: which planet is painted and that every shader patch took hold, formations never fold back, the tints, the growth and the corner colours (4 tests)
   - [x] Full suite green, production build checked: browser suite 37 passed and 1 skipped by design (13.6 min), served code check 296 files 0 differ, preview passed; unit tests 62 files, 710 passed; 0 type errors, 0 lint problems. Not measured on a real graphics card or phone
+- [x] M76 Far shadows
+  - [x] Before: sun shadows ended 24 to 48 m from the player (by quality), so from any height the far trees, rocks and buildings stood on unshaded ground (`tests/screenshots/M76/far-shadows-before-after.jpg`, left column)
+  - [x] A second shadow map of the whole place, drawn once, of everything that stands still, takes over where the moving map gives out; the two are blended over the last fifth of the near map, so no seam shows
+  - [x] Trees, rocks and bushes that swap meshes by distance throw their far shadows through stand-ins that hold every copy and show the sun the same faces as the real thing (both sides of a leaf: compared in one page at the same moment, that is the fuller shade)
+  - [x] People, creatures, the shuttle, gates and effects stay out of the far map: they move, and the map is never drawn again
+  - [x] Both planets looked at from the air and from eye level; Korr's low sun now lays long shadows from every container across the yard
+  - [x] Low quality looked at: a 1024 map read once per pixel (`tests/screenshots/M76/far-shadows-low-quality.jpg`)
+  - [x] Cost measured with the far map on and off by the landing site, on this machine's software renderer: draw calls and triangles in the picture unchanged (199 and 1.660M at medium); frame time at medium 2600 ms on and 2369 ms off, at low 1433 to 1469 ms on and 1380 ms off; load at low 14 to 15 s on and 11.6 s off on first load. Timings here vary by 10 to 20% from run to run, so the far map costs somewhere between nothing and a tenth of a frame on this renderer. Memory: one depth map of 4 MB at low, 16 MB at medium, 64 MB at high. Not measured on a real graphics card or phone
+  - [x] Unit tests: the engine patch, the shared switch, the map's fit on both planets, map size and reads by quality, what is marked, the stand-ins (6 tests)
+  - [x] Full suite green, production build checked: browser suite 37 passed and 1 skipped by design (14.9 min), served code check 297 files 0 differ, preview passed; unit tests 63 files, 716 passed; 0 type errors, 0 lint problems
