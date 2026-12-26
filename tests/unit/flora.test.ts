@@ -98,7 +98,8 @@ describe('plants and rocks', () => {
 describe('buildings and props', () => {
   const levels = [amaraLevel(), korrLevel(), { prims: bridgePrims() }], used = new Map<string, { w: number; h: number; d: number; color: number }>();
   for (const l of levels) for (const p of l.prims) {
-    if ((p.kind !== 'box' && p.kind !== 'cyl') || !p.model) continue;
+    // Heaps of scrap are drawn by world/scrap.ts: see litter.test.ts.
+    if ((p.kind !== 'box' && p.kind !== 'cyl') || !p.model || p.draw === false) continue;
     const s = p.kind === 'box' ? p : { w: p.r * 2, h: p.h, d: p.r * 2, color: p.color }, size = (b: { w: number; d: number }): number => b.w * b.d;
     if (!used.has(p.model) || size(s) > size(used.get(p.model)!)) used.set(p.model, { w: s.w, h: s.h, d: s.d, color: s.color });
   }

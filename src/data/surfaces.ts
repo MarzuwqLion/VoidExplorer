@@ -75,8 +75,9 @@ export const GRAIN = { fade: [7, 20], soften: 3.5 };
 
 /** Snow that settles on cliffs: upward part of the normal where it starts and is complete, how ragged its edge is (fine, broad),
  * the share of beds that stay bare, how thickly it lies along the others how long its unbroken runs are (m),
- * and the distance (m) over which slopes switch from the face to its smooth normal. */
-export const SETTLED = { face: [0.6, 0.76], smooth: [80, 130], fray: 0.4, ice: 0.3, from: 0.62, to: 0.8, rag: 0.5, patch: 0.5, beds: 0.5, dust: 0.8, run: 21 };
+ * and the distance (m) over which slopes switch from the face to its smooth normal. At the foot of a wall it gives out over the last
+ * metre of level ground: how steep the steepest face at a corner may be (1 minus its upward part) for no snow and for all of it, and how ragged that is. */
+export const SETTLED = { face: [0.6, 0.76], foot: [0.4, 0.14], torn: 2.4, smooth: [80, 130], fray: 0.4, ice: 0.3, from: 0.62, to: 0.8, rag: 0.5, patch: 0.5, beds: 0.5, dust: 0.8, run: 21 };
 
 /** Skin tint for light in shade, at grazing angles and in direct light. Dark skin lets less light through, so it takes only
  * `least` of the tint; `pale` is the range of the skin's own red over which that grows to all of it. */

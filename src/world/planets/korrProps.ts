@@ -75,10 +75,19 @@ const R90 = Math.PI / 2;
 
 type Opt = Partial<Omit<BoxPrim, 'kind' | 'x' | 'z' | 'w' | 'h' | 'd' | 'color'>>;
 const box = (x: number, z: number, w: number, h: number, d: number, color: number, o: Opt = {}): BoxPrim => ({ kind: 'box', x, z, w, h, d, color, ...o });
-const rock = (x: number, z: number, w: number, h: number, d: number, seed: number, cover = false): RockPrim => ({ kind: 'rock', x, z, w, h, d, seed, rotY: seed * 1.7, color: ROCK[seed % 3], cover, mat: 'rock' });
+/** Never taller than it is broad: anything slimmer looks like a gravestone. */
+const rock = (x: number, z: number, w: number, h: number, d: number, seed: number, cover = false): RockPrim => ({ kind: 'rock', x, z, w, h: Math.min(h, Math.max(w, d)), d, seed, rotY: seed * 1.7, color: ROCK[seed % 3], cover, mat: 'rock' });
 /** Wall along x (constant z) from x0 to x1, or along z (constant x) from z0 to z1. */
 const wallZ = (z: number, x0: number, x1: number, h: number, t = 0.6, color = COL.conc): BoxPrim => box((x0 + x1) / 2, z, x1 - x0, h, t, color, { mat: 'concrete', y: 0, model: 'wall' });
 const wallX = (x: number, z0: number, z1: number, h: number, t = 0.6, color = COL.conc): BoxPrim => box(x, (z0 + z1) / 2, t, h, Math.abs(z1 - z0), color, { mat: 'concrete', y: 0, model: 'wall' });
+
+/** A fallen boulder at the foot of the cliff in direction (dx, dz): its middle just behind the point where the ground turns upward, its base level with the ground in front. */
+function atFoot(p: RockPrim, dx: number, dz: number, ground: (x: number, z: number) => number): RockPrim {
+  const y = ground(p.x, p.z);
+  let t = 0;
+  while (t < 6 && ground(p.x + dx * t, p.z + dz * t) < y + 0.4) t += 0.1;
+  return { ...p, x: p.x + dx * (t + 0.3), z: p.z + dz * (t + 0.3), y };
+}
 
 /** Every Korr prop, placed by hand; ground(x, z) is the terrain height. */
 export function korrProps(ground: (x: number, z: number) => number): Prim[] {
@@ -211,8 +220,12 @@ export function korrProps(ground: (x: number, z: number) => number): Prim[] {
   for (const dx of [-1.3, 1.3]) add(box(sx + dx, GZ + 12.5, 0.1, 1.6, 6, COL.rail, { y: 0, mat: 'metal', model: 'rail' }));
   for (const [x, z] of [[-11, 12], [14, 12.5], [44, 13], [57, -5], [57, -38], [-11.5, -41], [G.x - 1.5, JOG_Z + 1]]) flood(x, z);
   // Rubble along the yard's cliff edges.
-  for (let x = -8; x < 58; x += 6 + rng.next() * 5) add(rock(x, Yd.z1 + 2.6, 2.5 + rng.next() * 2, 2 + rng.next() * 2, 2.2, rng.int(60, 300)));
-  for (let z = -16; z < 12; z += 6 + rng.next() * 4) add(rock(H.x0 + 1.4, z, 2.4, 2.5 + rng.next() * 1.5, 2.6, rng.int(60, 300)));
+  for (let x = -8; x < 58; x += 6 + rng.next() * 5) add(atFoot(rock(x, Yd.z1 - 1, 2.5 + rng.next() * 2, 1.2 + rng.next() * 1.3, 2.4, rng.int(60, 300)), 0, 1, ground));
+  for (let z = -16; z < 12; z += 6 + rng.next() * 4) add(atFoot(rock(H.x0 - 2, z, 2.4, 1.2 + rng.next() * 1.3, 2.8, rng.int(60, 300)), 1, 0, ground));
+
+  // Scrap thrown together out of the way, each heap with its back (-z) to a wall or a cliff. The box is only its core; world/scrap.ts draws it.
+  for (const [x, z, r] of [[-12.9, -9, R90], [-20.7, 13.6, R90], [-4.9, -37.9, 0], [35.8, -37.9, 0], [58.6, -32.5, -R90], [29.4, 12.6, Math.PI], [-2, 12.9, Math.PI], [58.2, 4.6, -R90], [-23.1, 7.5, -R90], [58.6, -80, R90], [91.4, -72, -R90], [86, -101.3, 0]])
+    add(box(x, z, 1.9, 0.5, 1.1, COL.metal, { rotY: r, mat: 'metal', model: 'heap', draw: false }));
 
   // ----- Processing hall -----
   const hh = 6, e = H.entry, nd = H.northDoor, cw = C.width / 2 + 0.3;

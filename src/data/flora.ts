@@ -23,8 +23,8 @@ export const TREE = {
   foot: 1.17, buried: 0.5, sure: 0.3, reach: 4.5,
 };
 
-/** Boulders: cutting planes, how sharp their edges are, surface noise, layers and their depth, share hidden below ground (boulders, pillars), how far (m) one may stretch down a slope, moss colour, and how level a face must be to hold moss or snow. */
-export const ROCK = { variants: 6, planes: 15, blend: 0.014, noise: 0.045, beds: 5.5, bedDepth: 0.028, buried: 0.34, pillarBuried: 0.52, reach: 1.4, moss: 0x4c6b34 };
+/** Boulders: cutting planes, how sharp their edges are, surface noise, layers and their depth, share hidden below ground (boulders, pillars), how far (m) one may stretch down a slope, moss colour, and how far (radians) boulders that people lean on, other solid ones and loose ones are tipped. */
+export const ROCK = { lean: [0.05, 0.11, 0.3], variants: 6, planes: 15, blend: 0.014, noise: 0.045, beds: 5.5, bedDepth: 0.028, buried: 0.34, pillarBuried: 0.52, reach: 1.4, moss: 0x4c6b34 };
 /** Broken stone: width of worn edges, how far they stand out (0 flat, 1 sharp), brightness of an edge, change of tone from
  * face to face, shade at the foot, slope of the sides, how far out they stand, slope of the top, corners knocked off per block and how
  * deep the bites are, beds in a layered one and the share of the slope their sides keep, and width and shade of a crack. Then the longest edge (units) of the two finer meshes, and
@@ -86,5 +86,25 @@ export const WATER = { deep: 0x0d4a58, shallow: 0x4f9c92, foam: 0xe8f2ea, rough:
 
 /** Undergrowth placed around trees and boulders: bushes per tree, ring they stand in (m), height range (m), colours. */
 export const UNDERGROWTH = { perTree: 1.6, ring: [1.0, 2.8] as [number, number], height: [0.5, 0.95] as [number, number], colors: [0x2c8f74, 0x4f9a5a, 0xb06a5c], keep: 2.6 };
-/** Loose stones: height share, moss chance is part of the rock itself. */
-export const PEBBLE = { /* steepest ground a loose stone lies on, 1 minus the upward part of the normal (34 degrees) */ slope: 0.17, detail: 1, lowDetail: 0, size: [0.05, 0.34] as [number, number] };
+/**
+ * Loose stones on open ground, too small to stop anyone. Seeds of the broken shapes the larger ones are cut to, and of the small ones;
+ * widths (m), and the width from which a stone counts as large; height as a share of width, how far one may lean, share of its height
+ * below ground, and range of brightness. Then how level the ground must be (upward part of its normal), how many lie alone, how many
+ * groups there are, stones in one and how far they spread (m); the width of a boulder that has shed pieces, and how likely that is.
+ * Last, where the finer mesh ends (m) and how far off large and small ones are drawn (m).
+ */
+export const STONES = {
+  shapes: [5, 4, 2], chips: [8, 16], size: [0.07, 0.5] as [number, number], big: 0.24, flat: [0.45, 0.8] as [number, number], tilt: 0.3, sunk: 0.14, shade: [0.72, 1.12] as [number, number],
+  level: 0.83, alone: 330, groups: 52, count: [5, 11] as [number, number], around: 1.5, sheds: 1.1, shed: 0.6,
+  near: 9, view: [72, 30] as [number, number],
+};
+/**
+ * Rocks along Amara's river, in three sizes: how often each comes, its breadth and its height (m). They stand `line` metres from the
+ * water's edge, up to `stray` to either side of that, and so close that no gap is wider than `gap`, which nobody fits through.
+ * Then how many more lie down the bank toward the water, and how far from its edge.
+ */
+export const RIVER_BANK = {
+  from: 19, to: 104, line: 4.4, stray: 0.75, gap: 0.45, shape: [0.95, 1.4] as [number, number],
+  sizes: [{ share: 0.28, wide: [2.7, 3.7], high: [1.5, 2.3] }, { share: 0.4, wide: [1.7, 2.5], high: [0.9, 1.5] }, { share: 0.32, wide: [1.05, 1.6], high: [0.6, 0.9] }] as { share: number; wide: [number, number]; high: [number, number] }[],
+  strewn: 26, down: [0.6, 3] as [number, number],
+};

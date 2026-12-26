@@ -84,6 +84,7 @@ export function buildTerrainMesh(d: TerrainDef, arrays = terrainArrays(d)): THRE
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.setAttribute('aMix', new THREE.BufferAttribute(mix, 3));
+  if (d.snow !== undefined) geo.setAttribute('aSteep', new THREE.BufferAttribute(steepest(arrays), 1));
   const m = terrainMaterial(d.layers, d.grass ? active.q.grassRange * (1 + COVER.ahead) : 0, d.snow, d.border);
   for (const p of patches(geo, n)) {
     const mesh = new THREE.Mesh(p, m);
@@ -100,6 +101,18 @@ export function buildTerrainMesh(d: TerrainDef, arrays = terrainArrays(d)): THRE
     }
   }
   return g;
+}
+
+/** For every point of the ground, how steep the steepest face at it is: 0 is level, 1 upright. */
+export function steepest({ verts, idx }: { verts: Float32Array; idx: Uint32Array }): Float32Array {
+  const out = new Float32Array(verts.length / 3);
+  for (let k = 0; k < idx.length; k += 3) {
+    const [a, b, c] = [idx[k] * 3, idx[k + 1] * 3, idx[k + 2] * 3];
+    const ux = verts[b] - verts[a], uy = verts[b + 1] - verts[a + 1], uz = verts[b + 2] - verts[a + 2], vx = verts[c] - verts[a], vy = verts[c + 1] - verts[a + 1], vz = verts[c + 2] - verts[a + 2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, s = 1 - Math.abs(ny) / Math.hypot(nx, ny, nz);
+    for (const i of [idx[k], idx[k + 1], idx[k + 2]]) out[i] = Math.max(out[i], s);
+  }
+  return out;
 }
 
 /** Points on the map's edge only have faces on one side. Judge them by the ground on both, since land goes on out there. */

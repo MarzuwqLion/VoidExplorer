@@ -16,11 +16,11 @@ export function terrainMaterial(layers: [SurfId, SurfId, SurfId], grassRange = 0
     Object.assign(s.uniforms, { uSurfTex: surfaceTexture, uLay: { value: pack }, uLayRough: { value: rough }, uGrassTo: { value: grassRange }, uSnow: { value: new THREE.Color(snow ?? 0) }, uBorder: { value: border ? new THREE.Vector3(border.rock.r - border.soil.r, border.rock.g - border.soil.g, border.rock.b - border.soil.b) : new THREE.Vector3() } });
     if (snow !== undefined) s.fragmentShader = '#define SETTLED_SNOW\n' + s.fragmentShader;
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec3 aMix; varying vec3 vMix; varying vec3 vGp; varying vec3 vGn;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvMix = aMix; vGp = (modelMatrix * vec4(transformed, 1.0)).xyz; vGn = normal;');
+      .replace('#include <common>', '#include <common>\nattribute vec3 aMix; attribute float aSteep; varying vec3 vMix; varying float vSteep; varying vec3 vGp; varying vec3 vGn;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvMix = aMix; vSteep = aSteep; vGp = (modelMatrix * vec4(transformed, 1.0)).xyz; vGn = normal;');
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
-varying vec3 vMix; varying vec3 vGp; varying vec3 vGn;
+varying vec3 vMix; varying float vSteep; varying vec3 vGp; varying vec3 vGn;
 uniform vec4 uLay[3]; uniform vec3 uLayRough; uniform float uGrassTo; uniform vec3 uSnow; uniform vec3 uBorder;
 ${SURF_SAMPLE}
 vec3 gGrad; float gRough;
@@ -57,17 +57,19 @@ vec2 strata(float y) {
   vec3 rg = vec3(0.0, rx.y, rx.x) * w.x + vec3(ry.x, 0.0, ry.y) * w.y + vec3(rz.xy, 0.0) * w.z;
   vec2 rt = rx.zw * w.x + ry.zw * w.y + rz.zw * w.z;
   vec3 mx = vMix;
+  float far = surfRead(vGp.xz * ${TERRAIN_BLEND.macro.toFixed(4)}, ${SURF.soil.toFixed(1)}).z;
 #ifdef SETTLED_SNOW
   // Judge steepness by the face itself: blending between corners would run snow up the cliffs in spikes. Far land has faces
   // 10 m wide, where the smooth normal looks better.
   float lies = smoothstep(${SETTLED.face[0].toFixed(2)}, ${SETTLED.face[1].toFixed(2)}, mix(abs(normalize(cross(dFdx(vGp), dFdy(vGp))).y), n.y, smoothstep(${SETTLED.smooth[0].toFixed(1)}, ${SETTLED.smooth[1].toFixed(1)}, length(vViewPosition))) + (b.z + rt.x) * ${SETTLED.fray.toFixed(2)});
+  // One gentle square among steep ones would show as a white tile, and level snow would end at a wall in a ruled line.
+  lies *= smoothstep(${SETTLED.foot[0].toFixed(2)}, ${SETTLED.foot[1].toFixed(2)}, vSteep * (1.0 + max(b.z + rt.x + far, 0.0) * ${SETTLED.torn.toFixed(2)}));
   mx = vec3(mx.x, mx.y * lies, mx.z + mx.y * (1.0 - lies));
 #endif
   vec3 k = mx + vec3(a.z, b.z, rt.x) * ${TERRAIN_BLEND.contrast.toFixed(2)} * step(0.02, mx);
   k = max(k - (max(k.x, max(k.y, k.z)) - ${TERRAIN_BLEND.depth.toFixed(2)}), 0.0); k /= k.x + k.y + k.z;
   // Colour runs evenly between corners; shift it by as much as the texture shows more rock, or less, than that.
   diffuseColor.rgb = max(diffuseColor.rgb + uBorder * (k.z - mx.z) * mx.x / max(mx.x + mx.y, 0.001), 0.02);
-  float far = surfRead(vGp.xz * ${TERRAIN_BLEND.macro.toFixed(4)}, ${SURF.soil.toFixed(1)}).z;
   float fade = 1.0 / (1.0 + dot(vViewPosition, vViewPosition) * ${TERRAIN_BLEND.bumpFade.toFixed(5)});
   gGrad = (vec3(a.x, 0.0, a.y) * uLay[0].y / uLay[0].x * k.x + vec3(b.y, 0.0, b.x) * uLay[1].y / uLay[1].x * k.y + rg * uLay[2].y / uLay[2].x * k.z) * fade;
   float tone = a.z * uLay[0].z * k.x + b.z * uLay[1].z * k.y + rt.x * uLay[2].z * k.z;

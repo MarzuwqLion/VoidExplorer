@@ -80,22 +80,15 @@ export const AMBIENCE: Record<'amara' | 'korr', AmbienceDef> = {
   },
 };
 
-/** Ground scatter per planet: counts, sizes (m) and colours. Placement keeps to open, gentle ground. */
-export const SCATTER = {
-  amara: { pebbles: 520, pebbleColor: 0x8a7a6c, debris: 0 },
-  korr: { pebbles: 620, pebbleColor: 0x6a4c40, debris: 150 },
-  /** Area the scatter is spread over (m from origin) and how far from the player it is drawn. */
-  extent: 104,
-  /** Scrap size range (1 is about 0.8 m). */
-  debrisSize: [0.35, 1] as [number, number],
-};
+/** Half the width of the square that loose stones are spread over (m). */
+export const SCATTER = { extent: 104 };
 
 /**
  * Snow drifts round objects and ice patches on open ground (Korr). Drifts: height and depth (m), the lowest object that has one, how
  * small a post's drift is beside a wall's, spacing of points along the foot on phones and elsewhere (m), how often and how far out to
- * look for room (m), and how far it blows in under a wreck (m).
+ * look for room (m), how far it blows in under a wreck (m), and the steepness of ground (rise per metre) over which it gives out.
  */
-export const SNOWDRESS = { driftHeight: 0.5, driftDepth: 1.5, minWall: 1.05, least: 0.3, step: [0.9, 0.5], probe: 1, reach: 0.6, under: 0.5, icePatches: 34, iceRadius: [1.2, 3.2] as [number, number], iceColor: 0xb8d4ea, driftColor: 0xe6eef8 };
+export const SNOWDRESS = { driftHeight: 0.5, driftDepth: 1.5, minWall: 1.05, least: 0.3, step: [0.9, 0.5], probe: 1, reach: 0.6, under: 0.5, climb: [0.45, 0.9] as [number, number], icePatches: 34, iceRadius: [1.2, 3.2] as [number, number], iceColor: 0xb8d4ea, driftColor: 0xe6eef8 };
 /**
  * Snow settled on flat tops of built things. Depth on broad tops (m), what is left of it on narrow ones and the breadth that counts as
  * broad, depth of a dusting and the breadth swept to the sides of a walkway (m), how raggedly it ends there and how thin; spacing of
@@ -123,9 +116,9 @@ export const CLIFF = {
 };
 /** Fallen rock at the foot of cliffs. Ground is searched in steps (m) out to extent; a foot is where it rises at least
  * `rise` within `look` on one side and stays within `level` on the other. Size range (m), how far pieces lean into the
- * cliff (share of width), room kept around level pieces (m). Colours match the levels' own rocks, so they share meshes. */
+ * cliff (share of width) and how much of their height the slope may swallow at their middle, room kept around level pieces (m). Colours match the levels' own rocks, so they share meshes. */
 export const SCREE = {
-  extent: 100, step: 1.7, chance: 0.6, look: 1.6, rise: 1.5, level: 0.7, size: [0.45, 1.9] as [number, number], lean: 0.42, clear: 0.5,
+  extent: 100, step: 1.7, chance: 0.6, look: 1.6, rise: 1.5, level: 0.7, size: [0.45, 1.9] as [number, number], lean: 0.42, sunk: 0.4, clear: 0.5,
   /** Pieces narrower than this (m) need ground that rises less than `steep` over a metre. */
   pebble: 0.9, steep: 1.1,
   /** Spacing (m) of the rocks packed around the steep mounds under ledges, and how far out they sit, and the lowest bank that gets them (m). */

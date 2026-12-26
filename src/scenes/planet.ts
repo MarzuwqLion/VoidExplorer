@@ -112,7 +112,9 @@ export class PlanetScene extends FieldScene {
       this.fx.sparks.spray(at, THREE.Object3D.DEFAULT_UP, PRESS_SPARKS.n, PRESS_SPARKS.speed, PRESS_SPARKS.color);
       g.audio.play('press_strike', { volume: loud });
     });
-    this.three.add(this.ambience.group, buildScatter(this.planet, level.terrain, world.physics, world.level.prims), buildPaintwork(world.level.prims, level.paint, ground), buildSite(level.site, ground));
+    const scatter = buildScatter(this.planet, level.terrain, world.physics, world.level.prims, level.rockTop ?? null);
+    lv.fields.push(...scatter.fields);
+    this.three.add(this.ambience.group, scatter.group, buildPaintwork(world.level.prims, level.paint, ground), buildSite(level.site, ground));
     if (level.snowAt) this.three.add((this.tracks = new Tracks(level.roads ?? [], ground, level.snowAt)).group);
     if (level.weather === 'snow') {
       const nav = world.nav, terrain = level.terrain;

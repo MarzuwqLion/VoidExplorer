@@ -1,8 +1,6 @@
 import * as THREE from 'three';
-import { active } from '../core/quality';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { SCATTER, SNOWDRESS } from '../data/ambience';
-import { KORR } from '../data/layouts';
 import { Rng, valueNoise } from '../core/rng';
 import type { TerrainDef } from './terrain';
 import type { PhysicsWorld } from './physics';
@@ -11,12 +9,11 @@ import { driftGeometry, driftMaterial } from './drifts';
 import { snowRoofs } from './snow';
 import { padGeometry, snowPads } from './snowcaps';
 import { hallBays } from './models/hall';
-import { rockGeometry } from './flora/rocks';
+import type { RockTop } from './flora/rocks';
+import type { LodField } from './flora/lodField';
+import { looseStones } from './stones';
+import { heapBank, heaps, layScrap } from './scrap';
 import { surface } from './surfaces';
-import { Kit } from './models/kit';
-import { kitMaterial } from './models/registry';
-import { PEBBLE } from '../data/flora';
-
 
 function iceMaterial(): THREE.Material {
   const m = surface('ice', { color: SNOWDRESS.iceColor, space: 'world', rough: 0.1, transparent: true, opacity: 0.72 });
@@ -26,24 +23,13 @@ function iceMaterial(): THREE.Material {
   return m;
 }
 
-/** Bent plate, a length of pipe with its flange, and a bit of beam. */
-function scrapGeometry(kind: number): THREE.BufferGeometry {
-  const k = new Kit(), rust = { color: 0x7a4a30, surf: 'metal' as const, rough: 0.8 }, grey = { color: 0x5a6066, surf: 'panel' as const };
-  if (kind === 0) k.box(grey, 0, 0.03, 0, 0.7, 0.03, 0.44, 0.01).box(grey, 0.42, 0.09, 0, 0.22, 0.03, 0.44, 0.01, [0, 0, 0.6]);
-  else if (kind === 1) k.pipe(rust, [[-0.44, 0.045, 0], [0.4, 0.045, 0.02]], 0.05).pipe(grey, [[0.37, 0.045, 0.02], [0.42, 0.045, 0.021]], 0.092).pipe(grey, [[-0.12, 0.045, 0.008], [-0.04, 0.045, 0.01]], 0.062);
-  else k.box(rust, 0, 0.09, 0, 0.8, 0.02, 0.16, 0.005).box(rust, 0, 0.01, 0, 0.8, 0.02, 0.16, 0.005).box(rust, 0, 0.05, 0, 0.8, 0.08, 0.02, 0.005);
-  return k.build();
-}
-
 /**
- * Ground scatter for a planet: loose stones, scrap debris (Korr), snow drifts and ice (Korr).
- * Everything is instanced or merged; no shadows, no colliders.
+ * What lies on the ground of a planet: loose stones, and on Korr scrap, snow drifts and ice. None of it has a collider.
+ * The fields choose what to draw from the camera, so they need an update every frame.
  */
-export function buildScatter(planet: 'amara' | 'korr', terrain: TerrainDef, physics: PhysicsWorld, prims: Prim[]): THREE.Group {
+export function buildScatter(planet: 'amara' | 'korr', terrain: TerrainDef, physics: PhysicsWorld, prims: Prim[], top: RockTop | null): { group: THREE.Group; fields: LodField[] } {
   const group = new THREE.Group();
-  const S = SCATTER[planet];
-  const rng = new Rng(planet === 'amara' ? 4242 : 5151);
-  const E = SCATTER.extent;
+  const rng = new Rng(5151);
   const slopeAt = (x: number, z: number): number => {
     const dx = terrain.height(x + 0.5, z) - terrain.height(x - 0.5, z), dz = terrain.height(x, z + 0.5) - terrain.height(x, z - 0.5);
     return 1 - 1 / Math.sqrt(1 + dx * dx + dz * dz);
@@ -58,41 +44,7 @@ export function buildScatter(planet: 'amara' | 'korr', terrain: TerrainDef, phys
   };
   /** Something solid overhead (indoors or under a canopy). */
   const roofed = (x: number, y: number, z: number): boolean => !!physics.ray({ x, y: y + 0.3, z }, { x: 0, y: 1, z: 0 }, 40);
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3(), col = new THREE.Color();
-
-  if (S.pebbles) {
-    const mesh = new THREE.InstancedMesh(rockGeometry(3, active.q.id === 'low' ? PEBBLE.lowDetail : PEBBLE.detail).scale(1.9, 1.1, 1.9), surface('rock', { space: 'world', vertexColors: true }), S.pebbles);
-    let n = 0;
-    for (let tries = 0; tries < S.pebbles * 6 && n < S.pebbles; tries++) {
-      const x = (rng.next() * 2 - 1) * E, z = (rng.next() * 2 - 1) * E;
-      if (slopeAt(x, z) > PEBBLE.slope) continue;
-      const y = open(x, z);
-      if (y === null) continue;
-      const s = PEBBLE.size[0] + Math.pow(rng.next(), 3) * (PEBBLE.size[1] - PEBBLE.size[0]);
-      q.setFromEuler(new THREE.Euler(rng.next() * 0.5, rng.next() * 6.28, rng.next() * 0.5));
-      mesh.setMatrixAt(n, m4.compose(p.set(x, y - s * 0.15, z), q, sc.set(s * (0.8 + rng.next() * 0.6), s, s * (0.8 + rng.next() * 0.6))));
-      mesh.setColorAt(n, col.set(S.pebbleColor).multiplyScalar(0.75 + rng.next() * 0.5));
-      n++;
-    }
-    mesh.count = n;
-    group.add(mesh);
-  }
-
-  if (S.debris) {
-    const areas = [KORR.yard, { x0: KORR.dock.x0, x1: KORR.dock.x1, z0: KORR.dock.z0, z1: KORR.dock.z1 }];
-    const kinds = [0, 1, 2].map((i) => new THREE.InstancedMesh(scrapGeometry(i), kitMaterial(), Math.ceil(S.debris / 3))), used = [0, 0, 0];
-    for (let tries = 0, n = 0; tries < S.debris * 8 && n < S.debris; tries++) {
-      const a = areas[n % areas.length], x = a.x0 + rng.next() * (a.x1 - a.x0), z = a.z0 + rng.next() * (a.z1 - a.z0), y = open(x, z, 0.6);
-      if (y === null) continue;
-      q.setFromEuler(new THREE.Euler((rng.next() - 0.5) * 0.3, rng.next() * 6.28, (rng.next() - 0.5) * 0.3));
-      const w = SCATTER.debrisSize[0] + rng.next() * (SCATTER.debrisSize[1] - SCATTER.debrisSize[0]), k = n % 3;
-      kinds[k].setMatrixAt(used[k], m4.compose(p.set(x, y - 0.01, z), q, sc.setScalar(w)));
-      kinds[k].setColorAt(used[k]++, col.setScalar(0.6 + rng.next() * 0.6));
-      n++;
-    }
-    kinds.forEach((m, i) => (m.count = used[i]));
-    group.add(...kinds);
-  }
+  const fields = looseStones(planet, terrain, open, prims, top, SCATTER.extent);
 
   if (planet === 'korr') {
     // Snow banked round everything that stands on the ground in the open.
@@ -109,6 +61,8 @@ export function buildScatter(planet: 'amara' | 'korr', terrain: TerrainDef, phys
     // And settled on their tops.
     const roofs = snowRoofs(prims);
     for (const pad of snowPads(prims, terrain.height, (x, y, z) => roofed(x, y - 0.2, z))) drifts.push(padGeometry(pad, roofs));
+    for (const h of heaps(prims)) drifts.push(heapBank(h, terrain.height));
+    fields.push(...layScrap(terrain, open, prims));
     if (drifts.length) {
       const mesh = new THREE.Mesh(mergeGeometries(drifts), driftMaterial(terrain.layers[0]));
       mesh.receiveShadow = true;
@@ -138,5 +92,6 @@ export function buildScatter(planet: 'amara' | 'korr', terrain: TerrainDef, phys
     }
   }
   group.traverse((o) => (o.castShadow = false));
-  return group;
+  group.add(...fields.map((f) => f.group));
+  return { group, fields };
 }

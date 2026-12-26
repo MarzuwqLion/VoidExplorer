@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M62 What lies around
+Next up: M63 Hands at work
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -326,8 +326,14 @@ Next up: M62 What lies around
   - [x] raiders fall the way they are hit, on flat ground, slopes and steps, and never twice the same; they flinch away from a hit (unit: 24 falls, walls, weapons)
   - [x] hunters, the matriarch, spitters and the exo-rig go down under their own weight, with thud, dust and stain where they land (unit)
   - [x] 600 unit and 36 browser tests green (1 skipped), production build checked; screenshots reviewed
-- [ ] M62 What lies around
-  - [ ] loose stones are broken rock: alone, in groups, and around the boulders they came off; tilted with the ground, snowed over on Korr and mossy on Amara (unit: none in the air, in a wall or on a cliff)
-  - [ ] scrap on Korr is torn, bent and rusty, half snowed in, and heaped against walls and machines where nobody walks through it (unit)
-  - [ ] nothing in the two landscapes ends in a cut edge or stands in an even row: the smeared snow at the foot of Korr's cliff, the boulders along Amara's river (unit: the bank still holds)
+- [x] M62 What lies around
+  - [x] loose stones are broken rock: alone, in groups, and around the boulders they came off; tilted with the ground, snowed over on Korr and mossy on Amara (unit: none in the air, in a wall or on a cliff)
+  - [x] scrap on Korr is torn, bent and rusty, half snowed in, and heaped against walls and machines where nobody walks through it (unit)
+  - [x] nothing in the two landscapes ends in a cut edge or stands in an even row: the smeared snow at the foot of Korr's cliff, the boulders along Amara's river (unit: the bank still holds)
+  - [x] full suite green; screenshots reviewed
+- [ ] M63 Hands at work
+  - [ ] reloading: the spent magazine drops out and lies on the ground, the left hand takes a new one from the belt and pushes it home, with the clicks at those moments; all three weapons, standing, crouching, running and aiming (unit: the magazine is in the hand until it sits exactly in its well; cutting it short leaves nothing behind)
+  - [ ] weapons go to the back and the thigh and come from there in the hand, without a jump (unit: no jump at the change)
+  - [ ] a medkit is pressed to the chest; the wrist scanner opens a display of light over the forearm and its beam starts at the hand
+  - [ ] the commander turns to and reaches for what they use: crates, terminals, the star map
   - [ ] full suite green; screenshots reviewed

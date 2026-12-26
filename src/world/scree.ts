@@ -62,7 +62,10 @@ export function screeRocks(planet: 'amara' | 'korr', terrain: TerrainDef, prims:
       }
       if (rise < S.rise || Math.abs(y - H(x - ux * S.look, z - uz * S.look)) > S.level) continue;
       if (prims.some((p) => touches(p, x, z, S.clear))) continue;
-      const w = S.size[0] + hash2(i, j, 44) ** 2 * (S.size[1] - S.size[0]), lean = S.lean * w;
+      const w = S.size[0] + hash2(i, j, 44) ** 2 * (S.size[1] - S.size[0]), deep = w * (0.5 + 0.35 * hash2(i, j, 45)) * S.sunk;
+      // As far into the slope as leaves its foot in the open: with that swallowed, a corner of it would seem stuck to the wall.
+      let lean = S.lean * w;
+      while (lean > 0 && H(x + ux * lean, z + uz * lean) - y > deep) lean = Math.max(0, lean - 0.1);
       // A pebble cannot rest on a steep face; it would look stuck on.
       const px = x + ux * lean, pz = z + uz * lean;
       if (w < S.pebble && Math.hypot(H(px + 0.5, pz) - H(px - 0.5, pz), H(px, pz + 0.5) - H(px, pz - 0.5)) > S.steep) continue;

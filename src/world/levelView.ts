@@ -60,6 +60,8 @@ export interface LevelView {
   group: THREE.Group;
   /** Named pieces that missions hide or animate. */
   byId: Map<string, THREE.Object3D>;
+  /** Everything whose detail depends on the camera. More may be added. */
+  fields: LodField[];
   /** Choose detail for the current camera. Call once per frame. */
   update(cam: THREE.PerspectiveCamera): void;
 }
@@ -138,7 +140,7 @@ export function buildLevelView(prims: Prim[], top: RockTop | null = null, ground
     trees(of('tree'), mat, ground).forEach(field);
     lanterns(glowing, mat).forEach(field);
   }
-  return { group: out, byId, update: (cam) => fields.forEach((f) => f.update(cam)) };
+  return { group: out, byId, fields, update: (cam) => fields.forEach((f) => f.update(cam)) };
 }
 
 /** Rock pillars are cut like boulders; everything else is a plain drum. */
@@ -166,11 +168,18 @@ function dropAround(ground: Ground | null, x: number, y: number, z: number, a: n
   return drop;
 }
 
+/** Where a rock lies: none stands bolt upright, but those people take cover behind keep close to the box they collide as. */
+function tipped(p: RockPrim, drop: number): THREE.Matrix4 {
+  const a = hash2(Math.round(p.x * 11), Math.round(p.z * 11), 61) * Math.PI * 2, by = ROCK.lean[p.cover ? 0 : p.solid === false ? 2 : 1] * (0.35 + 0.65 * hash2(Math.round(p.x * 11), Math.round(p.z * 11), 62));
+  const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(Math.cos(a), 0, Math.sin(a)), by).multiply(new THREE.Quaternion().setFromAxisAngle(UP, p.rotY ?? 0));
+  return new THREE.Matrix4().compose(new THREE.Vector3(p.x, (p.y ?? 0) - 0.05 - drop, p.z), q, new THREE.Vector3(p.w * 1.04, p.h * 1.1 + drop, p.d * 1.04));
+}
+
 function rocks(list: RockPrim[], top: RockTop | null, ground: Ground | null): LodField[] {
   const drop = (p: RockPrim): number => Math.min(ROCK.reach, dropAround(ground, p.x, p.y ?? 0, p.z, p.w * 0.45, p.d * 0.45, 4));
   return group(list, (p) => p.color + ':' + (p.seed % (ROCK.variants / 2))).map((l) => {
     const p0 = l[0], seed = (p0.seed % (ROCK.variants / 2)) + (p0.color % 7) * 10 + 1;
-    const items = l.map((p): LodItem => ({ m: place(p.x, (p.y ?? 0) - 0.05 - drop(p), p.z, p.rotY ?? 0, p.w * 1.04, p.h * 1.1 + drop(p), p.d * 1.04), r: Math.hypot(p.w, p.h, p.d) / 2, y: p.h / 2, tint: new THREE.Color().setScalar(0.88 + 0.26 * hash2(Math.round(p.x * 7), Math.round(p.z * 7), 3)) }));
+    const items = l.map((p): LodItem => ({ m: tipped(p, drop(p)), r: Math.hypot(p.w, p.h, p.d) / 2, y: p.h / 2, tint: new THREE.Color().setScalar(0.88 + 0.26 * hash2(Math.round(p.x * 7), Math.round(p.z * 7), 3)) }));
     return new LodField(rockDetail().map((d) => boulderGeometry(seed, d)), rockMaterial(p0.color, top), items, level().rock, level().view);
   });
 }

@@ -1,6 +1,7 @@
-import type { Prim, BoxPrim } from '../level';
+import type { Prim, BoxPrim, RockPrim } from '../level';
 import { Rng } from '../../core/rng';
 import { CAMP } from '../../data/camp';
+import { RIVER_BANK } from '../../data/flora';
 import { AMARA, type XZ } from '../../data/layouts';
 
 const A = AMARA, PL = AMARA.places, RV = AMARA.ravine;
@@ -29,6 +30,33 @@ function free(x: number, z: number, r: number): boolean {
 /** West river bank edge (x) at z; water lies west of it. */
 export function riverX(z: number): number {
   return -99 + 2.5 * Math.sin(z * 0.045) + 1.5 * Math.sin(z * 0.11 + 1);
+}
+/** Broken rock along the river: slabs, middling rocks and low ones, in and out of line and turned every way, but nowhere far enough apart to walk through. */
+export function riverBank(): RockPrim[] {
+  const B = RIVER_BANK, r = new Rng(6161), out: RockPrim[] = [];
+  const add = (x: number, z: number, size: number, solid: boolean): number => {
+    const s = B.sizes[size], w = r.range(...s.wide);
+    out.push({ kind: 'rock', x, z, w, h: Math.min(w, r.range(...s.high)), d: w * r.range(...B.shape), rotY: r.next() * Math.PI, seed: r.int(1, 500), color: r.chance(0.5) ? C.rock : C.rock2, solid });
+    return w * 0.45;
+  };
+  // Every rock blocks at least a circle as wide as its short side, whichever way it is turned.
+  let z = B.from, x = 0, reach = 0, was = 0;
+  while (z < B.to) {
+    let k = r.next(), size = 0;
+    while (size < B.sizes.length - 1 && (k -= B.sizes[size].share) > 0) size++;
+    // Two of the largest side by side would make a wall.
+    if (size === 0 && was === 0 && out.length) size = 1;
+    const off = B.line + r.spread() * B.stray, least = B.sizes[size].wide[0] * 0.45 * Math.min(1, B.shape[0]);
+    if (out.length) z += Math.sqrt(Math.max(0.2, (reach + least + B.gap) ** 2 - (off - x + 0.35) ** 2));
+    reach = add(riverX(z) + off, z, size, true) * Math.min(1, B.shape[0]);
+    x = off;
+    was = size;
+  }
+  for (let i = 0; i < B.strewn; i++) {
+    const at = r.range(B.from, B.to);
+    add(riverX(at) + r.range(...B.down), at, r.int(1, 2), false);
+  }
+  return out;
 }
 export interface GateSpot {
   x: number;
@@ -191,8 +219,8 @@ export function amaraProps(o: AmaraPropOpts): Prim[] {
   for (const deg of [60, 135, 200, 235, 320]) glow(D.x + Math.cos((deg * Math.PI) / 180) * 15, D.z + Math.sin((deg * Math.PI) / 180) * 15, 4);
   gate('gate-den', o.gateDen, 6.4, 3.5);
 
-  // --- River: a line of boulders along the bank top. The water itself is drawn by world/water.ts. ---
-  for (let z = 20; z < 104; z += 2.3) out.push({ kind: 'rock', x: riverX(z) + 4.3, z, w: 2.6, h: r.range(1.5, 2.2), d: 3.0, rotY: r.range(-0.3, 0.3), seed: seed++, color: r.chance(0.5) ? C.rock : C.rock2 });
+  // --- River: broken rock along the bank top. The water itself is drawn by world/water.ts. ---
+  out.push(...riverBank());
 
   // --- Highland tops: trees and rocks on the unreachable rock mass for silhouettes. ---
   for (let i = 0, n = 0; i < 600 && n < 60; i++) {

@@ -56,13 +56,15 @@ export function driftGeometry(p: BoxPrim, ground: DriftGround): THREE.BufferGeom
   const c = Math.cos(p.rotY ?? 0), s = Math.sin(p.rotY ?? 0), size = Math.min(1, Math.max(S.least, Math.max(p.w, p.d) / 2)), top = Math.min(S.driftHeight, p.h * 0.32) * size;
   const span = Math.abs(p.w * c) + Math.abs(p.d * s);
   const at = foot.map((f) => ({ x: p.x + f.x * c + f.z * s, z: p.z - f.x * s + f.z * c, ox: f.ox * c + f.oz * s, oz: -f.ox * s + f.oz * c }));
+  // A wall that runs into a cliff has no snow bank climbing the rock beside it.
+  const rise = (x: number, z: number): number => Math.hypot(ground.height(x + 0.6, z) - ground.height(x - 0.6, z), ground.height(x, z + 0.6) - ground.height(x, z - 0.6)) / 1.2;
   // Probe about once a metre, then let the snow thin out toward anything in the way.
   const clear = new Float32Array(n);
   let last = 0;
   at.forEach((f, i) => {
     const q = at[last], again = i === 0 || Math.hypot(f.x - q.x, f.z - q.z) > S.probe || f.ox * q.ox + f.oz * q.oz < 0.9;
     if (again) last = i;
-    clear[i] = again ? +ground.open(f.x + f.ox * S.reach, f.z + f.oz * S.reach) : clear[last];
+    clear[i] = again ? +ground.open(f.x + f.ox * S.reach, f.z + f.oz * S.reach) * (1 - THREE.MathUtils.smoothstep(rise(f.x, f.z), S.climb[0], S.climb[1])) : clear[last];
   });
   const room = clear.map((_, i) => (Math.min(clear[(i + n - 1) % n], clear[i], clear[(i + 1) % n]) + clear[(i + n - 2) % n] * clear[i] + clear[(i + 2) % n] * clear[i]) / 3);
   if (!room.some((v) => v > 0)) return null;
