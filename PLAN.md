@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M67 (the star map).
+Next up: M68 The bridge deck shines (the deck mirrors the ceiling troughs, the wall lines and the ring over the map table).
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -358,4 +358,12 @@ Next up: M67 (the star map).
   - [x] Found on the way: on Korr far snow drifts were drawn over near fireballs as pale slabs. Effects now have their own drawing rank (looked at from three sides)
   - [x] Draw calls in a fight at low quality: 166 on Amara, 199 on Korr, under 300; pools and smoke cost nothing while idle
   - [x] Unit tests: the grass marks' timeline and limit, both smoke textures, the new effect calls, the drawing rank (12 new, 658 in all)
+  - [x] Full suite green (37 passed, 1 skipped by design), production build checked
+- [x] M67 The star map close up
+  - [x] At the starting zoom the dust is made of fine ringlets with dark between them, not broad brown bands (looked at, low and medium)
+  - [x] Pulled back, the disc looks as it did: ringlets fade out before they would be finer than a pixel (looked at 200, 480 and 900)
+  - [x] Every planet in the plane throws a tapering shadow through the dust, away from the star; the tilted one throws none (clear when the view is pulled back and planets are drawn large, faint at true size)
+  - [x] Ringlets follow the orbits (checked by laying the true orbit over the picture, and by reproducing the pattern outside the browser)
+  - [x] Draw calls on the map unchanged (43, 53, 67 and 68 at the four zooms, as before)
+  - [x] Unit tests: shadows are told where planets are, tilted orbits are left out, ringlet settings by quality (2 new, 660 in all)
   - [x] Full suite green (37 passed, 1 skipped by design), production build checked

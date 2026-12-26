@@ -8,7 +8,7 @@ import { buildPlanetMesh } from '../../src/world/planetMesh';
 import { OrbitLine, landingRing } from '../../src/scenes/mapMarkers';
 import { MapSim } from '../../src/scenes/mapSim';
 import { PLANETS } from '../../src/data/planets';
-import { MAP_DUST, MAP_LOOK, TRAIL } from '../../src/data/systemMap';
+import { MAP, MAP_DUST, MAP_LOOK, TRAIL } from '../../src/data/systemMap';
 import { DustDisc, dustProfile } from '../../src/world/dustDisc';
 
 describe('the Sojourner', () => {
@@ -107,6 +107,46 @@ describe('map', () => {
     dust.update(0.1, new THREE.Vector3(), 600, 720);
     expect(fade.value).toBe(0);
     expect(dust.group.getObjectByName('dust')!.renderOrder).toBeLessThan(0);
+  });
+  it('dust is told where each planet in the plane is, so that it can lie in its shadow; a tilted orbit casts none', () => {
+    const dust = new DustDisc(), mat = (dust.group.getObjectByName('dust') as THREE.Mesh).material as THREE.ShaderMaterial, bodies = mat.uniforms.uBody.value as THREE.Vector3[];
+    const flat = PLANETS.filter((p) => !p.inclination), tilted = PLANETS.filter((p) => p.inclination);
+    expect(tilted.length).toBeGreaterThan(0);
+    expect(bodies.length).toBe(flat.length);
+    // Nothing is in shadow until a planet has been placed: a radius of nought is skipped by the shader.
+    expect(bodies.every((b) => b.z === 0)).toBe(true);
+    flat.forEach((p, i) => dust.cast(p.id, 10 + i, -20 - i, p.size * 2));
+    flat.forEach((p, i) => expect(bodies[i].toArray(), p.id).toEqual([10 + i, -20 - i, p.size * 2]));
+    const before = bodies.map((b) => b.toArray());
+    for (const p of tilted) dust.cast(p.id, 1, 2, 3);
+    dust.cast('nowhere', 1, 2, 3);
+    expect(bodies.map((b) => b.toArray())).toEqual(before);
+    expect(mat.fragmentShader).toContain(`uBody[${flat.length}]`);
+    const S = MAP_DUST.shadow;
+    expect(S.dark).toBeGreaterThan(0.5);
+    expect(S.dark).toBeLessThanOrEqual(1);
+    expect(S.edge[0]).toBeGreaterThan(S.edge[1]);
+    expect(S.taper).toBeLessThan(1);
+  });
+  it('close up the dust breaks into ringlets, which fade out before they are finer than a pixel; low quality draws fewer', () => {
+    const F = MAP_DUST.fine, look = (q: keyof typeof QUALITY): Record<string, THREE.IUniform> => {
+      active.q = QUALITY[q];
+      return ((new DustDisc().group.getObjectByName('dust') as THREE.Mesh).material as THREE.ShaderMaterial).uniforms;
+    };
+    const low = look('low'), mid = look('medium');
+    active.q = QUALITY.medium;
+    expect(low.uFineOct.value).toBeLessThan(mid.uFineOct.value);
+    expect(low.uHairOct.value).toBe(0);
+    expect(mid.uHairOct.value).toBeGreaterThan(0);
+    expect(F.px[0]).toBeLessThan(F.px[1]);
+    // A ringlet is about 1 / rings map units wide, and the thinnest that is still drawn should cover two pixels or more.
+    expect(1 / F.rings).toBeGreaterThan(F.px[1] * 2);
+    // At the starting zoom a pixel is about a tenth of a map unit, at the widest more than one: ringlets show only close up.
+    const perPixel = (zoom: number): number => (2 * zoom * Math.tan((25 * Math.PI) / 180)) / 720;
+    expect(perPixel(MAP.zoomStart)).toBeLessThan(F.px[0]);
+    expect(perPixel(MAP.zoomMax)).toBeGreaterThan(F.px[1]);
+    expect(F.floor).toBeLessThan(0.5);
+    expect(F.dim).toBeLessThanOrEqual(1);
   });
   it('landing rings clear their planets', () => {
     for (const p of PLANETS.filter((x) => x.landing.viable)) {

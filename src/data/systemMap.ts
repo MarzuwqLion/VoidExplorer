@@ -77,6 +77,17 @@ export const MAP_DUST = {
   power: 0.27,
   reach: 130,
   octaves: { low: 2, medium: 4, high: 5 },
+  /**
+   * Close up the broad bands break into ringlets. `px`: map units per screen pixel between which they fade out (finer
+   * than a pixel they would only shimmer); `rings` and `hair`: how many per map unit; `floor`: light left between
+   * ringlets; `gain`: how much the two kinds add; `dim`: overall light close up; `glint`: pale light on the brightest.
+   */
+  fine: { px: [0.2, 0.55] as [number, number], rings: 0.85, hair: 3.1, floor: 0.24, gain: [1.35, 0.8] as [number, number], dim: 0.8, glint: 0.4, octaves: { low: 2, medium: 3, high: 3 }, hairs: { low: 0, medium: 2, high: 2 } },
+  /**
+   * A planet's shadow through the dust, pointing away from the star: length in planet radii and its cap (map units),
+   * darkness, how much it narrows to its tip, and the soft edge (outer and inner, in radii).
+   */
+  shadow: { reach: 30, max: 110, dark: 0.92, taper: 0.45, edge: [1.2, 0.55] as [number, number] },
   motes: { low: 260, medium: 520, high: 800 },
   box: [190, 44, 190] as [number, number, number],
   mote: 0xffdcb8,

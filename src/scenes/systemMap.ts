@@ -305,6 +305,7 @@ export class SystemMapScene extends Scene {
       // Keep distant planets readable: never smaller than a minimum on-screen size.
       const camDist = this.camera.position.distanceTo(m.position) || 1;
       m.scale.setScalar(Math.min(MAP.planetMaxInflate, Math.max(1, (MAP.planetMinAngle * camDist) / p.size)));
+      this.dust.cast(p.id, q.x, q.z, p.size * m.scale.x);
       const surf = m.getObjectByName('surface');
       if (surf) surf.rotation.y += dt * 0.15;
       const mk = m.getObjectByName('marker');
