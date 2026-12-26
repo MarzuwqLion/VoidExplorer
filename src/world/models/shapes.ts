@@ -44,6 +44,14 @@ export function tube(rt: number, rb: number, h: number, seg = 12): THREE.BufferG
   return new THREE.CylinderGeometry(rt, rb, h, seg);
 }
 
+/** A ribbed hose along a smooth line through some points. It says for itself how its ribs lie: `dense` of them where a plain surface has one. */
+export function hose(points: readonly (readonly [number, number, number])[], r: number, steps: number, sides = 8, dense = 1.7): THREE.BufferGeometry {
+  const line = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p))), g = new THREE.TubeGeometry(line, steps, r, sides), uv = g.attributes.uv, long = line.getLength() * dense, comb = new Float32Array(uv.count * 3);
+  for (let i = 0; i < uv.count; i++) comb.set([uv.getY(i) * Math.PI * 2 * r, uv.getX(i) * long, 0], i * 3);
+  g.setAttribute('comb', new THREE.BufferAttribute(comb, 3));
+  return g;
+}
+
 /** Spherical cap from the top down to the given polar angle. */
 export function dome(r: number, theta: number, sx = 1, sy = 1, sz = 1): THREE.BufferGeometry {
   return new THREE.SphereGeometry(r, 20, 10, 0, Math.PI * 2, 0, theta).scale(sx, sy, sz);

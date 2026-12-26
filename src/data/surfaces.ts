@@ -1,5 +1,5 @@
 /** Generated surface textures. One layer each in a shared texture array: bump, tone and roughness detail. */
-export const SURF = { rock: 0, soil: 1, gravel: 2, snow: 3, panel: 4, metal: 5, concrete: 6, bark: 7, fabric: 8, ice: 9, hide: 10, deck: 11, skin: 12, paint: 13, hair: 14, cloth: 15, leather: 16, leaf: 17, stone: 18, turf: 19, moss: 20, hull: 21, coil: 22, wood: 23 } as const;
+export const SURF = { rock: 0, soil: 1, gravel: 2, snow: 3, panel: 4, metal: 5, concrete: 6, bark: 7, fabric: 8, ice: 9, hide: 10, deck: 11, skin: 12, paint: 13, hair: 14, cloth: 15, leather: 16, leaf: 17, stone: 18, turf: 19, moss: 20, hull: 21, coil: 22, wood: 23, comb: 24, rib: 25, quilt: 26, wrap: 27 } as const;
 export type SurfId = keyof typeof SURF;
 export const SURF_COUNT = Object.keys(SURF).length;
 
@@ -30,6 +30,10 @@ export const SURFACES: Record<SurfId, SurfaceDef> = {
   paint: { size: 0.6, bump: 0.0012, tone: 0.32, gloss: 0.6, rough: 0.48, metal: 0.25 },
   hair: { size: 0.22, bump: 0.0022, tone: 0.6, gloss: 0.5, rough: 0.5, metal: 0 },
   coil: { size: 0.085, bump: 0.0026, tone: 0.9, gloss: 0.2, rough: 0.85, metal: 0 },
+  rib: { size: 0.112, bump: 0.0034, tone: 0.8, gloss: 0.4, rough: 0.62, metal: 0 },
+  comb: { size: 0.176, bump: 0.0017, tone: 0.75, gloss: 0.6, rough: 0.6, metal: 0.05 },
+  quilt: { size: 0.21, bump: 0.0062, tone: 0.75, gloss: 0.2, rough: 0.88, metal: 0 },
+  wrap: { size: 0.112, bump: 0.0042, tone: 0.8, gloss: 0.15, rough: 0.92, metal: 0 },
   cloth: { size: 0.52, bump: 0.0075, tone: 0.4, gloss: 0.12, rough: 0.86, metal: 0 },
   leather: { size: 0.3, bump: 0.0011, tone: 0.4, gloss: 0.55, rough: 0.6, metal: 0 },
   leaf: { size: 0.9, bump: 0.004, tone: 0.42, gloss: 0.4, rough: 0.62, metal: 0 },
@@ -42,6 +46,9 @@ export const SURFACES: Record<SurfId, SurfaceDef> = {
 
 /** Wear on boxes: width of the worn edge (m), its strength, and how high grime climbs from the base (m) and how dark. */
 export const WEAR = { edge: 0.05, strength: 0.55, grimeHeight: 0.7, grime: 0.4 };
+/** Hard plates on figures. Paint is worn off toward the rim: how far in (m), how much scratches break that up, how pale, how much of the paint's colour is left (0 to 1) and how much smoother the plate is there.
+ * Just inside runs an engraved line: how far in, its width and its depth (m), and how dark it is. Plates narrower than `narrow` (m) have none. */
+export const PLATE = { worn: 0.0065, ragged: 3.2, pale: 0.5, tint: 0.35, shine: 0.2, line: 0.0135, width: 0.0026, deep: 0.0011, dark: 0.55, narrow: 0.044 };
 /** Large-scale tone variation that hides texture repeats: scale relative to the detail and strength. */
 export const MACRO = { scale: 0.137, strength: 0.5 };
 

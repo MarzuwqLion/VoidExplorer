@@ -48,7 +48,8 @@ export function figureShade<T extends THREE.Material>(m: T): T {
       '#include <lights_fragment_end>',
       `#include <lights_fragment_end>
 {
-  float figF = 1.0 - saturate(dot(normal, normalize(vViewPosition))), figE = pow(figF, ${L.power.toFixed(1)});
+  // The edge of the form, not of every fold and rib on it.
+  float figF = 1.0 - saturate(dot(normalize(mix(nonPerturbedNormal, normal, ${L.detail.toFixed(2)})), normalize(vViewPosition))), figE = pow(figF, ${L.power.toFixed(1)});
   float figUp = 0.5 + 0.5 * inverseTransformDirection(normal, viewMatrix).y;
   reflectedLight.indirectDiffuse += uFigRim * figE * mix(${L.below.toFixed(2)}, 1.0, figUp) * (diffuseColor.rgb + ${L.gloss.toFixed(2)}) + uFigFill * diffuseColor.rgb;
   if (uFoe > 0.0) reflectedLight.indirectDiffuse += uFoe * uFoeColor * pow(figF, ${F.power.toFixed(1)}) * mix(${F.near.toFixed(2)}, 1.0, smoothstep(${F.from.toFixed(1)}, ${F.to.toFixed(1)}, vViewPosition.z));

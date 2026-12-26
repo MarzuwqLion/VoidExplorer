@@ -49,6 +49,15 @@ float facet(vec2 uv, vec2 per) {
 }
 /** A rounded ridge along the middle value of a noise. */
 float fold(float n) { float x = n * 2.0 - 1.0; return clamp((1.044 - sqrt(x * x + 0.09)) / 0.744, 0.0, 1.0); }
+/** Six-sided pads in a honeycomb, n across and down (down must be even): how far a point is from the nearest border, in pad widths, and a random value per pad. */
+vec2 comb(vec2 uv, vec2 n) {
+  vec2 p = uv * n, i = floor(p); float d1 = 9.0, d2 = 9.0, id = 0.0;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 c = i + vec2(float(x), float(y)), r = (c + vec2(0.5 + 0.5 * mod(c.y, 2.0), 0.5) - p) * vec2(1.0, 0.866); float d = dot(r, r);
+    if (d < d1) { d2 = d1; d1 = d; id = h21(mod(c, n)); } else d2 = min(d2, d);
+  }
+  return vec2(0.5 * (d2 - d1), id);
+}
 float seam(float x, float w) { return smoothstep(0.0, w, min(fract(x), 1.0 - fract(x))); }
 /** Distance (0 to 1) from the border of a brick-like plate, and an id for the plate. */
 vec2 plate(vec2 uv, vec2 n, float shift) {
@@ -219,6 +228,29 @@ vec3 surf(vec2 uv) {
     vec2 w = uv + (vec2(fbm(uv, vec2(5.0), 3), fbm(uv + 0.4, vec2(5.0), 3)) - 0.5) * 0.12; vec3 a = cells(w, 15.0), b = cells(w + 0.37, 25.0);
     float h = smoothstep(0.0, 0.42, a.y) * (0.45 + 0.35 * sin(a.x * 16.0 + a.z * 6.28)) + 0.22 * sin(b.x * 14.0 + b.z * 6.28) + 0.2, g = fbm(uv, vec2(4.0), 4);
     return vec3(h, 0.04 + h * 0.55 + g * 0.2, 0.5);
+  }
+  if (uLayer == 27) {
+    // Strips of cloth wound round a limb, four to a repeat, the lower edge of each lying over the one below it, frayed and slack in places.
+    float y = uv.y * 4.0 + (fbm(uv, vec2(3.0), 3) - 0.5) * 0.5 + (n2(vec2(uv.x * 70.0, 2.0), vec2(70.0, 4.0)) - 0.5) * 0.09, t = fract(y), one = h21(vec2(mod(floor(y), 4.0), 3.0)), g = fbm(uv, vec2(5.0), 5);
+    float edge = smoothstep(0.0, 0.07, t), sag = n2(vec2(uv.x * 7.0 + one * 5.0, y), vec2(7.0, 4.0)), weave = n2(uv * vec2(34.0, 120.0), vec2(34.0, 120.0)) * 0.5 + n2(uv * vec2(120.0, 34.0), vec2(120.0, 34.0)) * 0.5;
+    return vec3(edge * (0.85 - t * 0.62) + sag * 0.12 + weave * 0.05, 0.06 + edge * 0.26 + weave * 0.2 + g * 0.16 + one * 0.12 - t * t * 0.1, 0.52 + weave * 0.08);
+  }
+  if (uLayer == 26) {
+    // Quilted suit: padding stitched down in a diamond grid, puckered along the seams, worn and stained.
+    vec2 w = uv + (vec2(fbm(uv, vec2(3.0), 3), fbm(uv + 0.4, vec2(3.0), 3)) - 0.5) * 0.03, d = vec2(w.x + w.y, w.x - w.y) * 4.0, f = abs(fract(d) - 0.5) * 2.0; float e = 1.0 - max(f.x, f.y), run = f.x > f.y ? d.y : d.x;
+    float puff = (1.0 - pow(f.x, 4.0)) * (1.0 - pow(f.y, 4.0)), pucker = n2(vec2(run * 9.0, floor(f.x > f.y ? d.x + 0.5 : d.y + 0.5) * 3.0), vec2(36.0, 24.0)) * smoothstep(0.5, 0.05, e), g = fbm(uv, vec2(4.0), 5), stitch = smoothstep(0.09, 0.05, e) * step(0.42, fract(run * 6.0));
+    float weave = n2(uv * vec2(110.0, 60.0), vec2(110.0, 60.0));
+    return vec3(puff * 0.75 + pucker * 0.16 + g * 0.09, 0.12 + puff * 0.24 + g * 0.3 + weave * 0.08 + stitch * 0.3 - pucker * 0.06, 0.52 + g * 0.1);
+  }
+  if (uLayer == 25) {
+    // Bellows: rubber ribs that run round a joint, eight to a repeat.
+    float r = abs(sin(uv.y * 25.13274)), rib = 1.0 - pow(1.0 - r, 2.2), g = fbm(uv, vec2(6.0), 5);
+    return vec3(rib * 0.6, 0.02 + rib * 0.34 + g * 0.14, 0.58 + g * 0.14 - rib * 0.14);
+  }
+  if (uLayer == 24) {
+    // Armour weave: small hard pads set in a rubber web. A few are worn smooth.
+    vec2 c = comb(uv, vec2(14.0, 16.0)); float pad = smoothstep(0.03, 0.2, c.x), g = fbm(uv, vec2(4.0), 5), web = n2(uv * 96.0, vec2(96.0));
+    return vec3(pad * 0.42 + web * (1.0 - pad) * 0.03, 0.08 + pad * (0.3 + 0.12 * c.y) + g * 0.16, 0.62 - pad * (0.16 + 0.34 * step(0.8, c.y)) + g * 0.1);
   }
   if (uLayer == 23) {
     // Sawn wood: growth rings drawn out along the grain and bent round a few knots, fine fibres, and cracks where it has dried.

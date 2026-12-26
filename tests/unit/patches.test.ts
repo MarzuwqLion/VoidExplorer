@@ -36,6 +36,19 @@ describe('material patches take hold', () => {
     setFigureLight(null);
     expect(a.uniforms.uFigRim.value).toEqual({ x: 0, y: 0, z: 0 });
   });
+  it('edge light follows the form of a figure, not every rib and fold on it', () => {
+    const s = patched(figureMaterial(null).material);
+    expect(s.fragmentShader).toMatch(/figF = 1\.0 - saturate\(dot\(normalize\(mix\(nonPerturbedNormal, normal, 0\.\d+\)\)/);
+    // three.js hands over the smooth normal under this name, before any bumps.
+    expect(THREE.ShaderChunk.normal_fragment_begin).toContain('vec3 nonPerturbedNormal = normal;');
+  });
+  it('hard plates are worn along the rim and have a line engraved inside it', () => {
+    const s = patched(figureMaterial(null).material);
+    expect(s.vertexShader).toContain('vRim = min(aFace.z, 0.0);');
+    expect(s.vertexShader).toContain('vSurfP = vec3(aFace.x -');
+    expect(s.fragmentShader).toContain('float chip =');
+    expect(s.fragmentShader).toContain('float rimOff =');
+  });
   it('snow on the ground is judged by the face, and only where there is snow', () => {
     expect(patched(terrainMaterial(['gravel', 'snow', 'rock'], 0, 0xe4ecf6)).fragmentShader).toContain('#define SETTLED_SNOW');
     expect(patched(terrainMaterial(['soil', 'gravel', 'rock'])).fragmentShader).not.toContain('#define SETTLED_SNOW');

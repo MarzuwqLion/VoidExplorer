@@ -13,6 +13,8 @@ interface SolidBase {
   k: number;
   /** Carve this solid out instead of adding it. */
   cut?: boolean;
+  /** How hard its bone pulls at the skin nearby, 1 if left out. */
+  pull?: number;
 }
 /** Kinds of solid. What the numbers in Shape.p mean is set where each is made. */
 const ELL = 0, CONE = 1, BOX = 2, TUBE = 3;
@@ -34,7 +36,7 @@ const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpV = new THRE
 function finish(shape: Shape, base: SolidBase, world: THREE.Matrix4, reach: number, short: number): Solid {
   const e = world.clone().invert().elements;
   const c = tmpV.setFromMatrixPosition(world);
-  return { bone: base.bone, k: base.k, cut: !!base.cut, kind: shape.kind, p: shape.p, m: Float64Array.of(e[0], e[4], e[8], e[12], e[1], e[5], e[9], e[13], e[2], e[6], e[10], e[14]), cx: c.x, cy: c.y, cz: c.z, reach, short };
+  return { bone: base.bone, k: base.k, cut: !!base.cut, pull: base.pull, kind: shape.kind, p: shape.p, m: Float64Array.of(e[0], e[4], e[8], e[12], e[1], e[5], e[9], e[13], e[2], e[6], e[10], e[14]), cx: c.x, cy: c.y, cz: c.z, reach, short };
 }
 
 /** Places solids in the local frames of a posed skeleton. Later solids blend into earlier ones. */
@@ -46,14 +48,14 @@ export class Sculptor {
     /** Default blend radius (m). */
     public k = 0.02,
   ) {}
-  private put(kind: number, p: number[], bone: string, at: Vec3, rot: Vec3, reach: number, short: number, o: { k?: number; cut?: boolean }): this {
+  private put(kind: number, p: number[], bone: string, at: Vec3, rot: Vec3, reach: number, short: number, o: { k?: number; cut?: boolean; pull?: number }): this {
     const b = this.names.get(bone)!;
     const w = tmpM.compose(new THREE.Vector3(...at), tmpQ.setFromEuler(new THREE.Euler(...rot)), tmpS);
-    this.solids.push(finish({ kind, p: Float64Array.from(p) }, { bone: b, k: o.k ?? this.k, cut: o.cut }, new THREE.Matrix4().multiplyMatrices(this.bones[b], w), reach, short));
+    this.solids.push(finish({ kind, p: Float64Array.from(p) }, { bone: b, k: o.k ?? this.k, cut: o.cut, pull: o.pull }, new THREE.Matrix4().multiplyMatrices(this.bones[b], w), reach, short));
     return this;
   }
   /** Ellipsoid with radii r. */
-  ell(bone: string, at: Vec3, r: Vec3, o: { k?: number; cut?: boolean; rot?: Vec3 } = {}): this {
+  ell(bone: string, at: Vec3, r: Vec3, o: { k?: number; cut?: boolean; rot?: Vec3; pull?: number } = {}): this {
     // Distances to long, flat ellipsoids are estimates that run short by at most this much (Kantorovich's inequality).
     const most = Math.max(...r), least = Math.min(...r), short = (most / least + least / most) / 2;
     return this.put(ELL, [1 / r[0], 1 / r[1], 1 / r[2], least], bone, at, o.rot ?? [0, 0, 0], most, short, o);
@@ -196,7 +198,7 @@ export function boneWeights(f: Field, x: number, y: number, z: number, soft: num
   src.forEach((s, i) => {
     if (ds[i] === Infinity) return;
     // Fades to nothing rather than stopping short, or cloth would step where a bone lets go of it.
-    const w = Math.exp(-(ds[i] - min) / soft) - 0.02;
+    const w = (Math.exp(-(ds[i] - min) / soft) - 0.02) * (s.pull ?? 1);
     if (w > 0) sum.set(s.bone, Math.max(sum.get(s.bone) ?? 0, w));
   });
   const top = [...sum.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4);

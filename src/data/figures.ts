@@ -18,6 +18,14 @@ export const FIGURE = {
   jawAngle: 0.2,
 } as const;
 
+/** What is stencilled on the commander's pack, and colours of paint and thread: the Corps's stencils, daubed chalk, hazard bands, a valve wheel, stitches. */
+export const MARKS = { unit: '01', pale: 0xc4ccd4, chalk: 0xb9ae98, hazard: 0xc08a22, valve: 0xa8321e, thread: 0x9c8f78 } as const;
+/** Colours of what claim jumpers wear and carry, whatever else they have found. */
+export const GEAR = { hide: 0x33271d, boot: 0x3a2c20, glove: 0x46331f, wrap: 0x74634c, canvas: 0x4c4534, black: 0x26262a, steel: 0x77736e, rust: 0x5e4636, rubber: 0x1b1c1f, needle: 0xb03020, handle: 0x7a5a3a, glass: 0x1c2a2e } as const;
+
+/** How far the guards over shoulders, elbows and knees turn with the limb below, as a share. */
+export const GUARDS = { cap: 0.5, elbow: 0.5, knee: 0.5 } as const;
+
 type V3 = readonly [number, number, number];
 /** Where a held weapon sits relative to the chest, per stance: position (m) and rotation (rad: x up, y left, z roll). */
 export const HOLD = {

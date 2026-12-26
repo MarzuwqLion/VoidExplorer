@@ -8,6 +8,8 @@ import { boneWeights, evaluate, gradient, nearby, type Field, type Vec3 } from '
 import { prune, sculptMesh, type Box, type MeshOptions } from './mesher';
 import { hides, tailor } from './tailor';
 import { patch, sheet, shoot, type PatchShape, type Piece } from './patch';
+import { decal, type Stroke } from './decal';
+import { Shields } from './shield';
 export type { Finish };
 
 /** Face controls per vertex: how much a point follows the eyelids, the brows and the jaw. */
@@ -19,6 +21,8 @@ export interface SculptOptions extends MeshOptions {
   /** Bone in whose frame the other options work. Boxes need one that is not turned while sculpting, such as the head. */
   frame?: string;
   under?: Field | readonly Field[];
+  /** Leave out what hard plates laid before it hide. */
+  shielded?: boolean;
   /** Where in the figure the layer cannot be seen, for reasons other than `under`. */
   hidden?: (x: number, y: number, z: number) => boolean;
   paint?: (p: THREE.Vector3, n: THREE.Vector3, c: THREE.Color, at: THREE.Vector3, fin: Finish) => number | void;
@@ -29,6 +33,8 @@ export interface SculptOptions extends MeshOptions {
 export interface Hair { root: readonly [number, number]; tip: readonly [number, number]; wide: number; tone: number }
 
 const white = new THREE.Color(1, 1, 1);
+/** How softly the skin is shared between bones, if nothing else is asked for (m). */
+const SOFT = 0.022;
 
 /** Collects sculpted layers and hard parts into one skinned mesh with one material. */
 export class FigureBuilder {
@@ -40,6 +46,7 @@ export class FigureBuilder {
   private bi: number[] = [];
   private bw: number[] = [];
   private idx: number[] = [];
+  private readonly shields = new Shields();
   constructor(
     private bones: THREE.Matrix4[],
     private names: Map<string, number>,
@@ -66,7 +73,10 @@ export class FigureBuilder {
     const home = o.frame ? this.bones[this.names.get(o.frame)!] : null, [hx, hy, hz] = home ? home.elements.slice(12, 15) : [0, 0, 0];
     const move = (b: Box): Box => [b[0] + hx, b[1] + hy, b[2] + hz, b[3] + hx, b[4] + hy, b[5] + hz];
     const full = f.over?.hem ? tailor(f, cell) : sculptMesh(f, cell, { box: o.box && move(o.box), holes: o.holes?.map(move), rims: o.rims, fine: o.fine && ((x, y, z) => o.fine!(x - hx, y - hy, z - hz)) });
-    const covers = ([o.under ?? []].flat() as Field[]).map(hides), m = covers.length || o.hidden ? prune(full, (x, y, z) => covers.some((c) => c(x, y, z)) || !!o.hidden?.(x, y, z)) : full;
+    const covers = ([o.under ?? []].flat() as Field[]).map(hides);
+    if (o.hidden) covers.push(o.hidden);
+    if (o.shielded) covers.push(this.shields.over(f.over?.field ?? f, f, o.soft ?? SOFT));
+    const m = covers.length ? prune(full, (x, y, z) => covers.some((c) => c(x, y, z))) : full;
     const base = this.pos.length / 3;
     const p = new THREE.Vector3(), n = new THREE.Vector3(), q = new THREE.Vector3(), c = new THREE.Color();
     const inv = home ? home.clone().invert() : null, rest = new THREE.Vector3();
@@ -86,7 +96,7 @@ export class FigureBuilder {
       const own = { ...fin }, glow = o.paint?.(inv ? q : p, n, c, p, own);
       const shut = m.shut[i / 3];
       c.setRGB(c.r * (1 + (deep[0] - 1) * shut), c.g * (1 + (deep[1] - 1) * shut), c.b * (1 + (deep[2] - 1) * shut));
-      const [bi, bw] = rigid >= 0 ? [[rigid, 0, 0, 0], [1, 0, 0, 0]] : boneWeights(f, p.x, p.y, p.z, o.soft ?? 0.022);
+      const [bi, bw] = rigid >= 0 ? [[rigid, 0, 0, 0], [1, 0, 0, 0]] : boneWeights(f, p.x, p.y, p.z, o.soft ?? SOFT);
       this.push(rest, n, c, typeof glow === 'number' ? { ...own, glow } : own, bi, bw, w);
     }
     for (const i of m.idx) this.idx.push(base + i);
@@ -94,8 +104,8 @@ export class FigureBuilder {
   }
 
   private piece(p: Piece, fin: Finish, weigh: (v: THREE.Vector3) => [number[], number[]], face?: FaceWeights): this {
-    const base = this.pos.length / 3, v = new THREE.Vector3(), n = new THREE.Vector3(), c = new THREE.Color(fin.color);
-    for (let i = 0; i < p.pos.length; i += 3) this.push(v.fromArray(p.pos, i), n.fromArray(p.nor, i), c, fin, ...weigh(v), face);
+    const base = this.pos.length / 3, v = new THREE.Vector3(), n = new THREE.Vector3(), c = new THREE.Color(fin.color), lit = c.clone();
+    for (let i = 0; i < p.pos.length; i += 3) this.push(v.fromArray(p.pos, i), n.fromArray(p.nor, i), p.tone ? lit.copy(c).multiplyScalar(p.tone[i / 3]) : c, fin, ...weigh(v), p.rim ? [0, 0, p.rim[i / 3]] : face);
     for (const i of p.idx) this.idx.push(base + i);
     return this;
   }
@@ -116,7 +126,17 @@ export class FigureBuilder {
       const r = map(u, v);
       return { o: new THREE.Vector3(...r.o).applyMatrix4(m), d: new THREE.Vector3(...r.d).applyMatrix3(rot) };
     }, shape, o.max);
+    this.shields.add(p, o.soft ? -1 : this.names.get(bone)!);
     return this.piece(p, fin, o.soft ? (v) => boneWeights(near, v.x, v.y, v.z, o.soft!) : this.pinned(bone), o.face);
+  }
+
+  /** Paint marks on a field, or on plates that stand `height` off it: strokes in the unit square of a map as `fit` takes it. */
+  paint(field: Field, bone: string, map: (u: number, v: number) => { o: Vec3; d: Vec3 }, strokes: readonly Stroke[], height: number, fin: Finish): this {
+    const m = this.bones[this.names.get(bone)!], rot = new THREE.Matrix3().setFromMatrix4(m);
+    return this.piece(decal(field, (u, v) => {
+      const r = map(u, v);
+      return { o: new THREE.Vector3(...r.o).applyMatrix4(m), d: new THREE.Vector3(...r.d).applyMatrix3(rot).normalize() };
+    }, strokes, height), fin, this.pinned(bone));
   }
 
   /** How far a point of a bone's frame lies outside a field (m). */
@@ -155,7 +175,7 @@ export class FigureBuilder {
     return this.piece(p, fin, o.field ? (v) => boneWeights(o.field!, v.x, v.y, v.z, o.soft ?? 0.05) : this.pinned(bone));
   }
 
-  /** Add an ordinary geometry fixed to a bone, bending with a field as a sculpted layer does, or shared with a second bone (share: how much of a point in the frame of the first goes with that). A geometry with vertex colours keeps them; one with `comb` is hair: where each point lies across and along its lock (m), and how far the lock thins out there (0 to 1). With `jaw` as well it is a beard: how far each point goes with the jaw (above 0). */
+  /** Add an ordinary geometry fixed to a bone, bending with a field as a sculpted layer does, or shared with a second bone (share: how much of a point in the frame of the first goes with that). A geometry with vertex colours keeps them; one with `comb` says where each point lies across and along its grain (m); on hair also how far the lock thins out there (0 to 1). With `jaw` as well it is a beard: how far each point goes with the jaw (above 0). */
   part(geo: THREE.BufferGeometry, bone: string, at: Vec3, fin: Finish, rot: Vec3 = [0, 0, 0], face?: FaceWeights | ((p: THREE.Vector3) => FaceWeights), bend?: { field: Field; soft: number } | { bone: string; share: (p: THREE.Vector3) => number }): this {
     const b = this.names.get(bone)!;
     const local = new THREE.Matrix4().compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), new THREE.Vector3(1, 1, 1));
@@ -174,7 +194,7 @@ export class FigureBuilder {
       p.fromBufferAttribute(gp, i).applyMatrix4(w);
       n.fromBufferAttribute(gn, i).applyMatrix3(nm).normalize();
       c.set(fin.color).multiply(gc ? new THREE.Color(gc.getX(i), gc.getY(i), gc.getZ(i)) : white);
-      if (hair) this.push(p, n, c, { ...fin, glow: -hair.getZ(i) }, [b, 0, 0, 0], [1, 0, 0, 0], [COMBED + hair.getX(i), hair.getY(i), jaw ? jaw.getX(i) : 0]);
+      if (hair) this.push(p, n, c, { ...fin, glow: -hair.getZ(i) }, ...weigh(), [COMBED + hair.getX(i), hair.getY(i), jaw ? jaw.getX(i) : 0]);
       else this.push(p, n, c, fin, ...weigh(), typeof face === 'function' ? face(l) : face);
     }
     if (geo.index) for (let i = 0; i < geo.index.count; i++) this.idx.push(base + geo.index.getX(i));

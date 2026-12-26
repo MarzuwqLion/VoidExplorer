@@ -12,7 +12,7 @@ const BAND = { back: 0.035, side: 0.027, foot: 0.004, sunk: 0.0015, lean: [0.003
 /** How the jacket bends round its joints (m); all that is sewn to it does the same, or it would tear loose when the arms come down. */
 export const BEND = 0.02;
 /** Middle of the neck, front to back (m). */
-const MID = 0.0135;
+export const MID = 0.0135;
 /** How far up the neck the shirt reaches at the front and at the back, how much higher at the sides, where neck and shoulder meet, how far it stands off the skin, and its thickness (m). */
 const SHIRT = { front: 0.287, back: 0.316, side: 0.03, off: 0.0024, thick: 0.0036 };
 /** The hole for the neck is cut by a bowl set into the shoulders, so that it runs low at the throat, high at the sides and square to the cloth: its middle, and half its size (m) for a person of build 1. */
@@ -21,7 +21,7 @@ const BOWL = { at: [0, 0.41, -0.041] as Vec3, wide: 0.1063, high: 0.147, deep: 0
 const LINES = { shirt: 0.0035, band: 0.0078, cord: [0.0062, 0.0158] } as const;
 
 /** Width of a neck and what goes round it, for a build. */
-const girth = (build: number): number => 0.6 + 0.4 * build;
+export const girth = (build: number): number => 0.6 + 0.4 * build;
 /** Cuts the neck out of a jacket, or of what is worn over it, `grow` further out (m). */
 export const neckHole = (s: Sculptor, build: number, grow = 0): Sculptor => s.ell('chest', BOWL.at, [BOWL.wide * girth(build) + grow, BOWL.high + grow, BOWL.deep * girth(build) + grow], { cut: true, k: 0 });
 /** Where the collar ends and the top of a shoulder begins, out from the middle (m). */
@@ -56,7 +56,7 @@ export function seam(k: Kit, grow: number, level: number, n: number): { p: THREE
 }
 
 /** A smooth reading of values given at even steps round a ring, at turn u. */
-function round<T>(ring: T[], u: number, f: (q: T) => number): number {
+export function round<T>(ring: T[], u: number, f: (q: T) => number): number {
   const n = ring.length, x = (((u % 1) + 1) % 1) * n, i = Math.floor(x) % n, p = f(ring[i]);
   return p + (f(ring[(i + 1) % n]) - p) * (x - Math.floor(x));
 }

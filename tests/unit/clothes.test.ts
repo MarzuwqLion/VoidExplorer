@@ -9,6 +9,8 @@ import type { SculptMesh } from '../../src/world/sculpt/mesher';
 import { hides, tailor } from '../../src/world/sculpt/tailor';
 
 type Who = keyof typeof LOOKS;
+/** Uniforms are cut from cloth; sealed suits are woven or quilted, with rubber at the joints and strips of cloth wound round them. */
+const WORN: readonly number[] = [SURF.cloth, SURF.comb, SURF.quilt, SURF.rib, SURF.wrap];
 const rig = (): Sculptor => new Sculptor([new THREE.Matrix4()], new Map([['a', 0]]), 0.03);
 const OFF = 0.02;
 /** A trunk with a stump of an arm, and a sleeveless top with a round neck cut from it. */
@@ -91,7 +93,7 @@ describe('clothes', () => {
     let cloth = 0, folded = 0;
     for (let t = 0; t < g.drawRange.count; t += 3) {
       const [a, b, c] = [idx.getX(t), idx.getX(t + 1), idx.getX(t + 2)];
-      if (Math.round(g.attributes.aSurf.getX(a)) !== SURF.cloth) continue;
+      if (!WORN.includes(Math.round(g.attributes.aSurf.getX(a)))) continue;
       cloth++;
       const n = at(b).sub(at(a)).cross(at(c).sub(at(a)));
       if (n.length() > 1e-9 && n.dot(at(a, 'normal').add(at(b, 'normal')).add(at(c, 'normal'))) < 0) folded++;

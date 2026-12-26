@@ -4,6 +4,8 @@ import { COMBED, FIGURE } from '../../data/figures';
 import { GAZE, LIPS } from '../../data/speech';
 import type { Lips } from '../speech';
 import type { FaceWeights } from '../sculpt/figure';
+import { PLATE } from '../../data/surfaces';
+import { RIM } from '../sculpt/patch';
 import { figureShade } from '../figureLight';
 import { extendMaterial, surface } from '../surfaces';
 
@@ -72,6 +74,35 @@ if (vSurfA.w < 0.0) {
 #include <color_fragment>`,
       );
   });
+  extendMaterial(material, 'plate', (s) => {
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec3 aFace; varying float vRim;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRim = min(aFace.z, 0.0);')
+      // Some parts say for themselves where their grain lies: strands run along each lock, whichever way it is combed, and ribs round each joint. Eyes have no pores.
+      .replace('vSurfP = position;\n  vSurfN = normal;', `vSurfP = position;\n  vSurfN = normal;\n  if (aFace.x > ${(COMBED / 2).toFixed(1)}) { vSurfP = vec3(aFace.x - ${COMBED.toFixed(1)}, aFace.y, 0.0); vSurfN = vec3(0.0, 0.0, 1.0); }\n  else if (aFace.x < -0.6) vSurfP = vec3(0.0);`);
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', 'varying float vRim;\n#include <common>')
+      .replace(
+        'diffuseColor.rgb *= max(surfTone, 0.05);',
+        `diffuseColor.rgb *= max(surfTone, 0.05);
+// Hard plates: how far in from the rim this is (m). Paint is chipped off along the rim, and a line is cut just inside it.
+bool rimmed = vRim < -0.5, rimLined = rimmed && vRim > ${((RIM.lined + RIM.bare) / 2).toFixed(1)};
+float rimIn = (rimLined ? ${RIM.lined.toFixed(1)} : ${RIM.bare.toFixed(1)}) - vRim, rimPx = max(fwidth(vRim), 1e-5);
+if (rimmed) {
+  float chip = smoothstep(0.0, 0.6, 1.0 - rimIn / (${PLATE.worn.toFixed(4)} * max(0.1, 1.0 + surfT.x * ${PLATE.ragged.toFixed(1)})));
+  vec3 bared = diffuseColor.rgb * 1.7 + 0.07;
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(dot(bared, vec3(0.3, 0.59, 0.11))), bared, ${PLATE.tint.toFixed(2)}), chip * ${PLATE.pale.toFixed(2)});
+  surfT.y -= chip * ${PLATE.shine.toFixed(2)};
+  if (rimLined) diffuseColor.rgb *= 1.0 - ${PLATE.dark.toFixed(2)} * saturate((${(PLATE.width / 2).toFixed(5)} - abs(rimIn - ${PLATE.line.toFixed(4)})) / rimPx + 0.5) * min(1.0, ${PLATE.width.toFixed(4)} / rimPx);
+}`,
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+float rimOff = rimIn - ${PLATE.line.toFixed(4)};
+if (rimLined && abs(rimOff) < ${(PLATE.width / 2).toFixed(5)}) normal = surfBump(-vViewPosition, normal, vec3(sign(rimOff) * ${((PLATE.deep * 2) / PLATE.width).toFixed(3)} * smoothstep(1.0, 0.4, rimPx / ${PLATE.width.toFixed(4)}), 0.0, 0.0), vec3(-dFdx(vRim), 0.0, 0.0), vec3(-dFdy(vRim), 0.0, 0.0), faceDirection);`,
+      );
+  });
   if (!pivots) return { material, face: null, pulse };
   const face: Face = { state: new THREE.Vector3(), lips: new THREE.Vector2(), gaze: new THREE.Vector2() };
   const uniforms = { uFace: { value: face.state }, uEye: { value: pivots.eye }, uJaw: { value: pivots.jaw }, uMouth: { value: pivots.mouth }, uLips: { value: face.lips }, uGaze: { value: face.gaze } };
@@ -83,7 +114,7 @@ if (vSurfA.w < 0.0) {
       .replace(
         '#include <common>',
         `#include <common>
-attribute vec3 aFace; uniform vec3 uFace, uEye, uJaw, uMouth; uniform vec2 uLips, uGaze;
+${m === shadow ? 'attribute vec3 aFace; ' : ''}uniform vec3 uFace, uEye, uJaw, uMouth; uniform vec2 uLips, uGaze;
 vec3 faceTurn(vec3 p, vec3 c, float a) { float s = sin(a), k = cos(a); vec2 q = p.yz - c.yz; return vec3(p.x, c.y + q.x * k - q.y * s, c.z + q.x * s + q.y * k); }`,
       )
       .replace(
@@ -105,9 +136,7 @@ else if (aFace.x < -0.6) {
 if (aFace.x > 0.0 && aFace.x < ${(COMBED / 2).toFixed(1)}) transformed = faceTurn(transformed, uEye, -uFace.x * aFace.x * ${FIGURE.blinkAngle.toFixed(3)});
 if (aFace.x < ${(COMBED / 2).toFixed(1)}) transformed.y += uFace.y * aFace.y;
 if (aFace.z > 0.0) transformed = faceTurn(transformed, uJaw, -uFace.z * aFace.z * ${FIGURE.jawAngle.toFixed(3)});`,
-      )
-      // Strands run along each lock, whichever way it is combed. Eyes have no pores.
-      .replace('vSurfP = position;\n  vSurfN = normal;', `vSurfP = position;\n  vSurfN = normal;\n  if (aFace.x > ${(COMBED / 2).toFixed(1)}) { vSurfP = vec3(aFace.x - ${COMBED.toFixed(1)}, aFace.y, 0.0); vSurfN = vec3(0.0, 0.0, 1.0); }\n  else if (aFace.x < -0.6) vSurfP = vec3(0.0);`);
+      );
   });
   return { material, shadow, face, pulse };
 }

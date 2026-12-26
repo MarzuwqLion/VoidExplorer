@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Finish } from '../sculpt/figure';
+import { sheet } from '../sculpt/patch';
 import type { Vec3 } from '../sculpt/sdf';
 import type { Kit } from './bodyShape';
 import { seam } from './collar';
@@ -19,11 +20,11 @@ const TASSELS = 9;
 /** Seen from afar the turns are rough, and need to be this much fuller to meet. */
 const FULLER = 1.14;
 
-/** A scarf wound twice round the neck, resting on the neck of the jacket, with one end hanging down the chest. */
-export function scarf(k: Kit, fin: Finish): void {
+/** A scarf wound twice round the neck, resting on the neck of the jacket, with one end hanging down the chest unless it is tucked in. */
+export function scarf(k: Kit, fin: Finish, tucked = false): void {
   const fine = 1 / Math.sqrt(k.cell), nu = Math.round((k.far ? 22 : 46) * fine), nv = Math.round((k.far ? 12 : 30) * fine), line = seam(k, 0, 0.0165, nu);
   for (const t of TURNS) k.b.part(turn(t, line.map((q) => q.p), nv, k.far ? FULLER : 1), 'chest', [0, 0, 0], fin);
-  if (k.far) return;
+  if (k.far || tucked) return;
   // One end hangs from under both turns, gathered at the top.
   const rows = 9, wide = (v: number): number => END.top + (END.foot - END.top) * v ** 0.7, fall = Array.from({ length: rows + 1 }, (_, i) => k.b.probe(k.body, 'chest', [END.x + (i / rows) * 0.012, END.y + END.long * (1 - (2 * i) / rows), -0.32], [0, 0, 1], END.off));
   const at = (u: number, v: number): Vec3 => {
@@ -50,6 +51,28 @@ export function mantle(k: Kit, fin: Finish): void {
   }, Math.round((k.far ? 16 : 42) * fine), k.far ? 4 : 9, 0.005, fin);
   // Rolled and tied at the neck.
   if (!k.far) k.b.part(new THREE.SphereGeometry(1, 12, 8).scale(0.021, 0.017, 0.026), 'upperArmR', [-0.012, top, 0], { ...fin, color: shade(fin.color, 0.8) });
+}
+
+/** A hood. Its rim: height of the crown and of the feet at the sides, half its width, how far forward it stands at the top and at the feet; the seam behind: where it leaves the crown, where it is furthest back and where it ends (height and depth). All from the head joint (m). */
+const HOOD = { top: 0.268, foot: -0.085, wide: 0.127, front: -0.078, side: -0.03, seam: [[0.262, 0.05], [0.2, 0.158], [0.08, 0.17], [-0.03, 0.115], [-0.1, 0.13]] } as const;
+/** A wide hood of heavy cloth, with a seam from the crown down the back, that falls in folds onto the shoulders. */
+export function hood(k: Kit, fin: Finish): void {
+  const fine = 1 / Math.sqrt(k.cell), seamLine = new THREE.CatmullRomCurve3(HOOD.seam.map(([y, z]) => new THREE.Vector3(0, y, z))), mid = 0.52;
+  const p = sheet((u, v) => {
+    // u runs from the left shoulder over the crown to the right one, v from the rim to the seam.
+    const s = Math.abs(u - 0.5) * 2, side = Math.sign(u - 0.5) || 1, over = Math.min(1, s / mid) * (Math.PI / 2), down = Math.max(0, (s - mid) / (1 - mid)), turn = Math.min(1, Math.max(0, v)) * (Math.PI / 2);
+    const y0 = 0.13 + Math.cos(over) * (HOOD.top - 0.13) + (HOOD.foot - 0.13) * down, x0 = Math.sin(over) * HOOD.wide * (1 - 0.1 * Math.sin(down * Math.PI) + 0.12 * down * down), z0 = HOOD.front + (HOOD.side - HOOD.front) * s ** 1.5;
+    const back = seamLine.getPoint(Math.min(1, s)), e = Math.sin(turn), q = new THREE.Vector3(side * x0 * Math.cos(turn) ** 0.8, y0 + (back.y - y0) * e ** 1.5, z0 + (back.z - z0) * e);
+    // Long folds run down from the crown and crowd together toward the neck.
+    const slack = 0.0015 + 0.0085 * down + 0.004 * s, fold = Math.sin(v * 15 + 2.2 * Math.sin(s * 3 + side) + side) * 0.7 + Math.sin(v * 31 - s * 4 + side * 2) * 0.3;
+    return q.addScaledVector(new THREE.Vector3(q.x, (q.y - 0.12) * 0.4, q.z - 0.03).normalize(), slack * fold);
+  }, Math.round((k.far ? 12 : 30) * fine), Math.round((k.far ? 6 : 16) * fine), 0.006);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p.pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(p.nor, 3));
+  g.setIndex(p.idx);
+  k.b.part(g, 'head', [0, 0, 0], fin, [0, 0, 0], undefined, { bone: 'chest', share: (q) => THREE.MathUtils.smoothstep(-q.y, -0.03, 0.09) });
+  scarf(k, { ...fin, color: shade(fin.color, 0.82) }, true);
 }
 
 /** A closed roll of gathered cloth along a line round the neck. Its pleats run along it, winding slowly, and are darker in their depths. */

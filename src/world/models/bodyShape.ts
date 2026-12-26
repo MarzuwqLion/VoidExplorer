@@ -24,6 +24,8 @@ export interface Kit {
   coat?: Field;
 }
 
+/** Balls inside the joints, on bones that turn half as far as the limb. They change no shape, only what the skin follows, so that it does not cave in when a limb bends. */
+const BALL = { k: 0, pull: 2 }, ball = (r: number): Vec3 => [r, r, r];
 /** Bare body from the collar down: muscle masses melted together over the joints. */
 export function bodyField(make: Make, look: HumanoidLook, only?: 'trunk' | 'ArmL' | 'ArmR' | 'LegL' | 'LegR'): Field {
   const w = look.build, d = 0.5 + 0.5 * w;
@@ -50,6 +52,7 @@ export function bodyField(make: Make, look: HumanoidLook, only?: 'trunk' | 'ArmL
       s.ell('lowerLeg' + L, [0, 0.0, -0.014], [0.046 * d, 0.055, 0.047 * d], { k: 0.035 });
       s.cone('lowerLeg' + L, [0, 0, 0], [0, -0.4, 0.006], 0.049 * d, 0.034 * d, { k: 0.035 });
       s.ell('lowerLeg' + L, [0, -0.135, 0.022], [0.05 * d, 0.115, 0.05 * d], { k: 0.035 });
+      s.ell('knee' + L, [0, 0, 0], ball(0.044 * d), BALL);
     }
     if (!only || only === `Arm${L}`) {
       s.ell('upperArm' + L, [-m * 0.004, -0.034, 0.002], [0.047 * d, 0.078, 0.055 * d], { k: 0.045 });
@@ -57,6 +60,8 @@ export function bodyField(make: Make, look: HumanoidLook, only?: 'trunk' | 'ArmL
       s.ell('upperArm' + L, [0, -0.135, -0.014], [0.042 * d, 0.085, 0.045 * d], { k: 0.03 });
       s.cone('lowerArm' + L, [0, 0, 0], [0, -0.26, 0], 0.039 * d, 0.026 * d, { k: 0.03 });
       s.ell('lowerArm' + L, [m * 0.004, -0.075, 0], [0.042 * d, 0.085, 0.045 * d], { k: 0.03 });
+      s.ell('cap' + L, [0, -0.004, 0], ball(0.04 * d), BALL);
+      s.ell('elbow' + L, [0, 0, 0], ball(0.033 * d), { ...BALL, pull: 3 });
     }
   }
   return { solids: s.solids };
@@ -65,12 +70,12 @@ export function bodyField(make: Make, look: HumanoidLook, only?: 'trunk' | 'ArmL
 /** The form of a garment: the part of the body inside `region`, pushed out by `offset`, and cut along the region's edge. */
 export const garment = (k: Kit, region: Sculptor, offset: number): Field => ({ solids: region.solids, over: { field: k.body, offset, edge: 0, hem: offset } });
 /** Puts a garment on. What lies inside others worn over or under it is left out. paint can colour parts of it. */
-export function wear(k: Kit, f: Field, cell: number, fin: Finish, others: (Field | null | undefined)[] = [], soft?: number, paint?: SculptOptions['paint']): void {
-  k.b.sculpt(f, k.cell * cell, fin, { soft, under: others.filter((g) => !!g), paint });
+export function wear(k: Kit, f: Field, cell: number, fin: Finish, others: (Field | null | undefined)[] = [], soft?: number, paint?: SculptOptions['paint'], shielded = false): void {
+  k.b.sculpt(f, k.cell * cell, fin, { soft, under: others.filter((g) => !!g), paint, shielded });
 }
 
-type Rays = (u: number, v: number) => { o: Vec3; d: Vec3 };
-type Range = number | ((u: number) => number);
+export type Rays = (u: number, v: number) => { o: Vec3; d: Vec3 };
+export type Range = number | ((u: number) => number);
 const val = (r: Range, u: number): number => (typeof r === 'number' ? r : r(u));
 /** Rays aimed at a bone's axis: a = centre angle (0 front, + toward the figure's right, i.e. +x), half = spread, y from y0 to y1. */
 export function around(a: number, half: number, y0: Range, y1: Range, cz = 0, R = 0.24): Rays {
@@ -99,7 +104,7 @@ export function dome(c: Vec3, a: number, da: number, e: number, de: number, R = 
 
 /** Segment count for a fitted piece at this detail level. */
 const seg = (k: Kit, n: number): number => Math.max(2, Math.round(n / Math.sqrt(k.cell) / (k.far ? 1.35 : 1)));
-export function fit(k: Kit, field: Field, bone: string, map: Rays, shape: Omit<PatchShape, 'nu' | 'nv'> & { n: [number, number] }, fin: Finish, o: { soft?: number } = {}): void {
+export function fit(k: Kit, field: Field, bone: string, map: Rays, shape: Omit<PatchShape, 'nu' | 'nv'> & { n: [number, number] }, fin: Finish, o: { soft?: number; reach?: number } = {}): void {
   k.b.fit(field, bone, map, { ...shape, nu: shape.loop ? Math.max(8, seg(k, shape.n[0])) : seg(k, shape.n[0]), nv: Math.max(1, Math.round(shape.n[1] / Math.sqrt(k.cell))) }, fin, o);
 }
 

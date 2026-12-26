@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M59 Armour worth wearing
+Next up: M60 Feet that hold the ground
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -313,7 +313,14 @@ Next up: M59 Armour worth wearing
   - [x] noses, brows, eyes, cheeks and jaws differ clearly from person to person; nobody shares a silhouette (unit)
   - [x] hands with crisp fingers and nails, natural when folded, gesturing or holding something (unit)
   - [x] triangles per person at medium against M56: crew and settlers 0.97 to 1.09 (most 47,900, limit 48,000), raiders 0.96 to 0.99; low quality 0.96 to 1.09; 438 unit and 36 browser tests green (1 skipped), production build checked; screenshots reviewed
-- [ ] M59 Armour worth wearing
-  - [ ] the commander from every side: hard plates with worn edges and engraved lines over a woven pressure suit, a sealed neck, a helmet without a "face" on its back, real boots
-  - [ ] guards over shoulders, elbows and knees stay over the joint standing, aiming, running and crouching (unit)
-  - [ ] raiders in the same quality, still clearly scavengers; cost of a person stays under the same limits, on phones too; full suite green; screenshots reviewed
+- [x] M59 Armour worth wearing
+  - [x] the commander from every side: hard plates with worn edges and engraved lines over a woven pressure suit, a sealed neck, a helmet without a "face" on its back, real boots
+  - [x] guards over shoulders, elbows and knees stay over the joint standing, aiming, running and crouching (unit)
+  - [x] raiders in the same quality, still clearly scavengers; triangles per person at medium: commander 47,937 (limit 48,000), raiders 26,200 to 34,100; low quality 36,247 and 20,300 to 26,500; 455 unit and 36 browser tests green (1 skipped), production build checked; screenshots reviewed
+- [ ] M60 Feet that hold the ground
+  - [ ] a planted foot stays on its spot until it lifts: walking, jogging, sprinting, sidestepping, backing up, turning on the spot, starting and stopping, on slopes and steps too (unit)
+  - [ ] soles on the floor in every stance, heel to toe, boots that bend; crouching goes down on one knee; the body leans into starts and out of stops
+  - [ ] raiders and crew walk the same way; footstep sounds and prints fall where feet land; full suite green; screenshots reviewed
+- [ ] M61 Bodies with weight
+  - [ ] a dive roll that stays on the ground, falls that land on it, getting up again, a strike with the butt, no weapon standing on end beside the dead (unit: nothing below the floor)
+  - [ ] raiders fall in more than one way; full suite green; screenshots reviewed

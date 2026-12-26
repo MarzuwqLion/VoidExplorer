@@ -6,22 +6,19 @@ import { FigureBuilder } from '../sculpt/figure';
 import { Sculptor } from '../sculpt/sdf';
 import { dressUniform } from './uniform';
 import { LR, bodyField, type Kit } from './bodyShape';
-import { dressArmor, helmet } from './armorShape';
+import { dressArmor } from './armorShape';
+import { dressScrap } from './scrapShape';
+import { helmet } from './helmet';
 import { addGear } from './gearShape';
 import { JAW_HINGE, MOUTH, eyeAt, features } from './faceField';
 import type { Cut } from './hairLocks';
 import { sculptHead } from './headShape';
 import type { NoseShape } from './nose';
+import { buildRig, type JointName } from './rig';
 import { figureMaterial, type Face } from './figureMaterial';
 
+export type { JointName };
 export type Gear = 'rank' | 'coat' | 'datapad' | 'headset' | 'goggles' | 'gloves' | 'toolbelt' | 'sleeves' | 'vest' | 'satchel' | 'scarf';
-export type JointName =
-  | 'pelvis' | 'torso' | 'chest' | 'neck' | 'head'
-  | 'shoulderL' | 'upperArmL' | 'lowerArmL' | 'handL'
-  | 'shoulderR' | 'upperArmR' | 'lowerArmR' | 'handR'
-  | 'upperLegL' | 'lowerLegL' | 'footL'
-  | 'upperLegR' | 'lowerLegR' | 'footR';
-
 /** Face proportions, 1 = average unless noted. */
 export interface FaceShape {
   /** Width of the jaw at its corners and of the chin; how much further the chin reaches down and forward (m). */
@@ -67,10 +64,11 @@ export interface HumanoidLook {
   height?: number;
   helmet?: boolean;
   visor?: number;
-  stripe?: boolean;
+  /** Armour of the Corps. Without it, and without a uniform, it is the patched suit of a claim jumper. */
+  corps?: boolean;
   /** Cloth uniform instead of armour. */
   uniform?: boolean;
-  /** Fewer plates and wrapped forearms. */
+  /** Claim jumpers: fewer plates, and both forearms and shins wrapped. */
   light?: boolean;
   /** Mismatched plate colours, used in turn after the main one. */
   patches?: number[];
@@ -88,11 +86,12 @@ export interface HumanoidLook {
   figure?: { hips?: number; waist?: number; bust?: number; belly?: number };
   /** Signature items. */
   gear?: Gear[];
-  /** Raider extras. */
+  /** More of theirs. roundVisor: 1 plain, 2 with bars over the glass, 3 with a sight clamped to it. mark: which sign they daub on their plates. */
   cloak?: number;
   cloth?: number;
   antenna?: boolean;
-  roundVisor?: number;
+  roundVisor?: 1 | 2 | 3;
+  mark?: 0 | 1 | 2;
   /** How dirty they are, 0 to 1. */
   grime?: number;
   /** How they stand when idle. */
@@ -119,20 +118,6 @@ export interface Humanoid {
   setFar(far: boolean): void;
 }
 
-type Parent = JointName | null;
-/** Rest skeleton: name, parent, offset from the parent. bw scales shoulder and hip width. */
-function rest(bw: number): [JointName, Parent, number, number, number][] {
-  const out: [JointName, Parent, number, number, number][] = [
-    ['pelvis', null, 0, 0.95, 0], ['torso', 'pelvis', 0, 0.08, 0], ['chest', 'torso', 0, 0.24, 0], ['neck', 'chest', 0, 0.3, 0], ['head', 'neck', 0, 0.07, 0],
-  ];
-  for (const [s, L] of [[-1, 'L'], [1, 'R']] as const)
-    out.push(
-      [`shoulder${L}`, 'chest', s * 0.158 * bw, 0.245, 0], [`upperArm${L}`, `shoulder${L}`, s * 0.02, -0.02, 0], [`lowerArm${L}`, `upperArm${L}`, 0, -0.28, 0], [`hand${L}`, `lowerArm${L}`, 0, -0.26, 0],
-      [`upperLeg${L}`, 'pelvis', s * 0.092 * bw, -0.07, 0], [`lowerLeg${L}`, `upperLeg${L}`, 0, -0.42, 0], [`foot${L}`, `lowerLeg${L}`, 0, -0.42, 0],
-    );
-  return out;
-}
-
 const cache = new Map<string, THREE.BufferGeometry>();
 /** The sculpted mesh for a look, made once per look, detail level and quality. */
 function figureGeometry(look: HumanoidLook, bones: THREE.Matrix4[], names: Map<string, number>, far: boolean): THREE.BufferGeometry {
@@ -145,7 +130,8 @@ function figureGeometry(look: HumanoidLook, bones: THREE.Matrix4[], names: Map<s
   const limb: Kit['limb'] = (name, m) => bodyField(make, look, `${name}${LR(m)}`), trunk = bodyField(make, look, 'trunk'), hips = { solids: [trunk, limb('Leg', -1), limb('Leg', 1)].flatMap((f) => f.solids) };
   const kit: Kit = { b, make, look, body: bodyField(make, look), trunk, hips, limb, cell, far };
   if (look.uniform) dressUniform(kit);
-  else dressArmor(kit);
+  else if (look.corps) dressArmor(kit);
+  else dressScrap(kit);
   addGear(kit);
   if (look.helmet) helmet(kit);
   else sculptHead(b, make, look, cell, kit.trunk);
@@ -160,17 +146,7 @@ function figureGeometry(look: HumanoidLook, bones: THREE.Matrix4[], names: Map<s
 export function buildHumanoid(look: HumanoidLook): Humanoid {
   const root = new THREE.Group(), body = new THREE.Group();
   root.add(body);
-  const j = {} as Record<JointName, THREE.Bone>;
-  const names = new Map<string, number>(), bones: THREE.Bone[] = [];
-  for (const [name, parent, x, y, z] of rest(look.build)) {
-    const g = new THREE.Bone();
-    g.name = name;
-    g.position.set(x, y, z);
-    (parent ? j[parent] : body).add(g);
-    j[name] = g;
-    names.set(name, bones.length);
-    bones.push(g);
-  }
+  const { joints: j, bones, names } = buildRig(body, look.build);
   // Sculpt with arms and legs held apart so they never melt into the body or each other.
   for (const [k, z] of [['upperArm', FIGURE.sculptArms], ['upperLeg', FIGURE.sculptLegs]] as const) {
     j[`${k}L`].rotation.z = -z;
@@ -178,7 +154,7 @@ export function buildHumanoid(look: HumanoidLook): Humanoid {
   }
   root.updateMatrixWorld(true);
   const bind = bones.map((b) => b.matrixWorld.clone());
-  for (const b of bones) b.rotation.set(0, 0, 0);
+  for (const k in j) j[k as JointName].rotation.set(0, 0, 0);
   const near = figureGeometry(look, bind, names, false);
   const headAt = new THREE.Vector3().setFromMatrixPosition(bind[names.get('head')!]);
   const { material, shadow, face, pulse } = figureMaterial(look.helmet ? null : { eye: headAt.clone().add(new THREE.Vector3(...eyeAt(features(look)))), jaw: headAt.clone().add(new THREE.Vector3(...JAW_HINGE)), mouth: headAt.clone().add(new THREE.Vector3(...MOUTH)) });

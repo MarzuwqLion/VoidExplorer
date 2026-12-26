@@ -5,6 +5,7 @@ export const NAMES = {
   shipShort: 'Sojourner',
   corps: 'Armed Survey Corps',
   corpsShort: 'the Corps',
+  corpsMark: 'ASC',
   commander: 'Commander Kade',
   commanderShort: 'Kade',
   system: 'Oriel',
