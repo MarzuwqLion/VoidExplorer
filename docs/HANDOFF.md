@@ -44,6 +44,7 @@ This round (milestones M20 to M64) rebuilt how almost everything looks and moves
 | Star map close up | The dust breaks into fine ringlets near the ship; planets throw shadows through it | M67 | `src/world/dustDisc.ts`, `MAP_DUST` in `src/data/systemMap.ts` |
 | Bridge deck | The deck and the walkway mirror the ceiling lights and the lit lines on the walls | M68 | `src/world/deckShine.ts`, `DECK_SHINE` in `src/data/ambience.ts`, `SHELL_LAMPS` in `src/world/models/bridgeShell.ts` |
 | Mist | Ground mist lies low, breaks into wisps, takes the sun's light and pools when seen from above | M69 | `src/world/mist.ts`, `MIST` in `src/data/ambience.ts` |
+| Sharpness | The last pass sharpens the picture, more on phones where it is drawn small and stretched; sprint blur eased | M70 | `crisp()` in `src/core/postShaders.ts`, `SHARPEN` and `POST.runBlur` in `src/data/atmosphere.ts` |
 | Playing | One-file build and batch file | M64 | `Play Sojourner.bat`, `scripts/one-file.mjs` |
 
 `PLAN.md` has the detail and the measurements for every milestone. `DECISIONS.md` has the reason for each choice and how to reverse it. `tests/screenshots/M<n>/` has the pictures.
@@ -89,7 +90,6 @@ await page.screenshot({ path: 'korr.png' });
 - Fallen bodies can overlap small loose stones, and sink slightly into snow.
 - The dead Alpha can come to rest with one leg in the air.
 - Amara's upper slopes look soft, and one bare rock face near x 69, z 42 is plain.
-- The blur at the edges while sprinting is strong (`runBlur` in `src/data/atmosphere.ts`; about 0.65 may be better than 1).
 
 ## What to do next
 

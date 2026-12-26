@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { POST, type Grade } from '../data/atmosphere';
 import type { Quality } from '../data/quality';
+import { sharpenFor } from './quality';
 import { AO_BLUR_FRAG, BLOOM_PICK_FRAG, DOF_FRAG, DOWN_FRAG, FINAL_FRAG, FULLSCREEN_VERT, SHAFT_FRAG, UP_FRAG, aoFrag } from './postShaders';
 
 /** Live screen effects a scene drives each frame. */
@@ -75,16 +76,17 @@ export class Pipeline {
         uAo: { value: 0 }, uBloom: { value: 0 }, uShaft: { value: new THREE.Vector3() }, uDof: { value: 0 },
         uLift: { value: new THREE.Vector3() }, uGain: { value: new THREE.Vector3(1, 1, 1) },
         uSat: { value: 1 }, uContrast: { value: 1 }, uVignette: { value: 0 }, uGrain: { value: 0 },
-        uRun: { value: 0 }, uHit: { value: 0 }, uTime: { value: 0 }, uRes: { value: new THREE.Vector2(1280, 720) },
+        uRun: { value: 0 }, uHit: { value: 0 }, uTime: { value: 0 }, uRes: { value: new THREE.Vector2(1280, 720) }, uSharp: { value: 0 },
       },
       { toneMapped: true },
     );
   }
 
   /** (Re)build the targets for a pixel size and quality level. Cheap when nothing changed. */
-  setSize(w: number, h: number, q: Quality): void {
+  setSize(w: number, h: number, q: Quality, shown = 1): void {
     w = Math.max(16, Math.round(w));
     h = Math.max(16, Math.round(h));
+    this.final.uniforms.uSharp.value = sharpenFor(shown);
     if (w === this.w && h === this.h && q === this.q) return;
     if (q !== this.q && q.ao) {
       this.ao?.dispose();

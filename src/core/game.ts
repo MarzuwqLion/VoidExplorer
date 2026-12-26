@@ -179,7 +179,7 @@ export class Game {
       this.renderer.setSize(w, h, false);
       // The scene may render smaller than the canvas; the last pass scales it up.
       const k = ratio * (active.auto ? this.scaler.scale : 1);
-      this.pipeline.setSize(w * k, h * k, active.q);
+      this.pipeline.setSize(w * k, h * k, active.q, k / (window.devicePixelRatio || 1));
     }
     if (this.scene) {
       this.scene.camera.aspect = w / h;

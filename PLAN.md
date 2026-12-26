@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M70 A crisp picture on small screens (sharpen the picture by how much it is stretched; soften the blur at the screen edge while sprinting).
+Next up: M71 A sky that moves (clouds drift and are lit as they go, their shadows slide over Amara, Korr's aurora sways).
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -380,4 +380,11 @@ Next up: M70 A crisp picture on small screens (sharpen the picture by how much i
   - [x] The other mist on Amara (the canyon, the station) and Korr's (the landing canyon, the yard) still reads as mist (looked at, low and medium)
   - [x] Draw calls unchanged: still one mesh (unit test)
   - [x] Unit tests: the mist's shape numbers, the shader takes the sun's direction, one mesh, fewer puffs at lower quality (5 new, 670 in all)
+  - [x] Full suite green (37 passed, 1 skipped by design), production build checked
+- [x] M70 A crisp picture on small screens
+  - [x] Drawn at phone resolution (the scene at 0.55 of the canvas), the picture is visibly crisper with sharpening than without: cliff strata, grass, armour, lettering (looked at full size, Amara and Korr, low)
+  - [x] No halos or ringing at hard edges: helmet against the sky, lamps at night (looked at full size)
+  - [x] At full resolution the change is mild and harms nothing (medium, looked at full size)
+  - [x] The blur at the screen edge while sprinting leaves the scene readable (before and after)
+  - [x] Unit tests: strength by how much the picture is stretched, the weights cannot divide by nothing, sharpening comes before blur and bloom (4 new, 674 in all)
   - [x] Full suite green (37 passed, 1 skipped by design), production build checked

@@ -157,7 +157,7 @@ uniform sampler2D tMap; uniform sampler2D tAo; uniform sampler2D tBloom; uniform
 uniform float uAo; uniform float uBloom; uniform vec3 uShaft; uniform float uDof;
 uniform vec3 uLift; uniform vec3 uGain;
 uniform float uSat; uniform float uContrast; uniform float uVignette; uniform float uGrain;
-uniform float uRun; uniform float uHit; uniform float uTime; uniform vec2 uRes;
+uniform float uRun; uniform float uHit; uniform float uTime; uniform vec2 uRes; uniform float uSharp;
 varying vec2 vUv;
 ${SAFE}
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -171,10 +171,22 @@ vec3 scene(vec2 uv) {
   }
   return c;
 }
+// Bright light is squeezed under 1 while sharpening, so a lamp next to a dark wall does not ring.
+vec3 squash(vec3 c) { return c / (1.0 + max(c.r, max(c.g, c.b))); }
+vec3 unsquash(vec3 c) { return c / max(1.0 - max(c.r, max(c.g, c.b)), 1e-3); }
+/** Sharpens by contrast: soft detail most, hard edges least, so nothing gains a halo. Taps are one scene pixel apart. */
+vec3 crisp(vec2 uv, vec3 mid) {
+  vec2 t = 1.0 / uRes;
+  vec3 m = squash(mid), a = squash(scene(uv - vec2(0.0, t.y))), b = squash(scene(uv - vec2(t.x, 0.0))), d = squash(scene(uv + vec2(t.x, 0.0))), e = squash(scene(uv + vec2(0.0, t.y)));
+  vec3 lo = min(m, min(min(a, b), min(d, e))), hi = max(m, max(max(a, b), max(d, e)));
+  vec3 w = -sqrt(clamp(min(lo, 1.0 - hi) / max(hi, 1e-4), 0.0, 1.0)) * uSharp;
+  return unsquash(clamp((m + (a + b + d + e) * w) / (1.0 + 4.0 * w), 0.0, 0.999));
+}
 void main() {
   vec2 c = vUv - 0.5;
   float r = length(c * vec2(uRes.x / uRes.y, 1.0)) / 0.9;
   vec3 col = scene(vUv);
+  if (uSharp > 0.001) col = crisp(vUv, col);
   // Four taps between texels melt the pattern the half-size blur leaves.
   // The blur is half size with sampling noise that cancels out over 3 x 3 of its pixels.
   if (uDof > 0.001) { vec2 t = 2.0 / uRes; vec4 d = vec4(0.0); for (int i = 0; i < 9; i++) d += texture2D(tDof, vUv + vec2(float(i % 3 - 1), float(i / 3 - 1)) * t) / 9.0; col = mix(col, d.rgb, smoothstep(0.04, 0.3, d.a)); }

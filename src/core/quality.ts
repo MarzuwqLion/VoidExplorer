@@ -1,3 +1,4 @@
+import { SHARPEN } from '../data/atmosphere';
 import { ADAPT, GPU_HINTS, QUALITY, type Quality, type QualityId, type QualitySetting } from '../data/quality';
 
 export interface DeviceInfo {
@@ -27,6 +28,12 @@ export function readDevice(gl: WebGLRenderingContext | WebGL2RenderingContext | 
 
 /** Quality in force right now. World builders read this when a scene is made. */
 export const active: { q: Quality; auto: boolean } = { q: QUALITY.medium, auto: false };
+
+/** Sharpening weight for a picture drawn at `shown` of the screen's real pixels per side: the more it is stretched, the more it needs. */
+export function sharpenFor(shown: number): number {
+  const stretch = Math.min(1, Math.max(0, (1 - shown) / (1 - SHARPEN.small)));
+  return SHARPEN.peak * (SHARPEN.full + (1 - SHARPEN.full) * stretch);
+}
 
 /** Resolve the setting (or a ?quality= override used by tests and support) to a level. */
 export function resolveQuality(setting: QualitySetting, device: DeviceInfo, override: string | null): void {
