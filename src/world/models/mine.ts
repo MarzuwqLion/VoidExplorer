@@ -5,6 +5,7 @@ import type { Finish } from '../meshBuilder';
 import type { Kit } from './kit';
 import type { ModelBox } from './outpost';
 import { housing } from './hall';
+import { rover } from './rover';
 import { shade } from './shapes';
 
 type Build = (k: Kit, b: ModelBox) => void;
@@ -126,22 +127,6 @@ const crusher: Build = (k, { w, h, d }) => {
   k.at(new THREE.CylinderGeometry(w * 0.68, w * 0.42, h * 0.42, 4, 1, true).rotateY(Math.PI / 4), { ...c, color: 0x9a5024 }, 0, h * 0.8, 0).at(new THREE.CylinderGeometry(w * 0.64, w * 0.4, h * 0.4, 4, 1, true).scale(-1, 1, 1).rotateY(Math.PI / 4), BLACK, 0, h * 0.8, 0);
   k.cyl(STEEL, 0, h * 0.34, d / 2 - 0.02, 0.46, 0.18, { rot: [Math.PI / 2, 0, 0], seg: 24 }).cyl(DARK, 0, h * 0.34, d / 2 + 0.05, 0.16, 0.14, { rot: [Math.PI / 2, 0, 0] });
   k.vent(DARK, 0, h * 0.4, -d / 2 + 0.1, 1.1, 0.6, Math.PI).box(RED, w * 0.34, h * 0.62, d / 2 - 0.1, 0.14, 0.14, 0.08, 0.02).pipe(RUBBER, [[-w / 2 + 0.2, 0.3, d / 2 - 0.1], [-w / 2 - 0.02, 0.6, d / 2 - 0.02], [-w / 2 + 0.1, 1.1, d / 2 - 0.12]], 0.045);
-};
-
-/** Wrecked rover: burnt chassis on three wheels, bent roll cage and an open engine bay. */
-const rover: Build = (k, { w, h, d }) => {
-  const c: Finish = { color: 0x7d8488, surf: 'paint', rough: 0.75 }, burnt: Finish = { color: 0x23211f, surf: 'metal', rough: 0.9 };
-  k.box(burnt, 0, h * 0.36, 0, w - 0.3, 0.3, d - 0.7, 0.05, [0, 0, 0.05]).box(c, -w * 0.28, h * 0.68, 0, w * 0.36, h * 0.52, d - 0.62, 0.1, [0, 0, 0.04]).box({ ...c, color: 0x9a5a2c }, -w * 0.28, h * 0.62, 0, w * 0.37, 0.12, d - 0.6, 0.02, [0, 0, 0.04]);
-  k.box(c, w * 0.3, h * 0.6, 0, w * 0.34, h * 0.3, d - 0.7, 0.06, [0, 0, 0.05]).box(burnt, w * 0.3, h * 0.78, 0, w * 0.26, 0.05, d - 1.0, 0.01, [0, 0, 0.05]);
-  for (const s of [-1, 1]) {
-    k.pipe({ color: 0x4a4e52, surf: 'metal' }, [[-w * 0.08, h * 0.5, s * 0.72], [-w * 0.02, h * 1.35, s * 0.62], [w * 0.16, h * 1.3 - (s > 0 ? 0.3 : 0), s * 0.6], [w * 0.22, h * 0.6, s * 0.7]], 0.045);
-    k.box(BLACK, -0.1, h * 0.72, s * 0.4, 0.5, 0.36, 0.5, 0.08);
-  }
-  k.pipe({ color: 0x4a4e52, surf: 'metal' }, [[-w * 0.02, h * 1.35, -0.62], [-w * 0.02, h * 1.33, 0.62]], 0.04);
-  for (const [x, z] of [[-1.3, 1], [1.3, 1], [-1.3, -1]]) k.cyl(RUBBER, x, 0.44, z * (d / 2 - 0.08), 0.47, 0.32, { rot: [Math.PI / 2, 0, 0], seg: 22, bevel: 0.08 }).cyl(STEEL, x, 0.44, z * (d / 2 + 0.06), 0.24, 0.08, { rot: [Math.PI / 2, 0, 0], seg: 12 });
-  // The fourth wheel lies beside its bare axle.
-  k.pipe(STEEL, [[1.3, 0.4, -0.5], [1.3, 0.3, -d / 2 + 0.1]], 0.06).cyl(RUBBER, 1.15, 0.17, -d / 2 + 0.2, 0.47, 0.32, { seg: 22, bevel: 0.08, rot: [0.08, 0, 0.05] });
-  k.pipe(RUBBER, [[w * 0.3, h * 0.8, 0.2], [w * 0.4, h * 1.0, 0.35], [w * 0.5, h * 0.5, 0.5]], 0.03).box({ ...WARM, glow: 0.7 }, w * 0.47, h * 0.62, -0.5, 0.05, 0.12, 0.2, 0.02);
 };
 
 /** Stacked sandbags. */

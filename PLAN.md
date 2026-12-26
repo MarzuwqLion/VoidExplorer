@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M56 Rover wrecks, Amara's station and closer talks
+Next up: M57 Hair in locks and faces that hold up in close-up
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -300,8 +300,12 @@ Next up: M56 Rover wrecks, Amara's station and closer talks
   - [x] the machine hall has cladding, canopies, ladders, ducts, numbered bays and lit doors
   - [x] rocks and trees no longer grow through the rover wrecks in the canyon (unit)
   - [x] draw calls 175 on Korr and 163 on Amara (limit 300); full suite green: 339 unit, 36 browser (1 skipped), preview; screenshots reviewed (tests/screenshots/M55/korr.png)
-- [ ] M56 Rover wrecks, Amara's station and closer talks
-  - [ ] the rover wrecks have treaded wheels, suspension, a burnt engine, seats, a roll cage and a roped load; each has its own colour and number
-  - [ ] Amara's station looks lived in: named modules, power and water, cables, a work shelter, and wear on the ground between them; the way through stays clear (unit)
-  - [ ] conversations frame faces closer, clear of the text on every screen size
-  - [ ] draw calls within 300; full suite green; screenshots reviewed
+- [x] M56 Rover wrecks, Amara's station and closer talks
+  - [x] the rover wrecks have treaded wheels, suspension, a burnt engine, seats, a roll cage and a roped load; each has its own colour and number
+  - [x] Amara's station looks lived in: named modules, power and water, cables, a work shelter, and wear on the ground between them; the way through stays clear (unit)
+  - [x] conversations frame faces closer, clear of the text on every screen size
+  - [x] draw calls 191 on Amara and 186 on Korr at medium, 172 at most on low (limit 300); full suite green: 347 unit, 36 browser (1 skipped), preview; screenshots reviewed (tests/screenshots/M56)
+- [ ] M57 Hair in locks and faces that hold up in close-up
+  - [ ] every hairstyle is built from overlapping locks with strands along each one; no gaps at the back, nothing through the face (unit)
+  - [ ] mouth corners, collars and straps are clean in close-up
+  - [ ] cost of a person stays near M55, on phones too; full suite green; screenshots reviewed

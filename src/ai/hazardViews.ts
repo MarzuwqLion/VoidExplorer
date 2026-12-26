@@ -3,6 +3,7 @@ import { FOREMAN, SPITTER } from '../data/enemies';
 import { HAZARD_LOOK as H } from '../data/fx';
 import { Beams } from '../world/beams';
 import type { GroundFn } from '../world/fx';
+import { dimInHaze } from '../world/haze';
 import { NOISE_GLSL } from '../world/skyShader';
 import { glowTexture } from '../world/space';
 import { ammoCrate } from '../world/models/ammoCrate';
@@ -81,7 +82,7 @@ export class HazardViews {
     this.crates.castShadow = this.crates.receiveShadow = true;
     const dg = new THREE.BufferGeometry();
     dg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(H.maxLasers * 3), 3));
-    this.dots = new THREE.Points(dg, new THREE.PointsMaterial({ size: H.dotSize, map: typeof document === 'undefined' ? null : glowTexture('rgba(255,200,180,1)', 'rgba(255,30,10,0)', 64), color: 0xff6a50, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    this.dots = new THREE.Points(dg, dimInHaze(new THREE.PointsMaterial({ size: H.dotSize, map: typeof document === 'undefined' ? null : glowTexture('rgba(255,200,180,1)', 'rgba(255,30,10,0)', 64), color: 0xff6a50, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
     this.group.add(this.blobs, this.pools, this.warns, this.walls, this.crates, this.dots, this.beams.mesh);
     for (const o of this.group.children) o.frustumCulled = false;
     this.dots.visible = false;

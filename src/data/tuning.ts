@@ -36,7 +36,7 @@ export const FEEL = {
   /** Roadie run camera roll sway per stride (deg). */
   runRoll: 1.3,
   /** Dialogue camera field of view (deg). */
-  dialogueFov: 30,
+  dialogueFov: 25,
   /** Dialogue camera blend time (s). */
   dialogueBlend: 0.4,
   /** Mouse look, degrees per pixel at sensitivity 1.0. */
@@ -192,13 +192,13 @@ export const RENDER = { maxPixelRatio: 1.5, shadowMapSize: 2048, maxDrawCalls: 3
 /** Camera distance from the commander's head (m) at which they are gone, and at which they are whole again. */
 export const CAMERA_FADE = [0.42, 0.85] as const;
 
-export const DIALOGUE_CAM = { back: 1.0, side: 0.95, rise: 0.02, speakerDeg: 7, commanderMaxDeg: 21, drop: 0.17, probe: 0.2, minBack: 0.55 };
+export const DIALOGUE_CAM = { back: 0.9, side: 0.95, rise: 0.02, speakerDeg: 5.5, commanderMaxDeg: 21, drop: 0.17, probe: 0.2, minBack: 0.55 };
 
 /** Closer conversation shots: distance from the speaker (m), room kept to the commander (m), least useful distance (m),
  * angle off the line between them (deg), lens (deg), how far off centre the speaker sits (deg), how far below the eyes the
  * camera aims (m), and every how many lines the shot goes wide again. roomShare is how much of
  * the wide shot's distance must be free behind the commander before it is used. drift is a slow push toward the speaker (m/s, most). */
-export const TALK_SHOTS = { dist: 1.45, gap: 0.5, minDist: 0.8, angle: 27, rise: -0.02, probe: 0.12, fov: 29, offDeg: 7.5, drop: 0.07, wideEvery: 3, roomShare: 0.8, drift: 0.022, driftMax: 0.16, blur: 0.9, blurFade: 5 };
+export const TALK_SHOTS = { dist: 1.28, gap: 0.5, minDist: 0.8, angle: 27, rise: -0.02, probe: 0.12, fov: 29, offDeg: 7.5, drop: 0.07, wideEvery: 3, roomShare: 0.8, drift: 0.022, driftMax: 0.16, blur: 0.9, blurFade: 5 };
 
 /** The upgrade counter: the quartermaster seen from dist (m), angle to the side of face-on (degrees), rise and drop (m), with the head this share of the half-width right of centre, clear of the offers. */
 export const COUNTER_SHOT = { dist: 1.9, angle: 22, rise: -0.06, fov: 31, place: 0.62, drop: 0.17 };

@@ -22,6 +22,9 @@ export class MeshBuilder {
   private surf: number[] = [];
   private sway: number[] = [];
   private idx: number[] = [];
+  private frame: THREE.Matrix4 | null = null;
+  private fp = new THREE.Vector3();
+  private fn = new THREE.Vector3();
 
   get vertices(): number {
     return this.pos.length / 3;
@@ -29,6 +32,7 @@ export class MeshBuilder {
 
   vertex(p: THREE.Vector3, n: THREE.Vector3, c: C3, f: Finish, sway = 0): number {
     const s = SURFACES[f.surf];
+    if (this.frame) [p, n] = [this.fp.copy(p).applyMatrix4(this.frame), this.fn.copy(n).transformDirection(this.frame)];
     this.pos.push(p.x, p.y, p.z);
     this.nor.push(n.x, n.y, n.z);
     this.col.push(c.r, c.g, c.b);
@@ -38,6 +42,15 @@ export class MeshBuilder {
   }
   tri(a: number, b: number, c: number): void {
     this.idx.push(a, b, c);
+  }
+
+  /** Moves and turns everything added by draw as one piece. Frames nest. */
+  within(m: THREE.Matrix4, draw: () => void): this {
+    const outer = this.frame;
+    this.frame = outer ? outer.clone().multiply(m) : m;
+    draw();
+    this.frame = outer;
+    return this;
   }
 
   /** Add any geometry. sway may be a function of the placed position. */

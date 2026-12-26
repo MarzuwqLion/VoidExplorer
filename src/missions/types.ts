@@ -5,6 +5,7 @@ import type { MissionPlanet } from '../data/names';
 import type { AmbientId } from '../core/synth';
 import type { SoundId } from '../data/sounds';
 import type { XZ } from '../data/layouts';
+import type { SiteDress } from '../data/camp';
 import type { PaintJob } from '../data/markings';
 import type { WaterDef } from '../world/water';
 
@@ -32,6 +33,8 @@ export interface PlanetLevel {
   snowAt?: (x: number, z: number) => number;
   /** Painted signs, bands and stains on walls and floors. */
   paint?: PaintJob;
+  /** Cables, boards, strung lamps and signposts that tie a settlement together. */
+  site?: SiteDress;
   /** Fixed work lights (interiors). */
   lamps?: { x: number; y: number; z: number; color: number; intensity: number; range: number }[];
 }

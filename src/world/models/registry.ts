@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { surface } from '../surfaces';
+import { CAMP_MODELS, bannerPole, weatherMast, windsock } from './camp';
 import { Kit } from './kit';
 import { MINE, floodMast, listeningMast, stairs } from './mine';
 import { OUTPOST, beaconTower, type ModelBox } from './outpost';
@@ -10,8 +11,8 @@ import { STATIONS } from './bridgeStations';
 export function kitMaterial(): THREE.MeshStandardMaterial {
   return surface('panel', { perVertex: true, vertexColors: true });
 }
-const TOWERS: Record<string, (k: Kit, h: number) => void> = { beacon: beaconTower, flood: floodMast, mast: listeningMast };
-const BOXES = { ...OUTPOST, ...MINE, ...PLANT, ...STATIONS };
+const TOWERS: Record<string, (k: Kit, h: number) => void> = { beacon: beaconTower, flood: floodMast, mast: listeningMast, weather: weatherMast, banner: bannerPole, windsock };
+const BOXES = { ...OUTPOST, ...CAMP_MODELS, ...MINE, ...PLANT, ...STATIONS };
 /** Models drawn along x. A box that is longer in z gets them turned a quarter. */
 const LONG = new Set(['wall', 'housing', 'rail', 'gate', 'frame', 'deck', 'conveyor', 'barrier', 'furnace']);
 

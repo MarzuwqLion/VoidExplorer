@@ -30,6 +30,12 @@ export function setHaze(d: HazeDef | null): void {
   Object.assign(haze.height.value, { x: d?.density ?? 0, y: d?.falloff ?? 0.1, z: d?.base ?? 0 });
 }
 
+/** For light that is added to the picture. Haze dims it; taking on the haze's colour, as solid things do, would paint its whole shape. */
+export function dimInHaze<T extends THREE.Material>(m: T): T {
+  m.defines = { ...m.defines, HAZE_FADES: 1 };
+  return m;
+}
+
 const UNIFORMS = { hazeSunDir: haze.sunDir, hazeSunColor: haze.sunColor, hazeHeight: haze.height } as unknown as Record<string, THREE.IUniform>;
 let installed = false;
 
@@ -66,7 +72,11 @@ export function installHaze(): void {
  float hzT = hazeHeight.x * exp( - hazeHeight.y * max( cameraPosition.y - hazeHeight.z, 0.0 ) ) * hzI * hzLen;
  fogFactor = 1.0 - ( 1.0 - fogFactor ) * exp( - clamp( hzT, 0.0, 20.0 ) );
  float hzS = pow( max( dot( hzW / max( hzLen, 1e-3 ), hazeSunDir ), 0.0 ), 6.0 );
- gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor + hazeSunColor * hzS, fogFactor );
+ #ifdef HAZE_FADES
+  gl_FragColor.rgb *= 1.0 - fogFactor;
+ #else
+  gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor + hazeSunColor * hzS, fogFactor );
+ #endif
 #endif`;
   Object.assign(THREE.UniformsLib.fog, UNIFORMS);
   for (const s of Object.values(THREE.ShaderLib) as { uniforms: Record<string, THREE.IUniform> }[]) if (s.uniforms?.fogColor) Object.assign(s.uniforms, UNIFORMS);

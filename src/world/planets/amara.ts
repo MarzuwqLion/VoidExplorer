@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { PlanetLevel } from '../../missions/types';
+import { CAMP, CAMP_PAINT } from '../../data/camp';
 import { AMARA, type XZ } from '../../data/layouts';
 import { ROCK } from '../../data/flora';
 import { fbm, valueNoise } from '../../core/rng';
@@ -166,8 +167,16 @@ const COL = {
   rockA: new THREE.Color(0x9a7060), rockB: new THREE.Color(0xc89c70), moss: new THREE.Color(0x3c7c66), sand: new THREE.Color(0xcab48a),
   bed: new THREE.Color(0x4a6a68), dirt: new THREE.Color(0x9c8258), clay: new THREE.Color(0x8a6244), floor: new THREE.Color(0x3e6e5a),
 };
-/** How far feet and weather have worn the ground bare: trails, and patches where the noise n runs high. */
-const worn = (x: number, z: number, n: number): number => Math.max(1 - ss(-0.2, 1.4, Math.min(along(x, z, returnPath).d - 0.6, along(x, z, trail).d - 0.3 - 1.2 * n)), 0.75 * ss(0.62, 0.74, n));
+const W = CAMP.wear, campLines = W.lines.map((l) => route(l.map((p) => p3(p, 0))));
+/** How bare the ground is inside the station: thin all over, down to soil where people walk and stand. */
+function campWear(x: number, z: number, n: number): number {
+  const far = dist(x, z, PL.station);
+  if (far > W.radius + W.fade) return 0;
+  const line = Math.min(...campLines.map((l) => along(x, z, l).d - W.width), ...W.spots.map((s) => dist(x, z, s) - s.r)) - 1.1 * (n - 0.5) - 0.5 * nz(x, z, 0.9, 23);
+  return Math.max(1 - ss(-0.1, W.edge, line), W.thin * (1 - ss(W.radius, W.radius + W.fade, far)) * (0.6 + 0.8 * n));
+}
+/** How far feet and weather have worn the ground bare: trails, the station, and patches where the noise n runs high. */
+const worn = (x: number, z: number, n: number): number => Math.max(1 - ss(-0.2, 1.4, Math.min(along(x, z, returnPath).d - 0.6, along(x, z, trail).d - 0.3 - 1.2 * n)), 0.75 * ss(0.62, 0.74, n), campWear(x, z, n));
 function color(x: number, z: number, h: number, slope: number): THREE.Color {
   const c = new THREE.Color();
   const n = fbm(x * 0.05, z * 0.05, SEED + 21, 3);
@@ -209,6 +218,8 @@ export function amaraLevel(): PlanetLevel {
     weather: 'pollen',
     water: { y: -2, x0: -420, x1: -88, z0: -420, z1: 420 },
     rockTop: { color: ROCK.moss },
-    keepClear: [...A.nodes, ...Object.values(A.npcs), ...A.cores],
+    keepClear: [...A.nodes, ...Object.values(A.npcs), ...A.cores, ...W.spots],
+    site: CAMP.dress,
+    paint: { zones: [], signs: [], floor: [], strips: [], floorY: 0, serials: [], camp: { ...CAMP_PAINT, posts: CAMP.dress.posts } },
   };
 }

@@ -1,5 +1,6 @@
 import type { Prim, BoxPrim } from '../level';
 import { Rng } from '../../core/rng';
+import { CAMP } from '../../data/camp';
 import { AMARA, type XZ } from '../../data/layouts';
 
 const A = AMARA, PL = AMARA.places, RV = AMARA.ravine;
@@ -81,10 +82,7 @@ export function amaraProps(o: AmaraPropOpts): Prim[] {
 
   // --- Landfall Station: three habitat modules around the beacon, crates, planter bed and workbench. ---
   const S = A.beacon;
-  for (const [ox, oz] of [[-10.5, -1], [-2, 12], [11, -10]]) {
-    const x = S.x + ox, z = S.z + oz, rot = Math.atan2(S.x - x, S.z - z);
-    box(x, z, 6, 3, 4, C.white, { rotY: rot, cover: true, mat: 'concrete', model: 'habitat' });
-  }
+  for (const m of CAMP.modules) box(m.x, m.z, 6, 3, 4, m.trim, { rotY: Math.atan2(S.x - m.x, S.z - m.z), cover: true, mat: 'concrete', model: 'habitat' });
   out.push({ kind: 'cyl', id: 'beacon', x: S.x, z: S.z, r: 0.45, rTop: 0.25, h: 9, color: C.metal, mat: 'metal', model: 'beacon' });
   out.push({ kind: 'cyl', id: 'beacon-light', x: S.x, z: S.z, y: g(S.x, S.z) + 9, r: 0.45, h: 0.7, color: C.dark, mat: 'metal', solid: false, noShadow: true });
   for (const [ox, oz, t] of [[-6.5, -6.5, 0], [-5.2, -7.6, 1], [7, 6.2, 0], [8.3, 7.4, 1], [-10.5, 7.5, 0], [5.5, -6.2, 0], [14, 7, 1]]) {
@@ -97,6 +95,13 @@ export function amaraProps(o: AmaraPropOpts): Prim[] {
   glow(bedX, bedZ - 1.6, 4, C.glowA);
   const P = A.npcs.park;
   box(P.x + 2.1, P.z, 1.0, 0.95, 2.4, C.metal, { mat: 'metal', model: 'bench' });
+  // What people have added since they landed. Open things only stop people at their posts.
+  for (const p of CAMP.pieces) {
+    const rotY = (p.yaw * Math.PI) / 180, cos = Math.cos(rotY), sin = Math.sin(rotY), post = CAMP.posts[p.model];
+    box(p.x, p.z, p.w, p.h, p.d, p.color ?? 0, { rotY, model: p.model, ...(p.up ? { y: g(p.x, p.z) + p.up } : {}), ...(p.solid ? {} : { solid: false, noNav: true }) });
+    for (const [u, v] of post?.at ?? []) out.push({ kind: 'cyl', x: p.x + u * p.w * cos + v * p.d * sin, z: p.z - u * p.w * sin + v * p.d * cos, r: post.r, h: p.h, color: 0, draw: false });
+  }
+  for (const m of CAMP.masts) out.push({ kind: 'cyl', x: m.x, z: m.z, r: 0.12, h: m.h, color: 0, model: m.model });
 
   // --- Meadow scatter: trees, rocks and glowing plants, kept off the walking line. ---
   const trailPts: XZ[] = [PL.lz, PL.station, PL.grove, RV.entry];

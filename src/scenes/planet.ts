@@ -6,6 +6,7 @@ import { PRESS_SPARKS, SUIT_LAMP } from '../data/ambience';
 import { buildScatter } from '../world/scatter';
 import { dressCliffs, type VineSpot } from '../world/cliffs';
 import { buildPaintwork } from '../world/paintwork';
+import { buildSite, siteFootprints } from '../world/site';
 import { screeRocks } from '../world/scree';
 import { useLamps } from '../world/lampLight';
 import { lightSite } from '../world/lamps';
@@ -101,7 +102,7 @@ export class PlanetScene extends FieldScene {
     this.three.add(lv.group);
     this.light = new PlanetLight(g.renderer, this.planet, this.three, this.post);
     this.onExit(() => this.light.dispose());
-    if (level.water) this.grow(buildGroundMap(level.terrain, (terrain.children[0] as THREE.Mesh).geometry, world.level.prims, COVER.slope), vines);
+    if (level.water) this.grow(buildGroundMap(level.terrain, (terrain.children[0] as THREE.Mesh).geometry, [...world.level.prims, ...siteFootprints(level.site)], COVER.slope), vines);
     this.camera.far = 1200;
     this.three.add(this.beam.mesh);
     // Work lights, mist, shafts, steam, motes and the flock; ground scatter and drifts.
@@ -109,7 +110,7 @@ export class PlanetScene extends FieldScene {
       this.fx.sparks.spray(at, THREE.Object3D.DEFAULT_UP, PRESS_SPARKS.n, PRESS_SPARKS.speed, PRESS_SPARKS.color);
       g.audio.play('press_strike', { volume: loud });
     });
-    this.three.add(this.ambience.group, buildScatter(this.planet, level.terrain, world.physics, world.level.prims), buildPaintwork(world.level.prims, level.paint));
+    this.three.add(this.ambience.group, buildScatter(this.planet, level.terrain, world.physics, world.level.prims), buildPaintwork(world.level.prims, level.paint, ground), buildSite(level.site, ground));
     if (level.snowAt) this.three.add((this.tracks = new Tracks(level.roads ?? [], ground, level.snowAt)).group);
     if (level.weather === 'snow') {
       const nav = world.nav, terrain = level.terrain;

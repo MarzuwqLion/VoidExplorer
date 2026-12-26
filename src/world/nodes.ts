@@ -5,6 +5,7 @@ import { NAMES } from '../data/names';
 import { BULB } from '../data/flora';
 import { HARVEST } from '../data/tuning';
 import { Rng } from '../core/rng';
+import { dimInHaze } from './haze';
 import { glow } from './materials';
 import { archLeaf, podGeometry } from './flora/plants';
 import { rockGeometry } from './flora/rocks';
@@ -81,7 +82,7 @@ export class ScanBeam {
   constructor() {
     this.mesh = new THREE.Mesh(
       new THREE.CylinderGeometry(0.03, 0.08, 1, 6, 1, true).translate(0, 0.5, 0).rotateX(Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }),
+      dimInHaze(new THREE.MeshBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false })),
     );
     this.mesh.visible = false;
   }

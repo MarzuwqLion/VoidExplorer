@@ -219,6 +219,14 @@ vec3 surf(vec2 uv) {
     float h = smoothstep(0.0, 0.42, a.y) * (0.45 + 0.35 * sin(a.x * 16.0 + a.z * 6.28)) + 0.22 * sin(b.x * 14.0 + b.z * 6.28) + 0.2, g = fbm(uv, vec2(4.0), 4);
     return vec3(h, 0.04 + h * 0.55 + g * 0.2, 0.5);
   }
+  if (uLayer == 23) {
+    // Sawn wood: growth rings drawn out along the grain and bent round a few knots, fine fibres, and cracks where it has dried.
+    vec3 k = cells(uv, vec2(4.0, 3.0)); float knot = step(0.76, k.z) * exp(-k.x * k.x * 22.0), bend = fbm(uv, vec2(3.0, 1.0), 4) * 4.5 + fbm(uv + 0.3, vec2(11.0, 2.0), 3) * 0.7 + knot * 1.6;
+    float ring = fract(uv.x * 21.0 + bend), late = smoothstep(0.35, 0.9, ring) * smoothstep(1.0, 0.93, ring), fib = n2(uv * vec2(190.0, 5.0), vec2(190.0, 5.0)), tint = fbm(uv + 0.6, vec2(5.0, 1.0), 4);
+    float dry = smoothstep(0.8, 0.9, n2(uv * vec2(34.0, 2.0) + 0.5, vec2(34.0, 2.0))) * smoothstep(0.45, 0.6, n2(uv * vec2(9.0, 4.0), vec2(9.0, 4.0)));
+    float heart = step(0.76, k.z) * smoothstep(0.2, 0.08, k.x);
+    return vec3(0.6 + fib * 0.16 - late * 0.16 - dry * 0.45, 0.42 + fib * 0.12 - late * 0.17 + (tint - 0.5) * 0.4 - dry * 0.26 - heart * 0.24, 0.55 + late * 0.12 - fib * 0.1);
+  }
   if (uLayer == 20) {
     // Moss: cushions of three sizes crowding each other, dark where they meet, with a stipple of tips.
     vec2 w = uv + (vec2(fbm(uv, vec2(6.0), 3), fbm(uv + 0.4, vec2(6.0), 3)) - 0.5) * 0.1; float h = 0.0, k = 0.0;

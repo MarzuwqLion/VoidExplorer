@@ -67,7 +67,7 @@ export const ALCOVES = KORR.nodes.filter((n) => n.id === 'k-b1' || n.id === 'k-b
 
 const COL = {
   conc: 0x6e7076, concL: 0x8b8d90, dark: 0x24272c, metal: 0x4c535b, rail: 0xb4542a, gate: 0x7a4a2e,
-  sand: 0x5c5446, wood: 0x4a3e34, tarp: 0x3d5266, roof: 0x3a4047, steel: 0x8a96a3, rover: 0x4c5158, snow: 0xe6eef8, ledge: 0x6b4234, pole: 0x2a2c30, floor: 0x62656a,
+  sand: 0x5c5446, wood: 0x4a3e34, tarp: 0x3d5266, roof: 0x3a4047, steel: 0x8a96a3, hauler: [0x47716c, 0xc2baa6], snow: 0xe6eef8, ledge: 0x6b4234, pole: 0x2a2c30, floor: 0x62656a,
 };
 const CONT = [0x8f4d36, 0x3d6283, 0x55725a, 0x767b80];
 const ROCK = [0x7d4a38, 0x64392c, 0x5d5350];
@@ -110,9 +110,9 @@ export function korrProps(ground: (x: number, z: number) => number): Prim[] {
     const p = along(i, t, off);
     add(rock(p.x, p.z, h > 2 ? 2.6 : 2.0, h, h > 2 ? 2.2 : 1.5, 20 + k, true));
   });
-  const rover = (p: XZ, rot: number) => add(box(p.x, p.z, 3.8, 1.3, 2.2, COL.rover, { rotY: rot, cover: true, mat: 'metal', model: 'rover' }));
-  rover(along(1, 0.3, -4.6), 0.5);
-  rover(along(3, 0.5, -4.2), -0.7);
+  const rover = (p: XZ, rot: number, color: number) => add(box(p.x, p.z, 3.8, 1.3, 2.2, color, { rotY: rot, cover: true, mat: 'metal', model: 'rover' }));
+  rover(along(1, 0.3, -4.6), 0.5, COL.hauler[0]);
+  rover(along(3, 0.5, -4.2), -0.7, COL.hauler[1]);
   for (const a of ALCOVES) {
     const g = ground(a.n.x, a.n.z) - 0.1, top = a.n.y ?? 3;
     const rot = Math.atan2(a.u.x, a.u.z);

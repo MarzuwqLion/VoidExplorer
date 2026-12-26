@@ -26,7 +26,10 @@ describe('conversation shots', () => {
     for (const kind of ['over', 'single', 'reverse'] as const) expect(sideOf(frame(kind, me, them, ph, open).pos), kind).toBe(open.side);
     const near = single(me, them, ph, open.side)!;
     expect(near.pos.distanceTo(them)).toBeLessThan(TALK_SHOTS.dist + 0.1);
-    expect(near.fov).toBeLessThan(open.fov);
+    // The face fills more of the picture than in the wide shot.
+    const size = (s: { pos: THREE.Vector3; fov: number }): number => 0.24 / (2 * s.pos.distanceTo(them) * Math.tan((s.fov * Math.PI) / 360));
+    expect(size(near)).toBeGreaterThan(size(open) * 1.4);
+    expect(size(near)).toBeLessThan(0.45);
     ph.dispose();
   });
   it('fills the frame with the speaker, right of centre, and keeps the commander at its edge', () => {
@@ -46,8 +49,8 @@ describe('conversation shots', () => {
           expect(Math.abs(speaker.x - commander.x), name).toBeGreaterThan(0.55);
           expect(speaker.y, name).toBeGreaterThan(0.05);
           expect(crown.y, name).toBeLessThan(0.8);
-          // A head is about 0.24 m tall: at least a tenth of the picture.
-          expect((crown.y - speaker.y) / 0.13 * 0.24 / 2, name).toBeGreaterThan(0.1);
+          // A head is about 0.24 m tall: at least an eighth of the picture.
+          expect((crown.y - speaker.y) / 0.13 * 0.24 / 2, name).toBeGreaterThan(0.125);
         }
     ph.dispose();
   });

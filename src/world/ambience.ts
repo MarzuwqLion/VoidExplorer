@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { AMBIENCE, SHAFT_TALK, type AmbienceDef } from '../data/ambience';
 import { SoftParticles } from './fxParticles';
+import { dimInHaze } from './haze';
 import { flickerLamp } from './lampLight';
 import type { PhysicsWorld } from './physics';
 import { buildMist } from './mist';
@@ -12,7 +13,7 @@ import type { Prim } from './level';
 const OUT = '#include <tonemapping_fragment>\n#include <colorspace_fragment>\n#include <fog_fragment>';
 
 function shaftMaterial(color: number, alpha: number, lamp: boolean): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
+  return dimInHaze(new THREE.ShaderMaterial({
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 }, uColor: { value: new THREE.Color(color) }, uAlpha: { value: alpha }, uLamp: { value: lamp ? 1 : 0 } }]),
     vertexShader: `varying vec2 vUv; varying vec3 vN, vP;
 #include <fog_pars_vertex>
@@ -37,7 +38,7 @@ void main() {
     blending: THREE.AdditiveBlending,
     side: THREE.DoubleSide,
     fog: true,
-  });
+  }));
 }
 
 function flockMaterial(color: number): THREE.ShaderMaterial {

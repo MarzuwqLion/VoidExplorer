@@ -7,10 +7,10 @@ import { hash2 } from '../core/rng';
 import type { BoxPrim, Prim } from './level';
 import { EDGE, SHUTTER, hallBays, type HallBay } from './models/hall';
 import { wallPlan } from './models/mine';
-import { drawSheet, layoutSheet, type Cell, type Sheet } from './paintSheet';
+import { paintCamp } from './paintCamp';
+import { drawSheet, layoutSheet, type Sheet } from './paintSheet';
+import { Painter, type PaintLook, type V3 } from './painter';
 import { extendMaterial, surface } from './surfaces';
-
-type V3 = [number, number, number];
 
 /** One side of a wall: where it stands, which way is right for someone looking at it, and how it is divided. */
 export interface WallFace {
@@ -45,52 +45,6 @@ export function wallFaces(prims: readonly Prim[]): WallFace[] {
 
 /** Width of the pilasters between panels, how much narrower the panels are than the wall is thick, and how far pilasters stand proud of it (m), as built in models/mine.ts. */
 const PILASTER = 0.34, PANEL = 0.74, PROUD = 0.025;
-
-/** Collects flat pieces of paint into one mesh. */
-class Painter {
-  private pos: number[] = [];
-  private nor: number[] = [];
-  private col: number[] = [];
-  private paint: number[] = [];
-  private idx: number[] = [];
-  private c = new THREE.Color();
-
-  constructor(private sheet: Sheet) {}
-
-  cell(id: string): Cell {
-    const c = this.sheet.cells.get(id);
-    if (!c) throw new Error('Nothing on the paint sheet called ' + id);
-    return c;
-  }
-  /** A flat piece round a middle point. right and up are unit vectors; u and v pick part of the cell, 0 to 1 from its left and top. */
-  quad(id: string, at: V3, right: V3, up: V3, w: number, h: number, look: { color: number; alpha: number; wear: number }, u: [number, number] = [0, 1], v: [number, number] = [0, 1]): void {
-    const c = this.cell(id), H = this.sheet.height, base = this.pos.length / 3, n: V3 = [right[1] * up[2] - right[2] * up[1], right[2] * up[0] - right[0] * up[2], right[0] * up[1] - right[1] * up[0]];
-    this.c.set(look.color);
-    for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
-      const a = (i - 0.5) * w, b = (0.5 - j) * h;
-      this.pos.push(at[0] + right[0] * a + up[0] * b, at[1] + right[1] * a + up[1] * b, at[2] + right[2] * a + up[2] * b);
-      this.nor.push(...n);
-      this.col.push(this.c.r, this.c.g, this.c.b);
-      this.paint.push((c.x + u[i] * c.w) / PAINT.units, 1 - (c.y + v[j] * c.h) / H, look.wear, look.alpha);
-    }
-    this.idx.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
-  }
-  /** A piece on a wall: x metres right of its middle, y up from its foot, standing `off` out from the middle of the wall. */
-  onWall(f: WallFace, id: string, x: number, y: number, off: number, w: number, h: number, look: { color: number; alpha: number; wear: number }, u?: [number, number], v?: [number, number]): void {
-    const d = off + PAINT.lift;
-    this.quad(id, [f.o[0] + f.right.x * x + f.out.x * d, f.o[1] + y, f.o[2] + f.right.z * x + f.out.z * d], [f.right.x, 0, f.right.z], [0, 1, 0], w, h, look, u, v);
-  }
-  build(): THREE.BufferGeometry {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
-    g.setAttribute('aPaint', new THREE.Float32BufferAttribute(this.paint, 4));
-    g.setIndex(this.idx);
-    g.computeBoundingSphere();
-    return g;
-  }
-}
 
 const middle = (f: WallFace, i: number): number => -f.w / 2 + (i + 0.5) * f.step;
 /** World position a metre and a half in front of panel i. */
@@ -144,7 +98,7 @@ function paintWall(p: Painter, f: WallFace, zone: PaintZone, seed: number): void
 /** A machine hall: its name over the windows, numbered shutters between striped posts, rust under the sills and frost on the plinth. */
 function paintHall(p: Painter, bays: readonly HallBay[], job: HallPaint, seed: number): void {
   const H = PAINT.hall, C = PAINT.color, W = PAINT.wear, hash = (i: number, k: number): number => hash2(seed + i, k, 137);
-  const put = (b: HallBay, id: string, x: number, y: number, off: number, w: number, h: number, look: { color: number; alpha: number; wear: number }, u?: [number, number], v?: [number, number]): void => {
+  const put = (b: HallBay, id: string, x: number, y: number, off: number, w: number, h: number, look: PaintLook, u?: [number, number], v?: [number, number]): void => {
     const d = off + PAINT.lift;
     p.quad(id, [b.o[0] + b.right.x * x + b.out.x * d, b.o[1] + y, b.o[2] + b.right.z * x + b.out.z * d], [b.right.x, 0, b.right.z], [0, 1, 0], w, h, look, u, v);
   };
@@ -176,8 +130,8 @@ function paintHall(p: Painter, bays: readonly HallBay[], job: HallPaint, seed: n
   });
 }
 
-/** All paint and stains of a level, as one mesh. */
-export function paintGeometry(prims: readonly Prim[], job: PaintJob, sheet: Sheet): THREE.BufferGeometry {
+/** All paint and stains of a level, as one mesh. ground is only needed by signposts. */
+export function paintGeometry(prims: readonly Prim[], job: PaintJob, sheet: Sheet, ground: (x: number, z: number) => number = () => 0): THREE.BufferGeometry {
   const p = new Painter(sheet), faces = wallFaces(prims), C = PAINT.color, W = PAINT.wear, Z = PAINT.hazard;
   faces.forEach((f, k) => {
     // A zone may cover only part of a long wall: what stands before its middle decides.
@@ -197,7 +151,7 @@ export function paintGeometry(prims: readonly Prim[], job: PaintJob, sheet: Shee
     p.onWall(f, s.text, x - (way * (all - w)) / 2, y, off, w, size, look);
     if (s.to) p.onWall(f, '#arrow', x + (way * (all - aw)) / 2, y, off, aw, size * 0.8, look, way > 0 ? [0, 1] : [1, 0]);
   }
-  const flat = (id: string, x: number, z: number, yaw: number, w: number, h: number, look: { color: number; alpha: number; wear: number }, u?: [number, number]): void =>
+  const flat = (id: string, x: number, z: number, yaw: number, w: number, h: number, look: PaintLook, u?: [number, number]): void =>
     p.quad(id, [x, job.floorY, z], [Math.cos(yaw), 0, -Math.sin(yaw)], [-Math.sin(yaw), 0, -Math.cos(yaw)], w, h, look, u);
   for (const s of job.floor) {
     const c = p.cell(s.text), a = (s.yaw * Math.PI) / 180, look = { color: C.white, alpha: 0.9, wear: W.floor }, tall = s.size * 1.5;
@@ -233,6 +187,7 @@ export function paintGeometry(prims: readonly Prim[], job: PaintJob, sheet: Shee
       for (let k = 0; k < 4; k++) p.quad('#hazard', on((k * Math.PI) / 2, 0, (y0 + y1) / 2, (k % 2 ? b.w : b.d) / 2), side((k * Math.PI) / 2).r, [0, 1, 0], (k % 2 ? b.d : b.w) - 0.06, y1 - y0, hazard, [0, 0.5]);
     }
   }
+  if (job.camp) paintCamp(p, prims, job.camp, ground);
   return p.build();
 }
 
@@ -261,16 +216,16 @@ function paintMaterial(map: THREE.Texture): THREE.MeshStandardMaterial {
 
 /** Every word that has to be on the sheet. */
 export function paintWords(prims: readonly Prim[], job: PaintJob): string[] {
-  const h = job.hall, halls = h ? prims.flatMap((p) => (p.kind === 'box' && p.model === 'housing' ? hallBays(p) : [])) : [];
-  return [...job.signs, ...job.floor].map((s) => s.text).concat(job.serials, h ? [h.name, h.shutter] : [], halls.flatMap((b) => (b.no === null ? [] : [String(b.no)])));
+  const h = job.hall, camp = job.camp, halls = h ? prims.flatMap((p) => (p.kind === 'box' && p.model === 'housing' ? hallBays(p) : [])) : [];
+  return [...job.signs, ...job.floor].map((s) => s.text).concat(job.serials, h ? [h.name, h.shutter] : [], camp ? [...camp.gate, ...camp.modules, camp.tank, ...camp.posts.flatMap((q) => q.boards.map((b) => b.text))] : [], halls.flatMap((b) => (b.no === null ? [] : [String(b.no)])));
 }
 
 /** The painted signs, bands and stains of a level. Empty when it has none. */
-export function buildPaintwork(prims: readonly Prim[], job: PaintJob | undefined): THREE.Object3D {
+export function buildPaintwork(prims: readonly Prim[], job: PaintJob | undefined, ground: (x: number, z: number) => number): THREE.Object3D {
   const g = new THREE.Group();
   if (!job) return g;
   const sheet = layoutSheet(paintWords(prims, job));
-  const mesh = new THREE.Mesh(paintGeometry(prims, job, sheet), paintMaterial(drawSheet(sheet, PAINT.sheet[active.q.id], active.q.anisotropy)));
+  const mesh = new THREE.Mesh(paintGeometry(prims, job, sheet, ground), paintMaterial(drawSheet(sheet, PAINT.sheet[active.q.id], active.q.anisotropy)));
   mesh.receiveShadow = true;
   mesh.name = 'paintwork';
   return g.add(mesh);

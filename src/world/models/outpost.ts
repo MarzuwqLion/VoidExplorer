@@ -24,16 +24,18 @@ const CYAN: Finish = { color: 0x7ff0e0, surf: 'skin', rough: 0.2, glow: 3 };
 const LAMP: Finish = { color: 0xffc070, surf: 'skin', rough: 0.2, glow: 4 };
 const HAZARD: Finish = { color: 0xe08a2a, surf: 'paint' };
 
-/** Prefab living module: a chamfered shell on feet, ribs, lit windows, a framed door and roof machinery. */
-const habitat: Build = (k, { w, h, d }) => {
-  const W = w / 2, D = d / 2, c = 0.55, y0 = 0.28;
+/** The module's shell: how far its shoulders are cut back and where its floor is; and the board with its name at the roof's edge: size, height over the roof, distance from the front. */
+export const HAB = { cut: 0.55, floor: 0.28, board: [2.7, 0.52, 0.07], up: 0.5, in: 0.6 } as const;
+/** Prefab living module: a chamfered shell on feet, ribs, lit windows, a framed door, roof machinery and a board for its name. The box's colour is its trim. */
+const habitat: Build = (k, { w, h, d, color }) => {
+  const W = w / 2, D = d / 2, c = HAB.cut, y0 = HAB.floor, TRIM: Finish = { ...TEAL, color };
   const shell = (e: number): [number, number][] => [[-D + 0.1 - e, y0], [D - 0.1 + e, y0], [D + e, y0 + 0.15], [D + e, h - c], [D - c + e * 0.5, h - 0.05 + e], [-D + c - e * 0.5, h - 0.05 + e], [-D - e, h - c], [-D - e, y0 + 0.15]];
   k.prism(HULL, shell(0), w - 0.24, { bevel: 0.05 });
-  for (const x of [-W + 0.2, -W * 0.34, W * 0.34, W - 0.2]) k.prism(x > -W + 0.3 && x < W - 0.3 ? { ...HULL, color: 0xc9ccc6 } : TEAL, shell(0.05), x > -W + 0.3 && x < W - 0.3 ? 0.16 : 0.34, { x, bevel: 0.03 });
+  for (const x of [-W + 0.2, -W * 0.34, W * 0.34, W - 0.2]) k.prism(x > -W + 0.3 && x < W - 0.3 ? { ...HULL, color: 0xc9ccc6 } : TRIM, shell(0.05), x > -W + 0.3 && x < W - 0.3 ? 0.16 : 0.34, { x, bevel: 0.03 });
   k.box({ ...DARK, surf: 'panel' }, 0, 0.2, 0, w - 0.35, 0.3, d - 0.3, 0.04);
   for (const x of [-W + 0.45, W - 0.45]) for (const z of [-D + 0.3, D - 0.3]) k.cyl(STEEL, x, 0.1, z, 0.2, 0.2, { top: 0.13 }).cyl(DARK, x, 0.02, z, 0.27, 0.05);
   // Door with frame, step, porthole and lamp.
-  k.box(TEAL, 0, 1.36, D + 0.03, 1.5, 2.3, 0.16, 0.06).box(DARK, 0, 1.3, D + 0.09, 1.16, 2.02, 0.1, 0.04).box({ ...HULL, color: 0xb9c0c0 }, -0.29, 1.3, D + 0.13, 0.54, 1.92, 0.06, 0.03).box({ ...HULL, color: 0xb9c0c0 }, 0.29, 1.3, D + 0.13, 0.54, 1.92, 0.06, 0.03);
+  k.box(TRIM, 0, 1.36, D + 0.03, 1.5, 2.3, 0.16, 0.06).box(DARK, 0, 1.3, D + 0.09, 1.16, 2.02, 0.1, 0.04).box({ ...HULL, color: 0xb9c0c0 }, -0.29, 1.3, D + 0.13, 0.54, 1.92, 0.06, 0.03).box({ ...HULL, color: 0xb9c0c0 }, 0.29, 1.3, D + 0.13, 0.54, 1.92, 0.06, 0.03);
   for (const s of [-1, 1]) k.box(WINDOW, s * 0.29, 1.78, D + 0.155, 0.26, 0.42, 0.03, 0.02).box(AMBER, s * 0.29, 0.62, D + 0.158, 0.4, 0.1, 0.02, 0.008);
   k.box(DARK, 0, 2.62, D + 0.12, 0.7, 0.14, 0.2, 0.04).box(LAMP, 0, 2.55, D + 0.16, 0.5, 0.04, 0.1, 0.01);
   k.box({ ...STEEL, surf: 'deck' }, 0, 0.11, D + 0.42, 1.5, 0.12, 0.7, 0.03);
@@ -48,13 +50,17 @@ const habitat: Build = (k, { w, h, d }) => {
   }
   k.vent(STEEL, 0, 1.0, -D - 0.01, 1.3, 0.8, Math.PI);
   // Roof: ridge walkway, air plant, solar panel, mast and pipes.
-  k.box({ ...TEAL, surf: 'panel' }, 0, h + 0.06, 0, w - 0.5, 0.16, d - 1.35, 0.05).box(AMBER, 0, h + 0.15, D - 0.86, w - 0.7, 0.03, 0.09, 0.01);
+  k.box({ ...TRIM, surf: 'panel' }, 0, h + 0.06, 0, w - 0.5, 0.16, d - 1.35, 0.05).box(AMBER, 0, h + 0.15, D - 0.86, w - 0.7, 0.03, 0.09, 0.01);
   k.box({ ...HULL, color: 0xb8bdb8 }, -W * 0.52, h + 0.42, -0.25, 1.3, 0.56, 1.1, 0.07).cyl(DARK, -W * 0.52, h + 0.72, -0.25, 0.42, 0.08, { seg: 24 });
   for (let i = 0; i < 4; i++) k.box(STEEL, -W * 0.52, h + 0.77, -0.25, 0.8, 0.02, 0.07, 0.005, [0, (i * Math.PI) / 4, 0]);
   k.box(STEEL, W * 0.42, h + 0.38, 0.05, 0.1, 0.5, 0.1).box({ color: 0x16263c, surf: 'panel', rough: 0.18, metal: 0.7 }, W * 0.42, h + 0.72, 0.05, 1.9, 0.05, 1.25, 0.02, [0.42, 0, 0]);
   for (let i = -1; i <= 1; i++) k.box({ ...STEEL, color: 0xb8c0c4 }, W * 0.42 + i * 0.62, h + 0.74, 0.06, 0.03, 0.05, 1.26, 0.008, [0.42, 0, 0]);
   k.pipe(STEEL, [[W * 0.05, h + 0.1, -D + 0.8], [W * 0.05, h + 1.5, -D + 0.8]], 0.03).pipe(STEEL, [[W * 0.05 - 0.28, h + 1.25, -D + 0.8], [W * 0.05 + 0.28, h + 1.25, -D + 0.8]], 0.018).ball({ ...LAMP, color: 0xff6a50 }, W * 0.05, h + 1.54, -D + 0.8, 0.05);
   k.pipe(RUBBER, [[-W * 0.2, h + 0.2, -0.3], [0, h + 0.22, -D + 0.75], [0.35, h - 0.1, -D + 0.3], [0.45, h - 0.9, -D - 0.06], [0.45, 0.3, -D - 0.08], [0.6, 0.06, -D - 0.5]], 0.05);
+  // Name board on two stays, with a lamp along its top.
+  const [bw, bh, bt] = HAB.board, by = h + HAB.up, bz = D - HAB.in;
+  k.box({ ...TRIM, color: shade(color, 0.62) }, 0, by, bz, bw, bh, bt, 0.015).box(DARK, 0, by + bh / 2 + 0.03, bz + 0.05, bw + 0.04, 0.05, 0.17, 0.012).box(LAMP, 0, by + bh / 2 + 0.003, bz + 0.08, bw - 0.12, 0.012, 0.05, 0);
+  for (const s of [-1, 1]) k.pipe(STEEL, [[s * bw * 0.36, h + 0.02, bz], [s * bw * 0.36, by, bz - 0.03]], 0.024, { smooth: false, sides: 6 }).pipe(STEEL, [[s * bw * 0.36, by + 0.14, bz - 0.04], [s * bw * 0.36, h + 0.1, bz - 0.5]], 0.016, { smooth: false, sides: 5 });
 };
 
 /** Ribbed supply crate with corner guards, latches and a lit tag. */
@@ -120,17 +126,17 @@ const pad: Build = (k, { w, h }) => {
   }
 };
 
-/** Raised planter with a drip frame and grow light. */
+/** Raised planter with a drip frame and a grow light, hung higher than people's heads. */
 const planter: Build = (k, { w, h, d }) => {
   k.box({ color: 0xb9beb6, surf: 'concrete' }, 0, h / 2, 0, w, h, d, 0.07).box({ color: 0x4a3626, surf: 'soil' }, 0, h - 0.01, 0, w - 0.22, 0.06, d - 0.22, 0.02);
   for (const z of [-1, 1]) k.box(TEAL, 0, h * 0.55, z * (d / 2 + 0.005), w * 0.9, 0.1, 0.03, 0.01);
-  for (const x of [-1, 1]) k.pipe(STEEL, [[x * (w / 2 - 0.12), h * 0.4, -d / 2 + 0.1], [x * (w / 2 - 0.12), h + 1.1, -d / 2 + 0.1], [x * (w / 2 - 0.12), h + 1.25, 0]], 0.028);
-  k.box(DARK, 0, h + 1.25, 0, w - 0.2, 0.08, 0.2, 0.03).box({ color: 0xf6c8ff, surf: 'skin', glow: 2.4 }, 0, h + 1.2, 0, w - 0.4, 0.03, 0.1, 0.008);
+  for (const x of [-1, 1]) k.pipe(STEEL, [[x * (w / 2 - 0.12), h * 0.4, -d / 2 + 0.1], [x * (w / 2 - 0.12), h + 1.72, -d / 2 + 0.1], [x * (w / 2 - 0.12), h + 1.9, 0]], 0.028);
+  k.box(DARK, 0, h + 1.9, 0, w - 0.2, 0.08, 0.2, 0.03).box({ color: 0xf6c8ff, surf: 'skin', glow: 2.4 }, 0, h + 1.85, 0, w - 0.4, 0.03, 0.1, 0.008);
 };
 
 /** Field workbench: steel top, drawers, vice, tools and a task lamp. Long side runs along z. */
 const bench: Build = (k, { w, h, d }) => {
-  k.box({ color: 0x9a7a52, surf: 'bark', rough: 0.7 }, 0, h - 0.05, 0, w, 0.1, d, 0.02).box(STEEL, 0, h - 0.13, 0, w - 0.1, 0.07, d - 0.1, 0.015);
+  k.box({ color: 0xa9845a, surf: 'wood' }, 0, h - 0.05, 0, w, 0.1, d, 0.02).box(STEEL, 0, h - 0.13, 0, w - 0.1, 0.07, d - 0.1, 0.015);
   for (const x of [-1, 1]) for (const z of [-1, 1]) k.box(DARK, x * (w / 2 - 0.09), h / 2 - 0.06, z * (d / 2 - 0.09), 0.09, h - 0.14, 0.09, 0.015);
   k.box(TEAL, 0, h * 0.42, d * 0.24, w - 0.24, h * 0.62, d * 0.38, 0.03);
   for (let i = 0; i < 3; i++) k.box({ ...TEAL, color: 0x216c68 }, -w / 2 + 0.11, h * (0.22 + i * 0.2), d * 0.24, 0.03, h * 0.17, d * 0.34, 0.01).box(STEEL, -w / 2 + 0.085, h * (0.24 + i * 0.2), d * 0.24, 0.03, 0.025, 0.24, 0.008);

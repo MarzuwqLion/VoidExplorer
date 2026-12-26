@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { FX, SHIELD_LOOK } from '../data/fx';
 import { HEX_GLSL } from './figureLight';
 import { puffTexture, smokeTexture } from './fxPools';
+import { dimInHaze } from './haze';
 
 const SMOKE_VERT = `
 attribute float aSize;
@@ -90,6 +91,7 @@ export class SoftParticles {
       fog: true,
       defines: additive ? {} : { WISPS: 1 },
     });
+    if (additive) dimInHaze(this.mat);
     this.mat.uniforms.map.value = additive ? puffTexture() : smokeTexture();
     this.points = new THREE.Points(geo, this.mat);
     // Sizes are in metres, so they follow whatever resolution is being drawn.
@@ -167,7 +169,7 @@ export class Sparks {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
     geo.setAttribute('color', new THREE.BufferAttribute(this.col, 3).setUsage(THREE.DynamicDrawUsage));
-    this.lines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    this.lines = new THREE.LineSegments(geo, dimInHaze(new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })));
     this.lines.frustumCulled = false;
     this.lines.visible = false;
     for (let i = 0; i < max; i++) this.items.push({ p: new THREE.Vector3(), v: new THREE.Vector3(), life: 0, max: 1, c: new THREE.Color() });

@@ -4,6 +4,7 @@ import { Chunks, Decals, Rings, flashTexture, puffTexture } from './fxPools';
 import { Beams } from './beams';
 import { Fireballs } from './fireballs';
 import { SoftParticles, Sparks, ShieldBubble } from './fxParticles';
+import { dimInHaze } from './haze';
 
 const UP = new THREE.Vector3(0, 1, 0);
 /** Floor height below a point, for bouncing bits and ground marks. */
@@ -59,11 +60,11 @@ export class Fx {
       this.parts.push({ vx: 0, vy: 0, vz: 0, life: 0, max: 1, g: 0, r: 0, gC: 0, b: 0 });
       this.pPos[i * 3 + 1] = -9999;
     }
-    const pts = new THREE.Points(this.partGeo, new THREE.PointsMaterial({ size: FX.partSize, map: puffTexture(), vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const pts = new THREE.Points(this.partGeo, dimInHaze(new THREE.PointsMaterial({ size: FX.partSize, map: puffTexture(), vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })));
     pts.frustumCulled = false;
     this.group.add(pts);
     this.tex = flashTexture();
-    this.flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tex, color: 0xffd090, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+    this.flash = new THREE.Sprite(dimInHaze(new THREE.SpriteMaterial({ map: this.tex, color: 0xffd090, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })));
     this.flash.scale.setScalar(0.5);
     this.flash.visible = false;
     this.group.add(this.flash);

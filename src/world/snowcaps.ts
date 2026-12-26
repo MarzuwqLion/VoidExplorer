@@ -32,7 +32,8 @@ const TOPS: Record<string, (b: BoxPrim) => { x?: number; y?: number; z?: number;
   conveyor: (b) => [{ y: 0.96, w: b.w - 0.1, d: b.d - 0.45, thick: C.dusting }],
   // Swept to both sides of a walkway.
   deck: (b) => [-1, 1].map((s) => ({ z: (s * (0.5 - C.swept / 2 / b.d)), w: b.w - 0.1, d: C.swept, thick: C.dusting, swept: -s })),
-  rover: (b) => [{ x: -0.28, y: 0.95, w: b.w * 0.35, d: b.d - 0.66 }, { x: 0.3, y: 0.79, w: b.w * 0.25, d: b.d - 1 }],
+  // On the load only: the rest of a wreck has none, or its own.
+  rover: (b) => [{ x: -0.295, y: 0.935, w: b.w * 0.2, d: b.d * 0.4 }],
 };
 
 /** Every top of the level that lies in the open. covered tells whether something solid stands right over a point. */

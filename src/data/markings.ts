@@ -1,3 +1,4 @@
+import type { CampPaint, SignPost } from './camp';
 import type { XZ } from './layouts';
 import { KORR } from './layouts';
 
@@ -62,6 +63,8 @@ export interface HallPaint {
 export interface PaintJob {
   zones: PaintZone[];
   hall?: HallPaint;
+  /** Names and weathering on living modules, a gateway and signposts. */
+  camp?: CampPaint & { posts: SignPost[] };
   signs: Sign[];
   floor: FloorSign[];
   /** Hazard strips on the floor, from a to b, this wide. */

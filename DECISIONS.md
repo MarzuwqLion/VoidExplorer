@@ -146,3 +146,9 @@ Format: what — why — how to reverse.
 - M55 Settled snow is joined to the drift mesh, so it adds no draw call. Walkways are swept to both sides. — Reverse: remove a model from TOPS in src/world/snowcaps.ts.
 - M55 Letters on the paint sheet are 60 units high instead of 62, so the hall's words still fit on a sheet of 1024. — Reverse: PAINT.letter in src/data/markings.ts.
 - M55 Two cover boulders in Korr's canyon moved 2 to 4 m, because they stood inside the rover wrecks; loose rocks and dead trees shift along the wall when their place is taken. — Reverse: `boulders` in src/world/planets/korrProps.ts.
+- M56 The rover wrecks are models of their own, with parts to look at from every side, because the canyon path leads right past both. — Reverse: the plain `rover` in src/world/models/mine.ts before this milestone.
+- M56 Amara's station is laid out as data. Its cables, boards, lamps and signs only draw and clear the grass, so they cannot trip anyone, block a shot or change a path. — Reverse: remove `site` and `camp` from the level in src/world/planets/amara.ts, and the loops over CAMP in amaraProps.ts.
+- M56 People bump into the posts of the gateway and the work shelter, not into the whole thing, so invisible posts stand where the drawn ones do. — Reverse: CAMP.posts in src/data/camp.ts.
+- M56 One more generated surface, sawn wood, for boards, benches and signs, which looked like bark before. — Reverse: `wood` in src/data/surfaces.ts.
+- M56 Effects that add light (sunbeams, lamp beams, sparks, motes) now lose strength in haze. Before, haze painted its own colour over their whole shape, so distant sunbeams looked like solid slabs. — Reverse: `dimInHaze` in src/world/haze.ts.
+- M56 Conversations use longer lenses (25 and 29 degrees) and stand nearer. The grow lamp by the planter and the sail of the work shelter hang higher, clear of the faces. — Reverse: `dialogueFov`, DIALOGUE_CAM and TALK_SHOTS in src/data/tuning.ts.
