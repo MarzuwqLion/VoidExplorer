@@ -10,6 +10,7 @@ import { surface, type SurfSpace } from './surfaces';
 import { LodField, type LodItem } from './flora/lodField';
 import { floraMaterial } from './flora/leafMaterial';
 import { lanternGeometry, treeGeometry } from './flora/plants';
+import { canopyPoints, type Shedding } from './flora/leafFall';
 import { boulderGeometry } from './flora/boulder';
 import { rockMaterial, type RockTop } from './flora/rocks';
 import { buildModel, buildStairs, kitMaterial } from './models/registry';
@@ -62,6 +63,8 @@ export interface LevelView {
   byId: Map<string, THREE.Object3D>;
   /** Everything whose detail depends on the camera. More may be added. */
   fields: LodField[];
+  /** Trees in leaf, for the leaves that fall from them. */
+  shedding: Shedding[];
   /** Choose detail for the current camera. Call once per frame. */
   update(cam: THREE.PerspectiveCamera): void;
 }
@@ -70,7 +73,7 @@ type Ground = (x: number, z: number) => number;
 
 /** Build every primitive. top is what settles on rocks: moss, snow or nothing. ground lets rocks and trees on a slope reach down to the soil. */
 export function buildLevelView(prims: Prim[], top: RockTop | null = null, ground: Ground | null = null): LevelView {
-  const out = new THREE.Group(), byId = new Map<string, THREE.Object3D>(), fields: LodField[] = [];
+  const out = new THREE.Group(), byId = new Map<string, THREE.Object3D>(), fields: LodField[] = [], shedding: Shedding[] = [];
   const of = <K extends Prim['kind']>(kind: K) => prims.filter((p) => p.kind === kind && p.draw !== false) as Extract<Prim, { kind: K }>[];
   const add = (o: THREE.Object3D, id?: string): void => {
     out.add(o);
@@ -137,10 +140,10 @@ export function buildLevelView(prims: Prim[], top: RockTop | null = null, ground
   if (of('rock').length) rocks(of('rock'), top, ground).forEach(field);
   if (of('tree').length || glowing.length) {
     const mat = floraMaterial(1);
-    trees(of('tree'), mat, ground).forEach(field);
+    trees(of('tree'), mat, ground, shedding).forEach(field);
     lanterns(glowing, mat).forEach(field);
   }
-  return { group: out, byId, fields, update: (cam) => fields.forEach((f) => f.update(cam)) };
+  return { group: out, byId, fields, shedding, update: (cam) => fields.forEach((f) => f.update(cam)) };
 }
 
 /** Rock pillars are cut like boulders; everything else is a plain drum. */
@@ -190,7 +193,7 @@ export function treeSink(p: TreePrim, ground: Ground | null): number {
   return Math.min(TREE.reach, Math.max(0, dropAround(ground, p.x, p.y ?? 0, p.z, foot, foot, 16) + (TREE.sure - TREE.buried) * s));
 }
 
-function trees(list: TreePrim[], mat: THREE.Material, ground: Ground | null): LodField[] {
+function trees(list: TreePrim[], mat: THREE.Material, ground: Ground | null, shedding: Shedding[]): LodField[] {
   const variant = (p: TreePrim): number => Math.floor(hash2(Math.round(p.x * 3), Math.round(p.z * 3), 21) * 2);
   return group(list, (p) => [p.style, p.color, p.canopy, variant(p)].join()).map((l) => {
     const p0 = l[0], look = { seed: p0.seed + variant(p0) * 13 + (p0.canopy % 11), bark: p0.color, canopy: p0.style === 'dead' ? null : p0.canopy };
@@ -198,7 +201,12 @@ function trees(list: TreePrim[], mat: THREE.Material, ground: Ground | null): Lo
       const s = p.h / TREE.height, r = hash2(Math.round(p.x * 5), Math.round(p.z * 5), 8);
       return { m: place(p.x, (p.y ?? 0) - treeSink(p, ground), p.z, r * Math.PI * 2, s, s * (0.94 + r * 0.12), s), r: p.h * 0.62, y: p.h * 0.55, tint: new THREE.Color().setHSL(0.08 * r, 0.16 * r, 0.9 + 0.1 * r) };
     });
-    return new LodField([0, 1, 2].map((d) => treeGeometry(look, d)), mat, items, level().tree, level().view);
+    const meshes = [0, 1, 2].map((d) => treeGeometry(look, d));
+    if (look.canopy !== null) {
+      const points = canopyPoints(meshes[2]), leaf = new THREE.Color(look.canopy);
+      l.forEach((p, i) => shedding.push({ m: items[i].m, points, color: leaf.clone().multiply(items[i].tint!), x: p.x, z: p.z }));
+    }
+    return new LodField(meshes, mat, items, level().tree, level().view);
   });
 }
 

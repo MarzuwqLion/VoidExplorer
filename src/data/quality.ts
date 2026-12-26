@@ -43,12 +43,14 @@ export interface Quality {
   grassRange: number;
   /** Multiplier on scatter and particle counts. */
   density: number;
+  /** Loose leaves around the commander, in the air or lying where they fell. */
+  leaves: number;
 }
 
 export const QUALITY: Record<QualityId, Quality> = {
-  low: { id: 'low', maxPixelRatio: 1.25, minScale: 0.55, msaa: 2, ao: false, aoSamples: 0, bloomLevels: 4, sunShafts: false, dof: false, cloudShadows: false, shadowMap: 1024, shadowRange: 24, textureSize: 256, anisotropy: 2, envSize: 128, meshCell: 1.5, people: 45, figureNear: 9, shadowCell: 0.045, prints: 48, bevel: 0.055, round: 0.55, grass: 4400, grassRange: 17, density: 0.4 },
-  medium: { id: 'medium', maxPixelRatio: 1.5, minScale: 0.6, msaa: 4, ao: true, aoSamples: 8, bloomLevels: 5, sunShafts: true, dof: true, cloudShadows: true, shadowMap: 2048, shadowRange: 34, textureSize: 512, anisotropy: 4, envSize: 256, meshCell: 1.15, people: 75, figureNear: 18, shadowCell: 0.03, prints: 110, bevel: 0.022, round: 0.8, grass: 17000, grassRange: 27, density: 0.75 },
-  high: { id: 'high', maxPixelRatio: 2, minScale: 0.7, msaa: 4, ao: true, aoSamples: 14, bloomLevels: 6, sunShafts: true, dof: true, cloudShadows: true, shadowMap: 4096, shadowRange: 48, textureSize: 512, anisotropy: 8, envSize: 256, meshCell: 1, people: 110, figureNear: 26, shadowCell: 0.02, prints: 200, bevel: 0.012, round: 1, grass: 36000, grassRange: 37, density: 1 },
+  low: { id: 'low', maxPixelRatio: 1.25, minScale: 0.55, msaa: 2, ao: false, aoSamples: 0, bloomLevels: 4, sunShafts: false, dof: false, cloudShadows: false, shadowMap: 1024, shadowRange: 24, textureSize: 256, anisotropy: 2, envSize: 128, meshCell: 1.5, people: 45, figureNear: 9, shadowCell: 0.045, prints: 48, bevel: 0.055, round: 0.55, grass: 4400, grassRange: 17, density: 0.4, leaves: 110 },
+  medium: { id: 'medium', maxPixelRatio: 1.5, minScale: 0.6, msaa: 4, ao: true, aoSamples: 8, bloomLevels: 5, sunShafts: true, dof: true, cloudShadows: true, shadowMap: 2048, shadowRange: 34, textureSize: 512, anisotropy: 4, envSize: 256, meshCell: 1.15, people: 75, figureNear: 18, shadowCell: 0.03, prints: 110, bevel: 0.022, round: 0.8, grass: 17000, grassRange: 27, density: 0.75, leaves: 300 },
+  high: { id: 'high', maxPixelRatio: 2, minScale: 0.7, msaa: 4, ao: true, aoSamples: 14, bloomLevels: 6, sunShafts: true, dof: true, cloudShadows: true, shadowMap: 4096, shadowRange: 48, textureSize: 512, anisotropy: 8, envSize: 256, meshCell: 1, people: 110, figureNear: 26, shadowCell: 0.02, prints: 200, bevel: 0.012, round: 1, grass: 36000, grassRange: 37, density: 1, leaves: 420 },
 };
 
 /** Automatic choice: graphics chip names that mark a phone, a laptop or a software renderer. */

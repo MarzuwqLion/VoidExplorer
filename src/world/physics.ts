@@ -69,10 +69,10 @@ export class PhysicsWorld {
     this.tags.delete(c.handle);
     this.world.removeCollider(c, false);
   }
-  /** Raycast against static geometry. dir must be normalized. */
-  ray(o: V3, dir: V3, max: number): RayHit | null {
+  /** Raycast against static geometry. dir must be normalized. solid: a ray that starts inside a shape hits it at once; without it, where it leaves the shape. */
+  ray(o: V3, dir: V3, max: number, solid = true): RayHit | null {
     const r = new RAPIER.Ray(o, dir);
-    const hit = this.world.castRayAndGetNormal(r, max, true, undefined, Q_STATIC);
+    const hit = this.world.castRayAndGetNormal(r, max, solid, undefined, Q_STATIC);
     if (!hit) return null;
     const t = hit.timeOfImpact;
     return {

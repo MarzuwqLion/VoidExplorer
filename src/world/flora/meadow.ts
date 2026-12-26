@@ -8,7 +8,9 @@ import type { Prim, TreePrim } from '../level';
 import { floraMaterial } from './leafMaterial';
 import { GroundCover } from './groundCover';
 import { growAt, type GroundMap } from './groundMap';
+import { LeafFall, type Shedding } from './leafFall';
 import { LodField, type LodItem } from './lodField';
+import type { PhysicsWorld } from '../physics';
 import { fernGeometry, flowerGeometry, meadowTuft, shrubGeometry, vineGeometry } from './plants';
 
 /** Everything small that grows: grass, flowers and ferns around the camera, bushes under the trees, and vines on the cliffs. */
@@ -16,8 +18,10 @@ export class Meadow {
   readonly group = new THREE.Group();
   private covers: GroundCover[] = [];
   private bushes: LodField[] = [];
+  /** Leaves falling from the trees, where there are trees in leaf. */
+  leaves: LeafFall | null = null;
 
-  constructor(map: GroundMap, height: (x: number, z: number) => number, prims: Prim[], avoid: XZ[], hung: VineSpot[]) {
+  constructor(private map: GroundMap, height: (x: number, z: number) => number, prims: Prim[], avoid: XZ[], hung: VineSpot[]) {
     const q = active.q, C = COVER.amara, low = q.id === 'low';
     const add = (geo: THREE.BufferGeometry, o: { share: number; size: [number, number]; sway: number; clear: number }, seed: number, blades = false): void => {
       const c = new GroundCover(geo, map, { count: Math.round(q.grass * o.share), range: q.grassRange * (blades ? 1 : 1.2), size: o.size, sway: o.sway, clear: o.clear, seed, blades });
@@ -56,7 +60,15 @@ export class Meadow {
     });
   }
 
+  /** Let these trees drop their leaves. */
+  shed(trees: Shedding[], physics: PhysicsWorld): void {
+    if (!trees.length) return;
+    this.leaves = new LeafFall(trees, physics, this.map, active.q.leaves);
+    this.group.add(this.leaves.mesh);
+  }
+
   update(cam: THREE.PerspectiveCamera, feet: THREE.Vector3): void {
+    this.leaves?.update(feet);
     for (const c of this.covers) c.update(cam, feet);
     for (const b of this.bushes) b.update(cam);
   }

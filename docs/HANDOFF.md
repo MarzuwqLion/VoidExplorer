@@ -46,6 +46,7 @@ This round (milestones M20 to M64) rebuilt how almost everything looks and moves
 | Mist | Ground mist lies low, breaks into wisps, takes the sun's light and pools when seen from above | M69 | `src/world/mist.ts`, `MIST` in `src/data/ambience.ts` |
 | Sharpness | The last pass sharpens the picture, more on phones where it is drawn small and stretched; sprint blur eased | M70 | `crisp()` in `src/core/postShaders.ts`, `SHARPEN` and `POST.runBlur` in `src/data/atmosphere.ts` |
 | Sky | Clouds drift and stay bright toward the sun, their shadows slide over Amara and dim the sunbeams, Korr's aurora sways | M71 | `src/world/sky.ts`, `skyShader.ts` and `cloudShade.ts`, `SKIES` and `LIGHTS` in `src/data/skies.ts` |
+| Falling leaves | Leaves come off Amara's trees near the player, slide down the wind, land on soil, grass tops and boulders, and fly up from a blast or a runner's feet | M72 | `src/world/flora/leafFall.ts`, `LEAF_FALL` in `src/data/flora.ts`, `leaves` in `src/data/quality.ts` |
 | Playing | One-file build and batch file | M64 | `Play Sojourner.bat`, `scripts/one-file.mjs` |
 
 `PLAN.md` has the detail and the measurements for every milestone. `DECISIONS.md` has the reason for each choice and how to reverse it. `tests/screenshots/M<n>/` has the pictures.

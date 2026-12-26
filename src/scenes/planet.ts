@@ -104,7 +104,7 @@ export class PlanetScene extends FieldScene {
     this.lastInside.copy(world.player.pos);
     // Acid lays the grass down and eats into the soil for a while; a blast burns both.
     this.director.events.on('splash', (p) => this.scars.add(p.x, p.z, SPITTER.radius * SCAR.reach, 'acid'));
-    this.director.events.on('blast', (p) => this.scars.add(p.x, p.z, SCAR.burn.r, 'burn'));
+    this.director.events.on('blast', (p) => (this.scars.add(p.x, p.z, SCAR.burn.r, 'burn'), this.meadow?.leaves?.stir(p.x, p.y, p.z)));
     const terrain = buildTerrainMesh(level.terrain, arrays);
     this.three.add(terrain);
     const ground = drawnGround(level.terrain, arrays);
@@ -171,6 +171,7 @@ export class PlanetScene extends FieldScene {
   private grow(map: GroundMap, vines: VineSpot[]): void {
     this.meadow = new Meadow(map, this.level.terrain.height, this.world.level.prims, this.level.keepClear ?? [], vines);
     this.three.add(this.meadow.group, buildWater(this.level.water!, map));
+    this.meadow.shed(this.view.shedding, this.world.physics);
 
     this.onExit(() => disposeGroundMap(map));
   }

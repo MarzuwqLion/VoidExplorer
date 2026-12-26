@@ -102,6 +102,26 @@ export const BULB = { glow: 2.1, node: 1.3, edge: 0.3, rib: 0.42 };
 /** River: colours, ripple sizes (m), ripple height and how fast it calms with distance, flow speed (m/s), and the depth at which the bed disappears (m). */
 export const WATER = { deep: 0x0d4a58, shallow: 0x4f9c92, foam: 0xe8f2ea, rough: 0.07, ripple: [5.5, 3.1], height: 0.11, calm: 0.0012, flow: 0.55, clear: 1.7 };
 
+/**
+ * Leaves that come off the trees near the commander. reach: how far away a tree may be (m), and perTree: how many of its leaves are
+ * loose at once; size: length of a leaf (m); fall: how fast one sinks (m/s); drift: how fast a full gust carries it (m/s); swing: how
+ * far it slides from side to side (m) and rate: how often (per second); tumble: share that turn over and over, and tumbleRate: how
+ * fast (turns per second); rest: how long one lies where it landed, and fade: how long it takes to shrink away (s); wait: longest
+ * pause before a leaf comes loose again (s), and round: about how long one takes to fall, lie and go (s); probe: how often a falling leaf looks for what is under it (s); onGrass: how high in
+ * the grass one is caught, as a share of a tall blade, and askew: how far it tips there (rad); tint: range of brightness, hue: how far
+ * the colour may turn, dry: how far toward dryColor a leaf may have gone; shape: rows of points along a leaf, its width, how steeply
+ * it folds, how much it curls and the length of its stalk (all for a leaf one unit long); stir: how fast a blast throws leaves (m/s) and
+ * stirTime: for how long (s); shake: how many more it shakes out of the trees within shakeWithin (m); kick: how near a runner's
+ * feet lying leaves fly up (m), and kickSpeed: how fast the runner must be (m/s).
+ */
+export const LEAF_FALL = {
+  reach: 17, perTree: 28, size: [0.24, 0.36] as [number, number], fall: [0.55, 0.95] as [number, number], drift: 1.3,
+  swing: [0.25, 0.6] as [number, number], rate: [0.35, 0.6] as [number, number], tumble: 0.3, tumbleRate: [0.5, 1.1] as [number, number],
+  rest: [6, 11] as [number, number], fade: 1.2, wait: 6, round: 24, probe: 0.3, onGrass: 0.26, askew: 0.5, tint: [0.78, 1.12] as [number, number], hue: 0.025, dry: 0.55, dryColor: 0x9a6a3a,
+  shape: { rows: 5, width: 0.52, fold: 0.42, curl: 0.24, stalk: 0.16 },
+  stir: 5.5, stirTime: 0.9, shake: 26, shakeWithin: 14, kick: 0.7, kickSpeed: 2.5,
+};
+
 /** Undergrowth placed around trees and boulders: bushes per tree, ring they stand in (m), height range (m), colours. */
 export const UNDERGROWTH = { perTree: 1.6, ring: [1.0, 2.8] as [number, number], height: [0.5, 0.95] as [number, number], colors: [0x2c8f74, 0x4f9a5a, 0xb06a5c], keep: 2.6 };
 /**

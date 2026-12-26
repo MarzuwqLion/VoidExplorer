@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M72 The interface, second look (every menu and HUD state photographed again on desktop and phone; the weakest ones redone).
+Next up: M73 The lake off Amara's landing site (rock stacks with trees on top in place of the pointed islets, mirrored in the water; gusts cross the water in patches).
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -397,3 +397,13 @@ Next up: M72 The interface, second look (every menu and HUD state photographed a
   - [x] No draw calls added (176, 158 and 174 at three spots, before and after); cloud shadows are off at the low level (strength read from a drawn material: 0.75 medium, 0 low, 0 Korr). One more texture on Amara, two on Korr. In the software renderer loading and frame time did not change (Amara, low: 13.3 s against 12.7 s to load, 1326 ms against 1323 ms a frame); not measured on a real graphics card
   - [x] Unit tests: the patch reaches every lit material once, shadows drift with the wind and lean with the sun, the dome's layers and their order (9 tests)
   - [x] Full suite green, production build checked (37 passed, 1 skipped by design, 11.8 min; 292 served files, 0 differ; 683 unit tests)
+- [x] M72 Leaves fall from Amara's trees
+  - [x] Looked at first: every menu and HUD state on the test run's own pictures (title, HUD, pause, settings, controls, talks, upgrades, star map, ending, phone layout). None needed a second pass, so the milestone went to the world instead
+  - [x] Leaves come loose from where the leaves of the trees are, slide down the same wind that leans the grass, and are lit like the foliage (grove looked at from two sides, medium and low: `tests/screenshots/M72/`)
+  - [x] Up close a loose leaf looks like a leaf: pointed, folded along its rib, curled, some dried to gold (21 triangles)
+  - [x] They land on what is under them: soil, the grass (held up and askew), boulders. None hangs in the air (after 25 s in the grove: 0 of 300 resting more than 3 m up; before the fix one rested 7 m up on a tree's collision shape)
+  - [x] A blast throws the leaves near it and shakes more out of the trees around it (four frames: 147 in the air before, 202 just after)
+  - [x] Running through lying leaves kicks them up; walking does not (unit test; not photographed)
+  - [x] One draw call, no shadow thrown, fewer leaves at the low level (110 / 300 / 420). Measured in the grove: 177 draw calls at medium against 176 before, Korr unchanged at 173; moving them takes 0.11 ms a frame at medium and 0.16 ms at low on this machine's processor, with about 400 and 170 rays a second
+  - [x] Unit tests: shape, where they come loose, falling and landing, grass, no trees near, blast, kick, the wind, quality levels (9 tests)
+  - [x] Full suite green, production build checked: browser suite 37 passed and 1 skipped by design (11.4 min), served code check 293 files 0 differ, preview passed; unit tests 59 files, 692 passed; 0 type errors, 0 lint problems. Not measured on a real graphics card or phone
