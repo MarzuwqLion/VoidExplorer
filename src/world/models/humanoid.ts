@@ -9,6 +9,7 @@ import { LR, bodyField, type Kit } from './bodyShape';
 import { dressArmor, helmet } from './armorShape';
 import { addGear } from './gearShape';
 import { EYE, JAW_HINGE, MOUTH } from './faceField';
+import type { Cut } from './hairLocks';
 import { sculptHead } from './headShape';
 import { figureMaterial, type Face } from './figureMaterial';
 
@@ -44,7 +45,7 @@ export interface FaceShape {
 export interface HumanoidLook {
   skin: number;
   hair: number;
-  hairStyle: 'short' | 'crop' | 'bun' | 'shaved' | 'curly' | 'swept' | 'none';
+  hairStyle: Cut | 'shaved' | 'none';
   suit: number;
   /** Yoke, collar and cuffs of a uniform. A darker shade of the suit if left out. */
   panel?: number;

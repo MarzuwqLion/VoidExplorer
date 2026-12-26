@@ -50,6 +50,9 @@ export const STOW: Record<'pistol' | 'smg' | 'rifle', { at: V3; rot: V3 }> = {
   rifle: { at: [-0.03, -0.2, -0.04], rot: [Math.PI / 2, 0, Math.PI / 2] },
 };
 
+/** Marks a vertex of a lock of hair in the face data: from here up, its numbers say where it lies across and along the lock (m). Exactly this much, with zeroes, is glass: perfectly smooth. */
+export const COMBED = 10;
+
 /** Creature and machine rigs: far-mesh cell multiplier, the glow level that marks weak spots, leg folding per unit of lift
  * (rad), and the Alpha's size and the size of her scales relative to a stalker. */
 export const BEAST = { farCell: 2.4, weakGlow: 10, liftSplay: 0.45, liftKnee: 0.35, alphaScale: 2.85, alphaHide: 2.2 } as const;

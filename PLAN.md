@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M57 Hair in locks and faces that hold up in close-up
+Next up: M58 Faces with character
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -305,7 +305,11 @@ Next up: M57 Hair in locks and faces that hold up in close-up
   - [x] Amara's station looks lived in: named modules, power and water, cables, a work shelter, and wear on the ground between them; the way through stays clear (unit)
   - [x] conversations frame faces closer, clear of the text on every screen size
   - [x] draw calls 191 on Amara and 186 on Korr at medium, 172 at most on low (limit 300); full suite green: 347 unit, 36 browser (1 skipped), preview; screenshots reviewed (tests/screenshots/M56)
-- [ ] M57 Hair in locks and faces that hold up in close-up
-  - [ ] every hairstyle is built from overlapping locks with strands along each one; no gaps at the back, nothing through the face (unit)
-  - [ ] mouth corners, collars and straps are clean in close-up
-  - [ ] cost of a person stays near M55, on phones too; full suite green; screenshots reviewed
+- [x] M57 Hair in locks and faces that hold up in close-up
+  - [x] every hairstyle is built from overlapping locks with strands along each one; no scalp shows on top or at the back, eyes stay clear; a full beard in locks that goes with the jaw (unit, by looking along 260 lines at each head)
+  - [x] mouth corners, collars, scarf, vest and straps are clean in close-up; clothes are cut along their pattern and turned under (unit: no folded triangles, nothing outside the pattern, no gap round the neck near or far)
+  - [x] cost of a person at medium: crew and settlers 0.97 to 1.09 of before and under 48,000 triangles, raiders 0.93 to 0.96; low quality 0.92 to 1.07; 394 unit and 36 browser tests green (1 skipped), production build checked; screenshots reviewed
+- [ ] M58 Faces with character
+  - [ ] noses, brows, eyes, cheeks and jaws differ clearly from person to person; nobody shares a silhouette (unit)
+  - [ ] hands with crisp fingers and nails, natural when folded, gesturing or holding something
+  - [ ] cost of a person stays under the same limits, on phones too; full suite green; screenshots reviewed

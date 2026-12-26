@@ -26,10 +26,12 @@ export function rod(a: THREE.Vector3, b: THREE.Vector3, r: number, m: THREE.Mate
   return mesh;
 }
 
+/** Boxes smaller than this get one facet round each edge instead of two; shading hides the rest (m). */
+const SMALL = 0.08;
 /** Box with rounded edges; falls back to a plain box when too thin to round. */
 export function rbox(w: number, h: number, d: number, r = 0.02): THREE.BufferGeometry {
   const lim = Math.min(w, h, d) / 2 - 0.0005;
-  return lim < 0.003 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, 2, Math.min(r, lim));
+  return lim < 0.003 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, Math.max(w, h, d) < SMALL ? 1 : 2, Math.min(r, lim));
 }
 
 /** Ellipsoid. */

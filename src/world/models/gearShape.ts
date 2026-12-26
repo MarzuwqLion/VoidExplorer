@@ -1,14 +1,27 @@
 import type { Finish } from '../sculpt/figure';
+import type { Field } from '../sculpt/sdf';
 import type { Gear } from './humanoid';
-import { SIDES, around, facing, fit, wear, type Kit } from './bodyShape';
+import { SIDES, around, facing, fit, garment, wear, type Kit } from './bodyShape';
+import { neckHole, shoulderStart } from './collar';
+import { scarf } from './wraps';
 import { rbox, shade, tube } from './shapes';
+
+/** How far the vest stands off the body (m). */
+const VEST = 0.03;
+/** A padded vest: over both shoulders beside the collar, with wide armholes and a deep round neck. */
+export function vest(k: Kit): Field {
+  const w = k.look.build, s = k.make(0).box('chest', [0, 0.1, 0], [0.19 * w, 0.27, 0.24], 0.004, { k: 0 }).box('torso', [0, 0.12, 0], [0.24 * w, 0.12, 0.24], 0.004, { k: 0 });
+  for (const m of SIDES) s.ell('chest', [m * 0.236 * w, 0.215, 0], [0.09 * w, 0.17, 0.4], { cut: true, k: 0.004 });
+  neckHole(s, w, 0.018).ell('chest', [0, 0.3, -0.16], [0.07, 0.125, 0.14], { cut: true, k: 0.02 });
+  return garment(k, s, VEST);
+}
 
 /** Each person's own things. */
 export function addGear(k: Kit): void {
   const { b, look, make, trunk } = k, w = look.build, d = 0.5 + 0.5 * w;
   const has = (g: Gear) => !!look.gear?.includes(g);
   const leather: Finish = { color: 0x5a3e28, surf: 'leather' }, metal: Finish = { color: 0x9aa0a6, surf: 'metal' }, gold: Finish = { color: 0xe0b850, surf: 'metal', rough: 0.25 };
-  if (has('rank') && !k.far) for (const m of SIDES) for (let i = 0; i < 3; i++) fit(k, k.body, 'chest', (u, v) => ({ o: [m * (0.108 + i * 0.016) * w + u * 0.0032, 0.42, 0.004 + v * 0.013], d: [0, -1, 0] }), { n: [1, 1], height: 0.0265, bevel: 0.001 }, gold, { soft: 0.02 });
+  if (has('rank') && !k.far) for (const m of SIDES) for (let i = 0; i < 3; i++) fit(k, k.body, 'chest', (u, v) => ({ o: [m * (shoulderStart(w) + 0.0075 + i * 0.0145 * w) + u * 0.0032, 0.42, 0.004 + v * 0.013], d: [0, -1, 0] }), { n: [1, 1], height: 0.0265, bevel: 0.001 }, gold, { soft: 0.02 });
   if (has('coat')) {
     // Long coat skirts, open at the front.
     b.cloth('pelvis', (u, v) => {
@@ -18,20 +31,17 @@ export function addGear(k: Kit): void {
     if (!k.far) for (const m of SIDES) for (let i = 0; i < 3; i++) fit(k, trunk, 'chest', facing(m * 0.055 * w, 0.01 + i * 0.058, 0.0075, 0.0075), { n: [3, 3], height: 0.024, round: 1, bevel: 0.002 }, gold);
   }
   if (has('vest')) {
-    const s = make(0).box('chest', [0, 0.09, 0], [0.17 * w, 0.17, 0.24], 0.03, { k: 0 }).box('torso', [0, 0.12, 0], [0.18 * w, 0.12, 0.24], 0.02, { k: 0 });
-    for (const m of SIDES) s.box('chest', [m * 0.2 * w, 0.17, 0], [0.05, 0.1, 0.2], 0.03, { cut: true, k: 0.01 });
-    s.box('chest', [0, 0.27, -0.12], [0.05, 0.07, 0.12], 0.02, { cut: true, k: 0.01 });
-    wear(k, s, 0.03, 0.018, { color: look.armor, surf: 'cloth' }, { edge: 0.01 });
+    wear(k, vest(k), 0.021, { color: look.armor, surf: 'cloth' }, [k.coat]);
     if (!k.far) for (const m of SIDES) {
       for (const y of [0.012, 0.1]) {
         fit(k, trunk, 'chest', facing(m * 0.07 * w, y, 0.034, 0.034), { n: [4, 4], height: 0.049, round: 0.12, bevel: 0.006 }, { color: shade(look.armor, 0.62), surf: 'cloth' });
         fit(k, trunk, 'chest', facing(m * 0.07 * w, y + 0.024, 0.036, 0.013), { n: [4, 1], height: 0.053, round: 0.1, bevel: 0.003 }, { color: shade(look.armor, 0.5), surf: 'cloth' });
       }
-      fit(k, trunk, 'torso', around(m * 0.02, 0.012, 0.02, 0.36), { n: [1, 10], height: 0.033, bevel: 0.002 }, metal, { soft: 0.03 });
+      fit(k, trunk, 'torso', around(m * 0.02, 0.012, 0.02, 0.4), { n: [1, 10], height: VEST + 0.003, bevel: 0.002 }, metal, { soft: 0.03 });
     }
   }
   if (has('toolbelt')) {
-    fit(k, trunk, 'pelvis', around(0, Math.PI, 0.018, 0.07), { n: [30, 1], height: 0.03, loop: true, bevel: 0.004 }, leather, { soft: 0.03 });
+    fit(k, trunk, 'pelvis', around(0, Math.PI, 0.018, 0.074), { n: [30, 1], height: 0.03, loop: true, bevel: 0.004 }, leather, { soft: 0.03 });
     for (const m of SIDES) {
       b.part(rbox(0.06, 0.08, 0.042, 0.01), 'pelvis', [m * 0.095 * w, 0.0, -0.13 * d], leather, [0, -m * 0.4, 0]);
       b.part(rbox(0.04, 0.085, 0.075, 0.012), 'pelvis', [m * 0.185 * w, 0.0, 0.02], leather);
@@ -54,15 +64,7 @@ export function addGear(k: Kit): void {
     b.part(rbox(0.074, 0.062, 0.206, 0.016), 'pelvis', [0.209 * w, 0.0, 0.02], { ...leather, color: 0x40291a });
     b.part(rbox(0.01, 0.022, 0.022, 0.003), 'pelvis', [0.209 * w + 0.039, -0.03, 0.02], metal);
   }
-  if (has('scarf')) {
-    const s = make(0.02);
-    for (let i = 0; i < 12; i++) {
-      const at = (t: number): [number, number, number] => [Math.sin(t) * 0.07, 0.306 + Math.sin(t * 2) * 0.008 + Math.cos(t) * 0.01, 0.01 - Math.cos(t) * 0.073];
-      s.cone('chest', at((i / 12) * Math.PI * 2), at(((i + 1) / 12) * Math.PI * 2), 0.025, 0.025);
-    }
-    s.ell('chest', [0.02, 0.288, -0.088], [0.028, 0.024, 0.022]);
-    b.sculpt({ solids: s.solids }, k.cell * 0.0135, { color: 0x7a4a38, surf: 'cloth' }, { rigid: 'chest' });
-  }
+  if (has('scarf')) scarf(k, { color: 0x7a4a38, surf: 'cloth' });
   if (has('datapad')) {
     b.part(rbox(0.012, 0.17, 0.12, 0.005), 'handL', [0.028, -0.07, -0.02], { color: 0x1a1d22, surf: 'paint' }, [0, 0, 0.1]);
     b.part(rbox(0.004, 0.146, 0.1, 0.001), 'handL', [0.0355, -0.07, -0.02], { color: 0x4fb8e8, surf: 'paint', rough: 0.2, glow: 0.9 }, [0, 0, 0.1]);

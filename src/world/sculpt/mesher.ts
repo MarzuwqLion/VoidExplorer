@@ -19,6 +19,8 @@ export type Box = readonly [number, number, number, number, number, number];
 export interface MeshOptions {
   /** Mesh only what lies in this box. The surface is left open where it leaves the box. */
   box?: Box;
+  /** Mesh only what lies in or close round this. A little more is made, and the surface ends anywhere beyond. */
+  within?: Field;
   /** Leave out what lies well inside these boxes, because a finer mesh covers it. */
   holes?: readonly Box[];
   /** How often to halve the triangles round a point, for detail smaller than the grid. */
@@ -27,17 +29,38 @@ export interface MeshOptions {
 /** How far (in cells) and how deep (m) the edge of a coarse mesh tucks in under the finer one that fills its hole. */
 const TUCK = { cells: 0.6, depth: 0.0005 };
 
+/** A mesh without the triangles that lie wholly where nothing can be seen, nor the corners that no triangle uses. */
+export function prune(m: SculptMesh, hidden?: (x: number, y: number, z: number) => boolean): SculptMesh {
+  const n = m.pos.length / 3, deep = new Uint8Array(n), to = new Int32Array(n).fill(-1), pos: number[] = [], nor: number[] = [], shut: number[] = [], idx: number[] = [];
+  if (hidden) for (let i = 0; i < n; i++) deep[i] = hidden(m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2]) ? 1 : 0;
+  for (let t = 0; t < m.idx.length; t += 3) {
+    if (deep[m.idx[t]] && deep[m.idx[t + 1]] && deep[m.idx[t + 2]]) continue;
+    for (let e = 0; e < 3; e++) {
+      const i = m.idx[t + e];
+      if (to[i] < 0) {
+        to[i] = shut.length;
+        pos.push(m.pos[i * 3], m.pos[i * 3 + 1], m.pos[i * 3 + 2]);
+        nor.push(m.nor[i * 3], m.nor[i * 3 + 1], m.nor[i * 3 + 2]);
+        shut.push(m.shut[i]);
+      }
+      idx.push(to[i]);
+    }
+  }
+  return { pos: Float32Array.from(pos), nor: Float32Array.from(nor), idx: Uint32Array.from(idx), shut: Float32Array.from(shut) };
+}
+
 /** Bounds of a field's solids. */
 function bounds(f: Field): [number, number, number, number, number, number] {
   const b: [number, number, number, number, number, number] = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
   for (const s of f.solids) {
     if (s.cut) continue;
-    b[0] = Math.min(b[0], s.cx - s.reach);
-    b[1] = Math.min(b[1], s.cy - s.reach);
-    b[2] = Math.min(b[2], s.cz - s.reach);
-    b[3] = Math.max(b[3], s.cx + s.reach);
-    b[4] = Math.max(b[4], s.cy + s.reach);
-    b[5] = Math.max(b[5], s.cz + s.reach);
+    const r = s.reach + (f.grow ?? 0);
+    b[0] = Math.min(b[0], s.cx - r);
+    b[1] = Math.min(b[1], s.cy - r);
+    b[2] = Math.min(b[2], s.cz - r);
+    b[3] = Math.max(b[3], s.cx + r);
+    b[4] = Math.max(b[4], s.cy + r);
+    b[5] = Math.max(b[5], s.cz + r);
   }
   return b;
 }
@@ -55,7 +78,8 @@ export function enclosed(f: Field, x: number, y: number, z: number, n: ArrayLike
  * skipped, so cost follows surface area, not volume.
  */
 export function sculptMesh(f: Field, cell: number, o: MeshOptions = {}): SculptMesh {
-  const b = o.box ?? bounds(f), pad = o.box ? 0 : cell * 1.5;
+  const all = bounds(f), near = o.within && bounds(o.within), pad = o.box ? 0 : cell * 1.5;
+  const b = o.box ?? (near ? all.map((v, i) => (i < 3 ? Math.max(v, near[i]) : Math.min(v, near[i]))) : all);
   // Grid lines fall on whole cells, so the two sides of a body are meshed as mirror images.
   const [ox, oy, oz] = [b[0], b[1], b[2]].map((v) => Math.floor((v - pad) / cell) * cell);
   const nx = Math.ceil((b[3] + pad - ox) / cell) + 1, ny = Math.ceil((b[4] + pad - oy) / cell) + 1, nz = Math.ceil((b[5] + pad - oz) / cell) + 1;
@@ -67,6 +91,7 @@ export function sculptMesh(f: Field, cell: number, o: MeshOptions = {}): SculptM
     for (let bj = 0; bj < ny; bj += BLOCK)
       for (let bi = 0; bi < nx; bi += BLOCK) {
         const cx = ox + bi * cell + half, cy = oy + bj * cell + half, cz = oz + bk * cell + half;
+        if (o.within && evaluate(o.within, cx, cy, cz) > ball + cell * 2) continue;
         const near = nearby(f, cx, cy, cz, ball);
         if (!near.solids.some((s) => !s.cut)) continue;
         const mid = evaluate(near, cx, cy, cz);
@@ -124,11 +149,12 @@ export function sculptMesh(f: Field, cell: number, o: MeshOptions = {}): SculptM
           shut.push(enclosed(wide, x, y, z, n));
         }
   }
-  // One quad per grid edge that changes sign, wound to face outward.
+  // One quad per grid edge that changes sign, wound to face outward and split where its halves follow the surface best.
   const quad = (a: number, b2: number, c2: number, d: number, flip: boolean): void => {
     if (a < 0 || b2 < 0 || c2 < 0 || d < 0) return;
-    if (flip) idx.push(a, c2, b2, a, d, c2);
-    else idx.push(a, b2, c2, a, c2, d);
+    const q = flip ? d : b2, s = flip ? b2 : d;
+    if (agrees(pos, nor, a, q, c2) + agrees(pos, nor, a, c2, s) >= agrees(pos, nor, q, c2, s) + agrees(pos, nor, q, s, a)) idx.push(a, q, c2, a, c2, s);
+    else idx.push(q, c2, s, q, s, a);
   };
   for (const bl of blocks)
     for (let k = Math.max(1, bl.k); k < Math.min(nz - 1, bl.k + BLOCK); k++)
@@ -142,6 +168,17 @@ export function sculptMesh(f: Field, cell: number, o: MeshOptions = {}): SculptM
   const raw: Raw = { pos, nor, idx: o.holes ? cutHoles(pos, nor, idx, o.holes, cell) : idx, shut };
   if (o.fine) refine(raw, f, cell, o.fine);
   return { pos: Float32Array.from(raw.pos), nor: Float32Array.from(raw.nor), idx: Uint32Array.from(raw.idx), shut: Float32Array.from(raw.shut) };
+}
+
+/** How well a triangle faces the way the surface does at its corners, -1 to 1. */
+function agrees(p: number[], n: number[], a: number, b: number, c: number): number {
+  a *= 3;
+  b *= 3;
+  c *= 3;
+  const ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2];
+  const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, nx = n[a] + n[b] + n[c], ny = n[a + 1] + n[b + 1] + n[c + 1], nz = n[a + 2] + n[b + 2] + n[c + 2];
+  const l = Math.sqrt((x * x + y * y + z * z) * (nx * nx + ny * ny + nz * nz));
+  return l < 1e-14 ? -1 : (x * nx + y * ny + z * nz) / l;
 }
 
 interface Raw { pos: number[]; nor: number[]; idx: number[]; shut: number[] }

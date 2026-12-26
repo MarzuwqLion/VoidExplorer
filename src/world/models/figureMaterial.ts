@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { FACE } from '../../data/tuning';
-import { FIGURE } from '../../data/figures';
+import { COMBED, FIGURE } from '../../data/figures';
 import { GAZE, LIPS } from '../../data/speech';
 import type { Lips } from '../speech';
+import type { FaceWeights } from '../sculpt/figure';
 import { figureShade } from '../figureLight';
 import { extendMaterial, surface } from '../surfaces';
 
@@ -11,6 +12,9 @@ const LAMP_GLOW = 4.5;
 
 /** Hair thinning out at its edge (glow below 0): width of a strand (m), how far it waves, how steeply it falls as it runs back over the temples, how quickly it narrows to its point, and the radius of the head it runs down behind the ears (m). */
 const STRAND = { width: 0.0009, wave: 0.0016, fall: 0.75, taper: 3.2, round: 0.085 };
+/** Glow of hair that is clipped short, less how much of the scalp shows through it (0 to 1); and the width and length of one such hair (m). */
+export const STUBBLE = -2;
+const CLIPPED = { width: 0.00055, length: 0.0034 };
 
 /** Live face controls. aFace marks what a vertex belongs to: x above 0 is an eyelid, GUMS is inside the mouth, EYEBALL turns with the gaze. */
 export interface Face {
@@ -22,6 +26,8 @@ export interface Face {
   gaze: THREE.Vector2;
 }
 export const GUMS = -0.3, EYEBALL = -1;
+/** Face data for glass, which has no grain at all. */
+export const GLASS: FaceWeights = [COMBED, 0, 0];
 
 /** One material for a whole character. Each figure owns its copy, so fades and hit flashes stay its own. */
 export function figureMaterial(pivots: { eye: THREE.Vector3; jaw: THREE.Vector3; mouth: THREE.Vector3 } | null): { material: THREE.MeshStandardMaterial; face: Face | null; pulse: { value: number } } {
@@ -39,15 +45,25 @@ export function figureMaterial(pivots: { eye: THREE.Vector3; jaw: THREE.Vector3;
         '#include <color_fragment>',
         `// Strands run back from the hairline, each ending somewhere else. Too far off to tell apart, they become a plain edge.
 if (vSurfA.w < 0.0) {
-  bool back = vSurfP.z > 0.0, side = !back && abs(normalize(vSurfN).x) > 0.62;
+  bool back = vSurfP.z > 0.0, side = !back && abs(normalize(vSurfN).x) > 0.62, stubble = vSurfA.w < ${(STUBBLE / 2).toFixed(1)};
+  float bare = stubble ? ${STUBBLE.toFixed(1)} - vSurfA.w : -vSurfA.w, wide = stubble ? ${CLIPPED.width.toFixed(5)} : ${STRAND.width.toFixed(5)};
   float run = side ? vSurfP.z : vSurfP.y, at = side ? vSurfP.y + vSurfP.z * ${STRAND.fall.toFixed(2)} : back ? atan(vSurfP.x, vSurfP.z) * ${STRAND.round.toFixed(3)} : vSurfP.x;
-  at = (at + (sin(run * 190.0) + sin(run * 83.0 + vSurfP.y * 140.0)) * ${STRAND.wave.toFixed(5)} * (back ? 0.2 : 0.5)) / ${STRAND.width.toFixed(5)};
+  at = (at + (sin(run * 190.0) + sin(run * 83.0 + vSurfP.y * 140.0)) * ${STRAND.wave.toFixed(5)} * (back ? 0.2 : 0.5)) / wide;
   // Measured on the surface itself, as the strands change direction from one part of the head to the next.
-  float px = length(fwidth(vSurfP)) * ${(0.8 / STRAND.width).toFixed(1)}, left = fract(sin(floor(at) * 12.9898) * 43758.5453) + vSurfA.w, thin = 1.0 + vSurfA.w;
-  float cover = left < 0.0 ? 0.0 : saturate((left * ${STRAND.taper.toFixed(1)} - abs(fract(at) - 0.5) * 2.0) / max(px * 2.0, 0.02) + 0.5);
-  // What all strands together cover, for when they are too fine to tell apart.
-  cover = mix(cover, thin < ${(1 / STRAND.taper).toFixed(4)} ? thin * thin * ${(STRAND.taper / 2).toFixed(2)} : thin - ${(0.5 / STRAND.taper).toFixed(4)}, smoothstep(0.5, 1.4, px));
-  cover = mix(1.0, cover, smoothstep(0.0, 0.15, -vSurfA.w));
+  float px = length(fwidth(vSurfP)) * 0.8 / wide, one = fract(sin(floor(at) * 12.9898) * 43758.5453), cover;
+  if (stubble) {
+    // Every hair is short, and starts at a place of its own.
+    float part = run / ${CLIPPED.length.toFixed(4)} + one * 7.0, end = abs(fract(part) - 0.5) * 2.0;
+    one = fract(sin(floor(part) * 78.233 + floor(at) * 12.9898) * 43758.5453);
+    cover = saturate((0.8 - max(abs(fract(at) - 0.5) * 2.0, end)) / max(px * 2.0, 0.1) + 0.5) * step(bare, one);
+    cover = mix(cover, 1.0 - bare, smoothstep(0.35, 1.0, px));
+  } else {
+    float left = one - bare, thin = 1.0 - bare;
+    cover = left < 0.0 ? 0.0 : saturate((left * ${STRAND.taper.toFixed(1)} - abs(fract(at) - 0.5) * 2.0) / max(px * 2.0, 0.02) + 0.5);
+    // What all strands together cover, for when they are too fine to tell apart.
+    cover = mix(cover, thin < ${(1 / STRAND.taper).toFixed(4)} ? thin * thin * ${(STRAND.taper / 2).toFixed(2)} : thin - ${(0.5 / STRAND.taper).toFixed(4)}, smoothstep(0.5, 1.4, px));
+  }
+  cover = mix(1.0, cover, smoothstep(0.0, 0.15, bare));
   // Coverage comes in a few steps; noise hides them.
   cover += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.24 * step(cover, 0.97);
   if (cover < 0.03) discard;
@@ -71,7 +87,8 @@ vec3 faceTurn(vec3 p, vec3 c, float a) { float s = sin(a), k = cos(a); vec2 q = 
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
-if (aFace.x < -0.6) {
+if (aFace.x > ${(COMBED / 2).toFixed(1)} && aFace.z <= 0.0) { /* Hair of the head keeps its place; a beard goes with the lips and the jaw. */ }
+else if (aFace.x < -0.6) {
   vec3 c = vec3(sign(transformed.x) * uEye.x, uEye.yz), q = transformed - c;
   float s = sin(uGaze.x), k = cos(uGaze.x);
   transformed = faceTurn(c + vec3(q.x * k + q.z * s, q.y, q.z * k - q.x * s), c, uGaze.y);
@@ -83,10 +100,12 @@ if (aFace.x < -0.6) {
   transformed.z += min(uLips.x, 0.0) * ${LIPS.push.toFixed(4)} * m;
   transformed.y += uLips.y * ${LIPS.smile.toFixed(4)} * corner * exp(-dot(q.yz, q.yz) * 0.6 - q.x * q.x * 0.25);
 }
-if (aFace.x > 0.0) transformed = faceTurn(transformed, uEye, -uFace.x * aFace.x * ${FIGURE.blinkAngle.toFixed(3)});
-transformed.y += uFace.y * aFace.y;
+if (aFace.x > 0.0 && aFace.x < ${(COMBED / 2).toFixed(1)}) transformed = faceTurn(transformed, uEye, -uFace.x * aFace.x * ${FIGURE.blinkAngle.toFixed(3)});
+if (aFace.x < ${(COMBED / 2).toFixed(1)}) transformed.y += uFace.y * aFace.y;
 if (aFace.z > 0.0) transformed = faceTurn(transformed, uJaw, -uFace.z * aFace.z * ${FIGURE.jawAngle.toFixed(3)});`,
-      );
+      )
+      // Strands run along each lock, whichever way it is combed. Eyes have no pores.
+      .replace('vSurfP = position;\n  vSurfN = normal;', `vSurfP = position;\n  vSurfN = normal;\n  if (aFace.x > ${(COMBED / 2).toFixed(1)}) { vSurfP = vec3(aFace.x - ${COMBED.toFixed(1)}, aFace.y, 0.0); vSurfN = vec3(0.0, 0.0, 1.0); }\n  else if (aFace.x < -0.6) vSurfP = vec3(0.0);`);
   });
   return { material, face, pulse };
 }

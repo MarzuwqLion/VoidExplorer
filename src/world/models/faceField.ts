@@ -27,6 +27,8 @@ export const features = (look: HumanoidLook): Required<FaceShape> => ({ jaw: 1, 
  * How far it stands open (rad), what that makes at the lips (m), over what distance skin above and below follows (m), and how far each lip gives when they meet (m).
  */
 const AJAR = 0.1, SPREAD = 0.01005, FOLLOW = 0.018, PRESS = 0.0007;
+/** The lips part over this share of their width. Beyond it lie only the dimples at the corners. */
+const PARTED = 0.965;
 /** Turns a point about the jaw hinge; positive closes the mouth. */
 function hinge(y: number, z: number, a: number): [number, number] {
   const s = Math.sin(a), k = Math.cos(a), qy = y - JAW_HINGE[1], qz = z - JAW_HINGE[2];
@@ -34,8 +36,10 @@ function hinge(y: number, z: number, a: number): [number, number] {
 }
 /** Where a point of the shut face is while the mouth stands ajar. w: how much it goes with the jaw. */
 const drop = (p: Vec3, w = 1): Vec3 => [p[0], ...hinge(p[1], p[2], -AJAR * w)];
+/** Height of a half circle over a base of 2 * half, at x. */
+const arch = (x: number, half: number): number => Math.sqrt(Math.max(0, 1 - (x / half) ** 2));
 /** How far the lips part along their length: fully in the middle, not at all at the corners. */
-const parting = (x: number, half: number): number => Math.sqrt(Math.max(0, 1 - (x / half) ** 2));
+const parting = (x: number, half: number): number => arch(x, half * PARTED);
 /** Front of the lips by distance from the middle; they bend back until the corners sink into the cheeks (m). */
 const BEND = 0.0142;
 export const lipZ = (x: number, half: number): number => MOUTH[2] + BEND * Math.min(1.3, (x / half) ** 2);
@@ -48,6 +52,8 @@ export interface FaceField {
   hollow: Field;
   nostrils: Field;
   gaps: Field;
+  /** The skin without ears, for a mesh too coarse to draw them. */
+  bare: Field;
 }
 
 /** Ear: a tilted shell with a rolled rim, an inner fold, a bowl, a lobe and the flap in front. */
@@ -102,7 +108,7 @@ export function faceField(make: Make, look: HumanoidLook, far: boolean): FaceFie
   for (const m of SIDES) s.ell('head', [m * wing, 0.0843, -0.0975], [0.0056, 0.0062, 0.0112], { k: 0.01, rot: [0, m * -0.38, 0] });
   // The bridge of skin between the nostrils.
   s.cone('head', [0, 0.0852, -0.1085], [0, 0.0785, -0.096], 0.0034, 0.004, { k: 0.007 });
-  const lips = make(0.0035), hollow = make(0.002), nostrils = make(0.001), gaps = make(0.001), done = (): FaceField => ({ skin: { solids: s.solids }, lips: { solids: lips.solids }, hollow: { solids: hollow.solids }, nostrils: { solids: nostrils.solids }, gaps: { solids: gaps.solids } });
+  const lips = make(0.0035), hollow = make(0.002), nostrils = make(0.001), gaps = make(0.001), done = (bare = s.solids): FaceField => ({ skin: { solids: s.solids }, bare: { solids: bare }, lips: { solids: lips.solids }, hollow: { solids: hollow.solids }, nostrils: { solids: nostrils.solids }, gaps: { solids: gaps.solids } });
   if (far) return done();
   /** How far forward the skin lies at a point, so grooves can be cut to a known depth. */
   const front = (x: number, y: number): number => {
@@ -154,9 +160,10 @@ export function faceField(make: Make, look: HumanoidLook, far: boolean): FaceFie
     const gap = [[m * (EYE[0] - GAP[2]), EYE[1] + 0.0002, EYE[2] - 0.0165], [GAP[0], GAP[1] * f.eyes, 0.024]] as const, turn: Vec3 = [0, 0, m * f.tilt];
     s.ell('head', gap[0], gap[1], { k: 0.0008, cut: true, rot: turn });
     gaps.ell('head', gap[0], gap[1], { rot: turn });
-    ear(s, m);
   }
-  return done();
+  const bare = [...s.solids];
+  for (const m of SIDES) ear(s, m);
+  return done(bare);
 }
 
 /** How much a point of the ajar head goes with the jaw. Lips part most in the middle; round their corners the skin stretches. */
@@ -174,7 +181,7 @@ function jawWeight(p: THREE.Vector3, half: number): number {
 function lidWeight(p: THREE.Vector3, tilt: number): number {
   const dx = Math.abs(p.x) - EYE[0], dy = p.y - EYE[1], u = dx + dy * tilt, v = dy - dx * tilt, z = EYE[2] - p.z;
   if (v <= 0 || z < -0.002) return 0;
-  return parting(u + GAP[2], GAP[0]) * (1 - ss(0.5, 1.15, Math.atan2(v, z))) * ss(0.0225, 0.0175, Math.hypot(u, v, z));
+  return arch(u + GAP[2], GAP[0]) * (1 - ss(0.5, 1.15, Math.atan2(v, z))) * ss(0.0225, 0.0175, Math.hypot(u, v, z));
 }
 /** What eyelids, brows and jaw do with each point of the skin. */
 export function faceWeights(look: HumanoidLook): (p: THREE.Vector3) => FaceWeights {
@@ -197,8 +204,10 @@ export function settle(look: HumanoidLook): (p: THREE.Vector3, n: THREE.Vector3,
 /** Boxes that get a finer mesh: the face, and each ear. */
 export const FACE_BOX: Box = [-0.056, -0.012, -0.14, 0.056, 0.152, -0.044];
 export const EAR_BOXES: readonly Box[] = SIDES.map((m) => [m < 0 ? -0.112 : 0.0665, 0.066, -0.018, m < 0 ? -0.0665 : 0.112, 0.146, 0.046] as Box);
-/** Where even those need smaller triangles: lids, lips and nostrils. */
+/** Where even those need smaller triangles: lids, lips and nostrils, and the corners of the mouth most of all. */
 export function fineFace(x: number, y: number, z: number): number {
-  const ax = Math.abs(x), eye = Math.hypot((ax - EYE[0]) / 0.0185, (y - EYE[1]) / 0.0105) < 1 && z < EYE[2] - 0.002;
+  const ax = Math.abs(x);
+  if (Math.hypot(ax - 0.0243, y - 0.0443) < 0.0055 && z < -0.074) return 2;
+  const eye = Math.hypot((ax - EYE[0]) / 0.0185, (y - EYE[1]) / 0.0105) < 1 && z < EYE[2] - 0.002;
   return eye || (ax < 0.03 && y > 0.03 && y < 0.0605 && z < -0.078) || (ax < 0.021 && y > 0.072 && y < 0.092 && z < -0.087) ? 1 : 0;
 }

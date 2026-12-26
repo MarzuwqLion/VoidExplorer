@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { FigureBuilder, Finish } from '../sculpt/figure';
+import type { FigureBuilder, Finish, SculptOptions } from '../sculpt/figure';
 import type { PatchShape } from '../sculpt/patch';
 import type { Field, Sculptor, Vec3 } from '../sculpt/sdf';
 import type { HumanoidLook } from './humanoid';
@@ -20,6 +20,8 @@ export interface Kit {
   cell: number;
   /** Distant model: skip small pieces. */
   far: boolean;
+  /** The jacket, once it is on. What lies inside it is never seen. */
+  coat?: Field;
 }
 
 /** Bare body from the collar down: muscle masses melted together over the joints. */
@@ -60,11 +62,11 @@ export function bodyField(make: Make, look: HumanoidLook, only?: 'trunk' | 'ArmL
   return { solids: s.solids };
 }
 
-/** A garment: the part of the body inside `region`, pushed out by `offset`. What lies inside `under` is left out. Returns its shape. */
-export function wear(k: Kit, region: Sculptor, offset: number, cell: number, fin: Finish, o: { edge?: number; soft?: number; under?: Field } = {}): Field {
-  const f: Field = { solids: region.solids, over: { field: k.body, offset, edge: o.edge ?? 0.008 } };
-  k.b.sculpt(f, k.cell * cell, fin, { soft: o.soft, under: o.under });
-  return f;
+/** The form of a garment: the part of the body inside `region`, pushed out by `offset`, and cut along the region's edge. */
+export const garment = (k: Kit, region: Sculptor, offset: number): Field => ({ solids: region.solids, over: { field: k.body, offset, edge: 0, hem: offset } });
+/** Puts a garment on. What lies inside others worn over or under it is left out. paint can colour parts of it. */
+export function wear(k: Kit, f: Field, cell: number, fin: Finish, others: (Field | null | undefined)[] = [], soft?: number, paint?: SculptOptions['paint']): void {
+  k.b.sculpt(f, k.cell * cell, fin, { soft, under: others.filter((g) => !!g), paint });
 }
 
 type Rays = (u: number, v: number) => { o: Vec3; d: Vec3 };
@@ -101,12 +103,12 @@ export function fit(k: Kit, field: Field, bone: string, map: Rays, shape: Omit<P
   k.b.fit(field, bone, map, { ...shape, nu: shape.loop ? Math.max(8, seg(k, shape.n[0])) : seg(k, shape.n[0]), nv: Math.max(1, Math.round(shape.n[1] / Math.sqrt(k.cell))) }, fin, o);
 }
 
-/** Legs from hip to ankle. */
+/** Legs from the hips down into the boots. */
 export function legRegion(s: Sculptor): Sculptor {
   s.box('pelvis', [0, -0.02, 0], [0.3, 0.13, 0.22], 0.02, { k: 0 });
   for (const m of SIDES) {
     s.cone('upperLeg' + LR(m), [0, 0, 0], [0, -0.42, 0], 0.17, 0.15, { k: 0 });
-    s.cone('lowerLeg' + LR(m), [0, 0, 0], [0, -0.31, 0], 0.13, 0.12, { k: 0 });
+    s.cone('lowerLeg' + LR(m), [0, 0, 0], [0, -0.2, 0], 0.13, 0.12, { k: 0 });
   }
   return s;
 }
@@ -135,7 +137,7 @@ export function boots(k: Kit, fin: Finish, plated: boolean): void {
     fit(k, boot, LL, around(0, Math.PI, -0.225, -0.19, 0.012, 0.13), { n: [16, 1], height: 0.004, loop: true }, { ...fin, color: shade(fin.color, 0.7) });
     if (k.far) continue;
     const strap: Finish = { color: plated ? shade(k.look.armor, 0.55) : shade(fin.color, 0.6), surf: plated ? 'paint' : 'leather' };
-    for (const y of [-0.27, -0.325]) fit(k, boot, LL, around(0, Math.PI, y - 0.009, y + 0.009, 0.01, 0.13), { n: [16, 1], height: 0.0045, loop: true, bevel: 0.002 }, strap);
+    for (const y of [-0.27, -0.325]) fit(k, boot, LL, around(0, Math.PI, y - 0.009, y + 0.009, 0.01, 0.13), { n: [13, 1], height: 0.0045, loop: true, bevel: 0.002 }, strap);
     b.part(rbox(0.016, 0.024, 0.012, 0.003), LL, [m * 0.062 * d, -0.27, 0.0], { color: 0x8a9098, surf: 'metal' }, [0, m * 0.2, 0]);
   }
 }

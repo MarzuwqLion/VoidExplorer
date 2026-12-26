@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import type { Finish } from '../sculpt/figure';
 import type { Field, Vec3 } from '../sculpt/sdf';
-import { LR, SIDES, above, around, belt, boots, dome, facing, fit, hands, wear, type Kit } from './bodyShape';
+import { LR, SIDES, above, around, belt, boots, dome, facing, fit, garment, hands, wear, type Kit } from './bodyShape';
 import { rbox, shade, tube } from './shapes';
+import { mantle } from './wraps';
 
 /** Undersuit thickness; plates sit above it. */
 const SUIT = 0.008;
@@ -19,9 +20,9 @@ export function dressArmor(k: Kit): void {
   const all = make(0).box('pelvis', [0, 0, 0], [0.24, 0.2, 0.3], 0, { k: 0 }).box('chest', [0, 0.05, 0], [0.26, 0.27, 0.3], 0, { k: 0 });
   for (const m of SIDES) {
     all.cone('upperArm' + LR(m), [0, 0.02, 0], [0, -0.28, 0], 0.15, 0.12, { k: 0 }).cone('lowerArm' + LR(m), [0, 0, 0], [0, -0.17, 0], 0.12, 0.09, { k: 0 });
-    all.cone('upperLeg' + LR(m), [0, 0, 0], [0, -0.42, 0], 0.17, 0.15, { k: 0 }).cone('lowerLeg' + LR(m), [0, 0, 0], [0, -0.28, 0], 0.13, 0.12, { k: 0 });
+    all.cone('upperLeg' + LR(m), [0, 0, 0], [0, -0.42, 0], 0.17, 0.15, { k: 0 }).cone('lowerLeg' + LR(m), [0, 0, 0], [0, -0.2, 0], 0.13, 0.12, { k: 0 });
   }
-  wear(k, all, SUIT, 0.026, suit);
+  wear(k, garment(k, all, SUIT), 0.026, suit);
   const h = SUIT + 0.016;
   // Cuirass: two breast plates with a raised rib toward the middle, back plate, flank and belly lames, collar pieces.
   for (const m of SIDES) {
@@ -54,10 +55,7 @@ export function dressArmor(k: Kit): void {
     b.part(tube(0.004, 0.007, 1.05, 6), 'chest', [-0.13 * w, 0.68, 0.17], { color: 0x15171b, surf: 'metal' }, [0.05, 0, 0.05]);
     b.part(rbox(0.09, 0.15, 0.06, 0.012), 'chest', [-0.11 * w, 0.14, 0.19], { color: 0x3a3a34, surf: 'paint' });
   }
-  if (look.cloth !== undefined) {
-    const s = make(0.03).ell('upperArmR', [0.012, 0.0, 0], [0.084 * w, 0.095, 0.1]).cone('upperArmR', [0.03, -0.02, 0.03], [0.035, -0.2, 0.05], 0.05, 0.03, { flat: 0.5 });
-    b.sculpt({ solids: s.solids }, k.cell * 0.016, { color: look.cloth, surf: 'cloth' }, { rigid: 'upperArmR' });
-  }
+  if (look.cloth !== undefined) mantle(k, { color: look.cloth, surf: 'cloth', rough: 0.92 });
 }
 
 /** Rigid neck ring the helmet locks onto. */
@@ -123,10 +121,10 @@ function lifePack(k: Kit, plate: Finish, dark: Finish, lit: Finish): void {
   const shell: Field = { solids: s.solids };
   fit(k, shell, 'chest', facing(0, 0.158, 0.056, 0.036, -1), { n: [4, 3], height: 0.004, round: 0.12, bevel: 0.003 }, dark);
   for (const m of SIDES) {
-    b.part(new THREE.CapsuleGeometry(0.026, 0.13, k.far ? 2 : 5, k.far ? 8 : 16), 'chest', [m * 0.106, 0.115, 0.158], dark);
+    b.part(new THREE.CapsuleGeometry(0.026, 0.13, k.far ? 2 : 4, k.far ? 8 : 14), 'chest', [m * 0.106, 0.115, 0.158], dark);
     if (k.far) continue;
     for (const y of [0.055, 0.175]) b.part(tube(0.0285, 0.0285, 0.014, 18), 'chest', [m * 0.106, y, 0.158], { color: 0x8a9098, surf: 'metal' });
-    b.part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[m * 0.106, 0.2, 0.158], [m * 0.1, 0.262, 0.13], [m * 0.055, 0.292, 0.088]].map((p) => new THREE.Vector3(...(p as unknown as Vec3)))), 12, 0.0085, 8), 'chest', [0, 0, 0], { color: 0x1a1c20, surf: 'leather' });
+    b.part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[m * 0.106, 0.2, 0.158], [m * 0.1, 0.262, 0.13], [m * 0.055, 0.292, 0.088]].map((p) => new THREE.Vector3(...(p as unknown as Vec3)))), 10, 0.0085, 7), 'chest', [0, 0, 0], { color: 0x1a1c20, surf: 'leather' });
     fit(k, shell, 'chest', facing(m * 0.055, 0.222, 0.018, 0.003, -1), { n: [3, 1], height: 0.002, bevel: 0.001 }, lit);
   }
   if (!k.far) for (let i = 0; i < 4; i++) fit(k, shell, 'chest', facing(0, 0.138 + i * 0.0135, 0.046, 0.003, -1), { n: [2, 1], height: 0.0062, bevel: 0.0015 }, { color: 0x4a5058, surf: 'metal' });

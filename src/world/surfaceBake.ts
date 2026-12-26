@@ -188,14 +188,15 @@ vec3 surf(vec2 uv) {
     return vec3(0.75 - (1.0 - smoothstep(0.08, 0.34, c.x)) * (0.15 + 0.45 * c.z) + (g - 0.5) * 0.5, 0.3 + g * 0.4, 0.45 + g * 0.15);
   }
   if (uLayer == 14) {
-    vec2 w = uv + vec2(fbm(uv, vec2(3.0, 2.0), 3) * 0.1, 0.0); float a = n2(w * vec2(90.0, 3.0), vec2(90.0, 3.0)), b = n2(w * vec2(38.0, 2.0), vec2(38.0, 2.0)), g = fbm(uv, vec2(4.0), 3);
-    return vec3(a * 0.5 + b * 0.5, 0.1 + a * 0.4 + b * 0.4 + g * 0.1, 0.35 + a * 0.3);
+    // Hair: single strands in bundles of two sizes, all running the same way.
+    vec2 w = uv + vec2(fbm(uv, vec2(3.0, 2.0), 3) * 0.1, 0.0); float a = n2(w * vec2(90.0, 3.0), vec2(90.0, 3.0)), b = n2(w * vec2(38.0, 2.0), vec2(38.0, 2.0)), c = n2(w * vec2(260.0, 5.0), vec2(260.0, 5.0)), g = fbm(uv, vec2(4.0), 3);
+    return vec3(a * 0.4 + b * 0.42 + c * 0.18, a * 0.32 + b * 0.32 + c * 0.32 + g * 0.08, 0.3 + a * 0.2 + c * 0.2);
   }
   if (uLayer == 15) {
-    // Garment cloth: soft folds that pinch and fade, with a fine weave in the tone only.
+    // Garment cloth: soft folds that pinch and fade, rounded along their crests, with a fine weave in the tone only.
     vec2 w = uv + (vec2(fbm(uv, vec2(3.0), 3), fbm(uv + 0.4, vec2(3.0), 3)) - 0.5) * 0.35;
-    float a = fold(n2(w * vec2(3.0, 7.0), vec2(3.0, 7.0))), b = fold(n2(w.yx * vec2(4.0, 9.0) + 0.5, vec2(4.0, 9.0)));
-    float m = fbm(uv + 0.2, vec2(2.0), 2), f = pow(a, 3.0) * smoothstep(0.35, 0.65, m) + pow(b, 3.0) * smoothstep(0.65, 0.35, m);
+    vec2 q = vec2(n2(w * vec2(3.0, 7.0), vec2(3.0, 7.0)), n2(w.yx * vec2(4.0, 9.0) + 0.5, vec2(4.0, 9.0))) * 2.0 - 1.0, r = pow(1.0 - sqrt((q * q + 0.16) / 1.16), vec2(1.8)) * 2.2;
+    float m = fbm(uv + 0.2, vec2(2.0), 2), f = mix(r.y, r.x, smoothstep(0.35, 0.65, m)) * (0.2 + 0.8 * smoothstep(0.35, 0.75, n2(uv * 5.0 + 0.6, vec2(5.0))));
     vec2 t = uv * 128.0; float weave = n2(t * vec2(1.0, 0.25), vec2(128.0, 32.0)) * 0.5 + n2(t * vec2(0.25, 1.0), vec2(32.0, 128.0)) * 0.5, g = fbm(uv, vec2(5.0), 5);
     return vec3(f, 0.22 + f * 0.16 + weave * 0.24 + g * 0.2, 0.5 + weave * 0.1);
   }

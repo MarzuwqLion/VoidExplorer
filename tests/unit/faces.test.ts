@@ -2,10 +2,7 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { patch } from '../../src/world/sculpt/patch';
 import { Sculptor } from '../../src/world/sculpt/sdf';
-import { buildHumanoid } from '../../src/world/models/humanoid';
 import { plumes } from '../../src/world/models/plume';
-import { LOOKS } from '../../src/data/characters';
-import { SURF } from '../../src/data/surfaces';
 
 describe('faces up close', () => {
   it('the rim of a thin curved strip always slopes away from it', () => {
@@ -29,41 +26,6 @@ describe('faces up close', () => {
       expect(at(i + 1).sub(q).dot(away), 'rim ' + rims++).toBeGreaterThan(0);
     }
     expect(rims).toBeGreaterThan(nu * 2);
-  });
-  it('a full beard is thick round the chin and reaches up to the hair in front of the ears', () => {
-    const g = (buildHumanoid(LOOKS.brandt).root.getObjectByName('figure') as THREE.SkinnedMesh).geometry, f = g.attributes.aSurf, at = g.attributes.position;
-    // The crown of the head measures from the chin whatever the height of the figure.
-    let top = -9;
-    for (let i = 0; i < f.count; i++) if (Math.round(f.getX(i)) === SURF.hair) top = Math.max(top, at.getY(i));
-    let chin = 0, bare = 0, cheek = 0;
-    for (let i = 0; i < f.count; i++) {
-      if (Math.round(f.getX(i)) !== SURF.hair) continue;
-      const down = top - at.getY(i), side = Math.abs(at.getX(i));
-      if (down > 0.21 && side < 0.04) {
-        chin++;
-        if (f.getW(i) < -0.3) bare++;
-      }
-      if (down > 0.1 && down < 0.13 && side > 0.06 && at.getZ(i) < 0) cheek++;
-    }
-    expect(chin).toBeGreaterThan(50);
-    expect(bare / chin).toBeLessThan(0.3);
-    expect(cheek).toBeGreaterThan(4);
-  });
-  it.each(['okonkwo', 'reyes', 'zhao'] as const)('%s: hair thins to strands at the hairline and is full on top', (id) => {
-    const g = (buildHumanoid(LOOKS[id]).root.getObjectByName('figure') as THREE.SkinnedMesh).geometry, s = g.attributes.aSurf, y = g.attributes.position;
-    let hair = 0, thin = 0, top = -9, topThin = 0;
-    for (let i = 0; i < s.count; i++) if (Math.round(s.getX(i)) === SURF.hair) top = Math.max(top, y.getY(i));
-    for (let i = 0; i < s.count; i++) {
-      if (Math.round(s.getX(i)) !== SURF.hair) expect(s.getW(i)).toBeGreaterThanOrEqual(0);
-      else {
-        hair++;
-        if (s.getW(i) < -0.2) thin++;
-        if (s.getW(i) < -0.2 && y.getY(i) > top - 0.012) topThin++;
-      }
-    }
-    expect(thin).toBeGreaterThan(20);
-    expect(thin).toBeLessThan(hair * 0.6);
-    expect(topThin).toBe(0);
   });
   it('engine plumes know which way they burn, so they also glow from straight behind', () => {
     const axis = (down: boolean): number[] => ((plumes([[0, 0, 0, 1]], down).material as THREE.ShaderMaterial).uniforms.uAxis.value as THREE.Vector3).toArray();

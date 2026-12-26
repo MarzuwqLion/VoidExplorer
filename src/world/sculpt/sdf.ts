@@ -131,11 +131,14 @@ function smax(a: number, b: number, k: number): number {
 /** A set of solids evaluated together, optionally as a shell that hugs another field. */
 export interface Field {
   solids: Solid[];
+  /** How far the surface stands off the solids, all round (m). */
+  grow?: number;
   /**
    * Hug this field at a distance, only where the field's own solids are (armour plates, cuffs, coats). With taper it
-   * starts thin at their border and reaches the full distance that far in (hair).
+   * starts thin at their border and reaches the full distance that far in (hair). less makes it thinner by place. With hem
+   * it is cloth cut sharply at their border and turned under by that much (see tailor).
    */
-  over?: { field: Field; offset: number; edge: number; taper?: number };
+  over?: { field: Field; offset: number; edge: number; hem?: number; taper?: number; less?: (x: number, y: number, z: number) => number };
 }
 
 /**
@@ -143,9 +146,9 @@ export interface Field {
  * than slack (m) from the surface may differ from the whole field's, but never their sign.
  */
 export function nearby(f: Field, x: number, y: number, z: number, r: number, slack = 0.012): Field {
-  const more = slack + (f.over?.taper ?? 0);
+  const more = slack + (f.over?.taper ?? 0) + (f.grow ?? 0) * 1.5;
   const solids = f.solids.filter((s) => Math.hypot(s.cx - x, s.cy - y, s.cz - z) < s.reach + r + s.k + more);
-  return { solids, over: f.over && { ...f.over, field: nearby(f.over.field, x, y, z, r + f.over.offset, slack) } };
+  return { solids, grow: f.grow, over: f.over && { ...f.over, field: nearby(f.over.field, x, y, z, r + f.over.offset, slack) } };
 }
 
 const FAR = 1e3;
@@ -162,9 +165,10 @@ export function evaluate(f: Field, x: number, y: number, z: number): number {
   }
   if (f.over && d < FAR) {
     const o = f.over, t = o.taper ? Math.min(1, Math.max(0, -d / o.taper)) : 1;
-    d = smax(d, evaluate(o.field, x, y, z) - o.offset * (0.1 + 0.9 * t * (2 - t)), o.edge);
+    const e = evaluate(o.field, x, y, z);
+    d = smax(d, e - (o.less && e < o.offset + o.edge ? o.offset - o.less(x, y, z) : o.offset) * (0.1 + 0.9 * t * (2 - t)), o.edge);
   }
-  return d;
+  return f.grow ? d - f.grow : d;
 }
 
 /** Outward direction at a point. Returns the distance and writes the unit normal to out. */
@@ -191,8 +195,9 @@ export function boneWeights(f: Field, x: number, y: number, z: number, soft: num
   }
   src.forEach((s, i) => {
     if (ds[i] === Infinity) return;
-    const w = Math.exp(-(ds[i] - min) / soft);
-    if (w > 0.02) sum.set(s.bone, Math.max(sum.get(s.bone) ?? 0, w));
+    // Fades to nothing rather than stopping short, or cloth would step where a bone lets go of it.
+    const w = Math.exp(-(ds[i] - min) / soft) - 0.02;
+    if (w > 0) sum.set(s.bone, Math.max(sum.get(s.bone) ?? 0, w));
   });
   const top = [...sum.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4);
   const total = top.reduce((t, e) => t + e[1], 0) || 1;

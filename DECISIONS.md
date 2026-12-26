@@ -152,3 +152,16 @@ Format: what — why — how to reverse.
 - M56 One more generated surface, sawn wood, for boards, benches and signs, which looked like bark before. — Reverse: `wood` in src/data/surfaces.ts.
 - M56 Effects that add light (sunbeams, lamp beams, sparks, motes) now lose strength in haze. Before, haze painted its own colour over their whole shape, so distant sunbeams looked like solid slabs. — Reverse: `dimInHaze` in src/world/haze.ts.
 - M56 Conversations use longer lenses (25 and 29 degrees) and stand nearer. The grow lamp by the planter and the sail of the work shelter hang higher, clear of the faces. — Reverse: `dialogueFov`, DIALOGUE_CAM and TALK_SHOTS in src/data/tuning.ts.
+- M57 Hair is built from some 150 to 230 overlapping locks over a soft mass. Both follow one height map over the skull, so no scalp shows between them. — Reverse: `hairLocks` in src/world/models/hairLocks.ts; without it the mass alone remains.
+- M57 Strands run along each lock whichever way it is combed. The lock's own coordinates travel in the face data (COMBED), so this needs no new vertex data. — Reverse: COMBED in src/data/figures.ts.
+- M57 Clipped hair and the edge of a beard are drawn as single short hairs over skin, not as a smooth gradient. — Reverse: STUBBLE in src/world/models/figureMaterial.ts.
+- M57 A full beard is made of locks too. They go with the jaw and the lips, keep off the lips, and none grow on the walls of the mouth. — Reverse: src/world/models/whiskers.ts.
+- M57 The hair texture has a third, finer layer of strands. — Reverse: layer 14 in src/world/surfaceBake.ts.
+- M57 Clothes are cut from a smooth surface exactly along their pattern and turned under, instead of being meshed with their edges. Coarse meshes now have clean edges, and folded triangles fell from up to 266 per person to 20 or fewer. — Reverse: `tailor` in src/world/sculpt/tailor.ts; a garment without `hem` is meshed as before.
+- M57 Layers hidden under others are left out only well in from an edge, or slits show beside it. — Reverse: INSIDE and SHARE in src/world/sculpt/tailor.ts.
+- M57 The stand collar sits on a seam cut by one bowl set into the shoulders and bends with the jacket; a ribbed shirt neck shows inside it. — Reverse: BOWL in src/world/models/collar.ts.
+- M57 The scarf is two pleated rolls and a hanging end, the raider's red ball on the shoulder became a torn mantle, and the vest goes over both shoulders. — Reverse: src/world/models/wraps.ts and `vest` in src/world/models/gearShape.ts.
+- M57 Folds in cloth are shorter and rounder, which removed one long scar down everybody's back. — Reverse: layer 15 in src/world/surfaceBake.ts.
+- M57 The skull under the hair is meshed without ears; at that size of triangle they left bright splinters behind the finer ears. — Reverse: `bare` in src/world/models/faceField.ts.
+- M57 To stay under 48,000 triangles a person, small boxes have one facet per edge instead of three, and hidden layers are cut harder. The limit itself was not raised. — Reverse: SMALL in src/world/models/shapes.ts.
+- M57 Uniforms keep their yoke, piping and trouser stripe in the distance, for about 550 triangles each, so nothing pops when you walk up to someone. — Reverse: the `k.far` branches in src/world/models/uniform.ts.

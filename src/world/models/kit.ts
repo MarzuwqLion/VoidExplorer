@@ -64,7 +64,7 @@ export class Kit extends MeshBuilder {
 }
 
 /** Lathe with a hard edge at every corner of its outline. */
-function facetLathe(pts: number[][], seg: number): THREE.BufferGeometry {
+export function facetLathe(pts: number[][], seg: number): THREE.BufferGeometry {
   const pos: number[] = [], nor: number[] = [], idx: number[] = [];
   for (let i = 0; i + 1 < pts.length; i++) {
     const [r0, y0] = pts[i], [r1, y1] = pts[i + 1], l = Math.hypot(r1 - r0, y1 - y0) || 1, nr = (y1 - y0) / l, ny = -(r1 - r0) / l, b = pos.length / 3;
