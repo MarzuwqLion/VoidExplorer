@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GUARDS, LEG } from '../../data/figures';
+import { ARM, GUARDS, LEG } from '../../data/figures';
 
 export type JointName =
   | 'pelvis' | 'torso' | 'chest' | 'neck' | 'head'
@@ -15,7 +15,7 @@ function rest(bw: number): [JointName, JointName | null, number, number, number]
   ];
   for (const [s, L] of [[-1, 'L'], [1, 'R']] as const)
     out.push(
-      [`shoulder${L}`, 'chest', s * 0.158 * bw, 0.245, 0], [`upperArm${L}`, `shoulder${L}`, s * 0.02, -0.02, 0], [`lowerArm${L}`, `upperArm${L}`, 0, -0.28, 0], [`hand${L}`, `lowerArm${L}`, 0, -0.26, 0],
+      [`shoulder${L}`, 'chest', s * 0.158 * bw, 0.245, 0], [`upperArm${L}`, `shoulder${L}`, s * 0.02, -0.02, 0], [`lowerArm${L}`, `upperArm${L}`, 0, -ARM.upper, 0], [`hand${L}`, `lowerArm${L}`, 0, -ARM.fore, 0],
       [`upperLeg${L}`, 'pelvis', s * LEG.hip * bw, -LEG.drop, 0], [`lowerLeg${L}`, `upperLeg${L}`, 0, -LEG.thigh, 0], [`foot${L}`, `lowerLeg${L}`, 0, -LEG.shin, 0], [`toe${L}`, `foot${L}`, 0, -LEG.toe[0], LEG.toe[1]],
     );
   return out;

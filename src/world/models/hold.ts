@@ -1,19 +1,20 @@
 import * as THREE from 'three';
-import { HOLD } from '../../data/figures';
+import { POINTS } from '../../data/fall';
+import { ARM, HOLD } from '../../data/figures';
+import { square, twoBone } from './bones';
+import type { GroundAt } from './gait';
 import type { Humanoid } from './humanoid';
 import type { GunId } from './weapons';
 
-const UP = 0.28, FORE = 0.26;
-const X = new THREE.Vector3(1, 0, 0), X_NEG = new THREE.Vector3(-1, 0, 0);
-const base = new THREE.Vector3(), target = new THREE.Vector3(), dir = new THREE.Vector3(), pole = new THREE.Vector3(), v = new THREE.Vector3(), p = new THREE.Vector3(), cross = new THREE.Vector3(), palm = new THREE.Vector3(), scale = new THREE.Vector3();
-const mA = new THREE.Matrix4(), mB = new THREE.Matrix4(), gunM = new THREE.Matrix4();
-const qA = new THREE.Quaternion(), qB = new THREE.Quaternion(), qGun = new THREE.Quaternion(), qHand = new THREE.Quaternion(), qShoulder = new THREE.Quaternion(), qBend = new THREE.Quaternion();
+const { upper: UP, fore: FORE } = ARM;
+const X = new THREE.Vector3(1, 0, 0), base = new THREE.Vector3(), target = new THREE.Vector3(), dir = new THREE.Vector3(), pole = new THREE.Vector3(), palm = new THREE.Vector3(), up = new THREE.Vector3(), scale = new THREE.Vector3();
+const gunM = new THREE.Matrix4(), qArm = new THREE.Quaternion(), qGun = new THREE.Quaternion(), qHand = new THREE.Quaternion(), qShoulder = new THREE.Quaternion();
 /** Hand frames on a weapon: trigger hand upright on the grip, support hand palm up under the fore-end. */
 const GRIP_R = new THREE.Quaternion().setFromAxisAngle(X, Math.PI / 2 + 0.25);
 const GRIP_L = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(-0.83, 0, 0.56).normalize(), new THREE.Vector3(0.56, 0, 0.83).normalize()));
 
-/** Bend one arm so the palm lands on a point. Everything is solved in chest space, whatever the chest is doing. e: elbow direction. */
-export function reach(h: Humanoid, m: 1 | -1, at: THREE.Vector3, hand: THREE.Quaternion, e: readonly [number, number, number] = m > 0 ? HOLD.elbowR : HOLD.elbowL): void {
+/** Bend one arm so the palm lands on a point. Everything is solved in chest space, whatever the chest is doing. e: elbow direction; floor: what the elbow has to stay out of. */
+export function reach(h: Humanoid, m: 1 | -1, at: THREE.Vector3, hand: THREE.Quaternion, e: readonly [number, number, number] = m > 0 ? HOLD.elbowR : HOLD.elbowL, floor?: GroundAt): void {
   const L = m > 0 ? 'R' : 'L';
   const sh = h.joints[`shoulder${L}`], ua = h.joints[`upperArm${L}`], la = h.joints[`lowerArm${L}`], hd = h.joints[`hand${L}`];
   palm.set(-m * HOLD.palm[0], -HOLD.palm[1], 0).applyQuaternion(hand);
@@ -23,32 +24,63 @@ export function reach(h: Humanoid, m: 1 | -1, at: THREE.Vector3, hand: THREE.Qua
   dir.subVectors(target, base);
   const d = Math.min(Math.max(dir.length(), 0.12), (UP + FORE) * 0.995);
   dir.normalize();
-  const bend = Math.PI - Math.acos(Math.max(-1, Math.min(1, (UP * UP + FORE * FORE - d * d) / (2 * UP * FORE))));
-  pole.set(e[0], e[1], e[2]).addScaledVector(dir, -(e[0] * dir.x + e[1] * dir.y + e[2] * dir.z)).normalize();
-  // Rest frame of the bent arm: v runs shoulder to wrist, p points at the elbow. Rotate that frame onto dir and pole.
-  const vy = -UP - FORE * Math.cos(bend), vz = -FORE * Math.sin(bend), l = Math.hypot(vy, vz);
-  mA.makeBasis(X_NEG, v.set(0, vy / l, vz / l), p.set(0, vz / l, -vy / l));
-  mB.makeBasis(cross.crossVectors(dir, pole), dir, pole);
-  qA.setFromRotationMatrix(mA);
-  qB.setFromRotationMatrix(mB).multiply(qA.invert());
-  ua.quaternion.copy(qShoulder).invert().multiply(qB);
-  qBend.setFromAxisAngle(X, bend);
-  la.quaternion.copy(qBend);
-  hd.quaternion.copy(qB).multiply(qBend).invert().multiply(hand);
+  square(pole.set(e[0], e[1], e[2]), dir);
+  if (floor) raise(h, d, floor);
+  twoBone(qArm, la.quaternion, dir, pole, d, UP, FORE, 1);
+  ua.quaternion.copy(qShoulder).invert().multiply(qArm);
+  hd.quaternion.copy(qArm).multiply(la.quaternion).invert().multiply(hand);
 }
 
-/** Put both hands on the weapon in the gun mount. free lets the left hand go (reload, scanner). */
-export function holdWeapon(h: Humanoid, gun: THREE.Object3D, free = 0): void {
+/** Where a hand is now, in chest space: the middle of its palm, how it is turned, and which way the elbow points. */
+function handAt(h: Humanoid, m: 1 | -1): { at: THREE.Vector3; turn: THREE.Quaternion; elbow: THREE.Vector3 } {
+  const L = m > 0 ? 'R' : 'L', turn = new THREE.Quaternion(), at = new THREE.Vector3(), spots: THREE.Vector3[] = [];
+  for (const j of [h.joints[`shoulder${L}`], h.joints[`upperArm${L}`], h.joints[`lowerArm${L}`], h.joints[`hand${L}`]]) {
+    spots.push(at.add(target.copy(j.position).applyQuaternion(turn)).clone());
+    turn.multiply(j.quaternion);
+  }
+  const [, shoulder, mid, wrist] = spots;
+  return { at: at.add(palm.set(-m * HOLD.palm[0], -HOLD.palm[1], 0).applyQuaternion(turn)), turn, elbow: mid.addScaledVector(shoulder, -0.5).addScaledVector(wrist, -0.5).normalize() };
+}
+/** Swings the elbow (pole) up around the line from shoulder to hand (base, dir, d long) until it is out of the ground. */
+function raise(h: Humanoid, d: number, floor: GroundAt): void {
+  const chest = h.joints.chest.matrixWorld, k = h.body.scale.x, along = (UP * UP + d * d - FORE * FORE) / (2 * d), out = Math.sqrt(Math.max(0, UP * UP - along * along));
+  palm.copy(base).addScaledVector(dir, along).applyMatrix4(chest);
+  const deep = (floor(palm.x, palm.z, palm.y) ?? -Infinity) + POINTS.elbowL.r * k - palm.y, e = chest.elements;
+  // World up as the chest sees it, across the arm.
+  up.set(e[1], e[5], e[9]).divideScalar(k).addScaledVector(dir, -(e[1] * dir.x + e[5] * dir.y + e[9] * dir.z) / k);
+  const most = up.length(), high = most * out * k;
+  if (high < 1e-3) return;
+  up.divideScalar(most);
+  const now = pole.dot(up), need = Math.min(1, deep / high);
+  if (now >= need) return;
+  up.addScaledVector(pole, -now);
+  // Lying right on it, it can go either way.
+  if (up.lengthSq() < 1e-6) up.crossVectors(dir, pole);
+  up.normalize();
+  // Between the way it points and up lies this angle; it only goes as far as it must.
+  const turn = Math.acos(Math.max(-1, now)) - Math.acos(Math.max(-1, need));
+  pole.multiplyScalar(Math.cos(turn)).addScaledVector(up, Math.sin(turn));
+}
+
+/** Put both hands on the weapon in the gun mount. free lets the left hand go (reload, scanner); tuck keeps the elbows from going behind the back. */
+export function holdWeapon(h: Humanoid, gun: THREE.Object3D, free = 0, tuck = 0, floor?: GroundAt): void {
   const grip = gun.getObjectByName('grip'), fore = gun.getObjectByName('fore');
   if (!grip) return;
   h.gunMount.updateMatrix();
   gun.updateMatrix();
   gunM.multiplyMatrices(h.gunMount.matrix, gun.matrix);
   gunM.decompose(base, qGun, scale);
-  reach(h, 1, grip.position.clone().applyMatrix4(gunM), qHand.copy(qGun).multiply(GRIP_R));
-  if (fore && free < 1) {
+  const elbow = ([x, y, z]: readonly [number, number, number]): readonly [number, number, number] => [x, y, z + (HOLD.elbowTuck - z) * tuck];
+  reach(h, 1, grip.position.clone().applyMatrix4(gunM), qHand.copy(qGun).multiply(GRIP_R), elbow(HOLD.elbowR), floor);
+  if (!fore || free >= 1) return;
+  const at = fore.position.clone().applyMatrix4(gunM), hand = qHand.copy(qGun).multiply(GRIP_L), e = elbow(HOLD.elbowL);
+  if (floor && free > 0) {
+    // The hand goes straight from one place to the other, so it stays out of the ground on the way.
+    const now = handAt(h, -1), to = (i: 0 | 1 | 2): number => e[i] + (now.elbow.getComponent(i) - e[i]) * free;
+    reach(h, -1, at.lerp(now.at, free), hand.slerp(now.turn, free), [to(0), to(1), to(2)], floor);
+  } else {
     const keep = [h.joints.upperArmL, h.joints.lowerArmL, h.joints.handL].map((j) => j.quaternion.clone());
-    reach(h, -1, fore.position.clone().applyMatrix4(gunM), qHand.copy(qGun).multiply(GRIP_L));
+    reach(h, -1, at, hand, e, floor);
     if (free > 0) [h.joints.upperArmL, h.joints.lowerArmL, h.joints.handL].forEach((j, i) => j.quaternion.slerp(keep[i], free));
   }
 }
@@ -70,6 +102,14 @@ export interface HoldState {
   free?: number;
   /** Weapon tipped over for a reload. */
   tilt?: number;
+  /** Hugged for a roll; drawn back for a blow with the butt, and landing it. */
+  tuck?: number;
+  /** Lying on the front: the weapon beside the head, in the right hand only. */
+  prone?: number;
+  /** Down on the ground: what the elbows have to stay out of. */
+  floor?: GroundAt;
+  wound?: number;
+  struck?: number;
 }
 
 /** Carries one weapon through its stances. Call after the body pose is applied. */
@@ -105,9 +145,14 @@ export class GunHold {
     this.h.joints.neck.rotation.y += turn;
     to(HOLD.lowered, s.lowered ?? 0);
     to(HOLD.brandish, s.brandish ?? 0);
+    to(HOLD.wound, s.wound ?? 0);
+    to(HOLD.struck, s.struck ?? 0);
+    to(HOLD.tuck, s.tuck ?? 0);
+    to(HOLD.prone, s.prone ?? 0);
     m.position.z += recoil * HOLD.kickBack;
     m.rotation.x += recoil * HOLD.kickUp + (s.tilt ?? 0) * 0.35;
     m.rotation.z -= (s.tilt ?? 0) * 0.5;
-    holdWeapon(this.h, gun, s.free ?? 0);
+    if (s.floor) this.h.joints.chest.updateWorldMatrix(true, false);
+    holdWeapon(this.h, gun, Math.max(s.free ?? 0, s.prone ?? 0), s.tuck, s.floor);
   }
 }

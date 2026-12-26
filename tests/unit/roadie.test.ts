@@ -5,7 +5,7 @@ import { ROADIE, SHAKE } from '../../src/data/tuning';
 import { March } from './march';
 
 const jogging = new March().go(1.5, { ahead: 4.5, as: { armed: 1 } }).gait.out;
-const base: CommanderAnim = { t: 1, step: jogging, armed: true, crouch: 0, aim: 0, aimPitch: 0, sprint: 0, roll: 0, reload: 0, swap: 0, melee: 0, hit: 0, knock: 0, dead: 0, harvest: 0, recoil: 0, heavy: false };
+const base: CommanderAnim = { t: 1, step: jogging, armed: true, crouch: 0, aim: 0, aimPitch: 0, sprint: 0, roll: 0, reload: 0, swap: 0, melee: 0, hit: 0, harvest: 0, recoil: 0, heavy: false };
 /** Something about a pose, on average over some strides at a speed. */
 function average(ahead: number, a: Partial<CommanderAnim>, of: (p: ReturnType<typeof commanderPose>) => number): number {
   const m = new March().go(1, { ahead, as: { armed: 1 } });

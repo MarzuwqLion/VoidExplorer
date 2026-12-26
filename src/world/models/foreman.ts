@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import { LOOKS } from '../../data/characters';
 import { buildBeast } from './beasts/beast';
 import { FOREMAN_BONES, FOREMAN_RIG, sculptForeman } from './beasts/foremanShape';
+import { THUDS, TOPPLE } from '../../data/fall';
 import { damp, ease, fader } from './creature';
+import { Skid } from './skid';
 import { applyPose, buildHumanoid } from './humanoid';
 import type { EnemyVisual, EnemyVisualState } from './enemyModels';
 
@@ -22,8 +24,19 @@ export function buildForeman(): EnemyVisual {
   let spin = 0;
   const c = { lean: 0, roll: 0, drop: 0, look: 0 };
   type K = keyof typeof c;
+  const skid = new Skid(root, THUDS.foreman, 1), R = FOREMAN_RIG, ahead = new THREE.Vector3(), from = new THREE.Vector3();
+  /** Room in front to fall into. */
+  let room = true;
   function update(dt: number, s: EnemyVisualState): void {
     t += dt;
+    if (s.state !== 'dead') {
+      skid.watch(dt);
+      ahead.set(0, 0, -TOPPLE.room).applyAxisAngle(root.up, root.rotation.y).add(from.copy(root.position).setY(root.position.y + 1.2));
+      if (s.stateT < dt * 2) room = true;
+    } else {
+      if (s.deadT <= dt) room = !s.solid?.wall?.(from, ahead);
+      skid.go(dt, s);
+    }
     tw = damp(tw, s.state === 'telegraph' ? 1 : 0, s.state === 'attack' ? 18 : 5, dt);
     const spinT = s.state === 'telegraph' ? Math.min(28, 4 + s.stateT * 22) : s.state === 'attack' ? 32 : 0;
     spin = damp(spin, spinT, 3, dt);
@@ -36,8 +49,10 @@ export function buildForeman(): EnemyVisual {
     else if (s.state === 'stagger') Object.assign(g, { lean: 0.08, roll: Math.sin(t * 4) * 0.12 });
     else if (s.state === 'stunned') Object.assign(g, { lean: -0.28, drop: 0.5, roll: Math.sin(t * 1.8) * 0.08, look: -0.5 });
     for (const k of Object.keys(c) as K[]) c[k] = damp(c[k], g[k], 6, dt);
-    const f = s.state === 'dead' ? ease(s.deadT / 0.8) : 0, live = 1 - f;
-    const f2 = s.state === 'dead' ? ease((s.deadT - 0.4) / 0.8) : 0;
+    // Dead, it drops to its knees, and after a moment goes over onto its face.
+    const D = TOPPLE, td = s.state === 'dead' ? s.deadT : 0, part = ([a, b]: readonly [number, number]): number => Math.min(1, Math.max(0, (td - a) / (b - a)));
+    const f = part(D.knees) ** 1.7, live = 1 - ease(td / D.knees[1]), jolt = (at: number): number => (td > at ? Math.exp(-(td - at) * 9) * Math.sin(Math.min(1, (td - at) / D.jolt) * Math.PI) : 0);
+    const f2 = ease((td - D.over[0]) / (D.over[1] - D.over[0])), over = room ? D.to * part(D.over) ** D.haste - jolt(D.over[1]) * D.bounce : 0, slump = room ? 0 : f2;
     const jit = Math.sin(t * 70) * 0.015 * (s.state === 'attack' ? spin / 32 : 0), idle = Math.sin(t * 2.3) * 0.006 * live;
     (['L', 'R'] as const).forEach((side, i) => {
       const off = i === 0 ? 0 : Math.PI;
@@ -48,18 +63,24 @@ export function buildForeman(): EnemyVisual {
         knee -= tw * 1.4;
       }
       hip *= live;
-      knee = knee * live - 1.5 * f;
+      knee = knee * live - D.shin * f + over;
       b['hip' + side].rotation.x = hip;
       b['knee' + side].rotation.x = knee;
-      b['ankle' + side].rotation.x = -(hip + knee) * live + 1.5 * f;
+      b['ankle' + side].rotation.x = -(hip + knee) * live + D.foot * f;
     });
-    b.body.position.y = -Math.abs(Math.sin(ph)) * 0.07 * w * live - 0.42 * f;
+    // Its toes stay where they are as the knees come down in front of them, and it goes over about its knees.
+    const lever = R.hip - 0.05 - R.thigh, high = lever + (D.knee - lever) * f;
+    b.body.rotation.x = -over;
+    b.body.position.set(0, high - lever * Math.cos(over) - Math.abs(Math.sin(ph)) * 0.07 * w * live, lever * Math.sin(over) - (room ? R.shin * Math.sin(D.shin * f) : 0)).add(skid.off);
     b.pelvis.rotation.set(0, Math.sin(ph) * 0.08 * w * live, 0);
     const roll = Math.sin(ph) * 0.05 * w - tw * 0.08 + c.roll;
-    b.torso.rotation.set((c.lean + s.flinch * 0.12 + idle) * live - 0.78 * f2 + jit, -Math.sin(ph) * 0.08 * w * live, roll * live + 0.24 * f2);
-    b.shR.rotation.x = s.aimPitch * live - c.drop - f * 0.4;
-    b.shL.rotation.x = 0.1 + Math.sin(t * 0.8) * 0.03 + Math.sin(ph) * 0.14 * w - c.drop - f * 0.4;
-    b.elL.rotation.x = Math.sin(t * 0.8 + 1) * 0.04 * live;
+    b.torso.rotation.set((c.lean + s.flinch * 0.12 + idle) * live - D.slump * slump - (f * (1 - f2) + jolt(D.knees[1])) * D.nod + jit, -Math.sin(ph) * 0.08 * w * live, roll * live + D.tip * f2);
+    // The arms hang, then fly up as it goes down: the claw ahead, the cannon along its side.
+    const thrown = room ? f2 : 0, hang = -f * 0.4 * (1 - thrown);
+    b.shR.rotation.x = s.aimPitch * live - c.drop + hang + D.cannon[0] * thrown;
+    b.elR.rotation.x = D.cannon[1] * thrown;
+    b.shL.rotation.x = 0.1 + Math.sin(t * 0.8) * 0.03 + Math.sin(ph) * 0.14 * w - c.drop + hang + D.claw[0] * thrown;
+    b.elL.rotation.x = Math.sin(t * 0.8 + 1) * 0.04 * live + D.claw[1] * thrown;
     b.elR.position.z = jit * 2;
     const open = f > 0 ? 0.4 : 0.14 + 0.1 * Math.sin(t * 1.3) + tw * 0.3;
     b.pinU.rotation.x = open;
@@ -81,5 +102,5 @@ export function buildForeman(): EnemyVisual {
     rig.setFar(far);
     pilot.setFar(far);
   };
-  return { root, update, setOpacity: fader(root), setFar, muzzle: (out) => tip.getWorldPosition(out) };
+  return { root, update, setOpacity: fader(root), setFar, muzzle: (out) => tip.getWorldPosition(out), landed: () => skid.landed };
 }

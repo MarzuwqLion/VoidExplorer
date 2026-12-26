@@ -5,8 +5,10 @@ import type { Rng } from '../core/rng';
 import type { Input } from '../core/input';
 import { WeaponSystem } from '../player/weapons';
 import { WEAPONS, falloff } from '../data/weapons';
+import { FALL } from '../data/fall';
 import { FEEL, SURVIVAL, MELEE, HANDLING } from '../data/tuning';
 import { rayHitbox, type Damageable, type Hitbox, type HitPart } from '../ai/types';
+import { blowFrom, type Blow } from './models/limp';
 import type { V3 } from './physics';
 import type { SoundId } from '../data/sounds';
 import type { WeaponId } from '../data/names';
@@ -332,15 +334,15 @@ export class Combat {
       this.events.emit('sound', { id: 'shield_break' });
     }
     if (opts.knockdown) {
-      p.knockdown();
+      p.knockdown(blowFrom(from, p.pos, 1));
       this.events.emit('sound', { id: 'knockdown' });
     }
-    if (this.health <= 0) this.die();
+    if (this.health <= 0) this.die(blowFrom(from, p.pos, amount / FALL.hard));
   }
-  private die(): void {
+  private die(blow: Blow): void {
     this.dead = true;
     this.deathT = 0;
-    this.world.player.die();
+    this.world.player.die(blow);
     this.weapons.cancelReload();
     this.events.emit('death', undefined);
     this.events.emit('sound', { id: 'death' });

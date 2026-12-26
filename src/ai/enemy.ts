@@ -2,9 +2,11 @@ import * as THREE from 'three';
 import type { Damageable, DamageInfo, DamageResult, Hitbox } from './types';
 import { applyDamage, vitals, type Vitals } from './vitals';
 import { ENEMIES, AI, type EnemyDef } from '../data/enemies';
+import { FALL } from '../data/fall';
 import type { EnemyType } from '../data/names';
 import type { XZ } from '../data/layouts';
 import type { EnemyAnimState } from './types';
+import { blowFrom, type Blow } from '../world/models/limp';
 
 let seq = 1;
 
@@ -30,6 +32,8 @@ export class Enemy implements Damageable {
   flinch = 0;
   staggerT = 0;
   deadT = 0;
+  /** The hit that killed it. */
+  blow: Blow | null = null;
   glow = 0;
   crouch = 0;
   aimPitch = 0;
@@ -126,6 +130,7 @@ export class Enemy implements Damageable {
       this.deadT = 0;
       this.anim = 'dead';
       this.laser = null;
+      this.blow = blowFrom(d.from, this.pos, d.melee ? 1 : (d.amount * partMul) / FALL.hard, d.part === 'head');
     }
     return res;
   }

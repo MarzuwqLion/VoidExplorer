@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GAIT, SOLE } from '../../data/gait';
 import { LEG } from '../../data/figures';
+import { square, twoBone } from './bones';
 import type { Humanoid } from './humanoid';
 
 /** Where one foot is, in the figure's own space: the ankle (m), which way it points, how far the toes are down (rad), how far they bend up from the sole, and which way the knee points. */
@@ -22,8 +23,7 @@ export function ankleOver(heel: number, slope: number): [ahead: number, up: numb
 }
 
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
-const inv = new THREE.Matrix4(), mA = new THREE.Matrix4(), mB = new THREE.Matrix4();
-const at = new THREE.Vector3(), dir = new THREE.Vector3(), pole = new THREE.Vector3(), v = new THREE.Vector3(), p = new THREE.Vector3(), cross = new THREE.Vector3();
+const inv = new THREE.Matrix4(), at = new THREE.Vector3(), dir = new THREE.Vector3(), pole = new THREE.Vector3();
 const hips = new THREE.Quaternion(), q = new THREE.Quaternion(), qa = new THREE.Quaternion(), old = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()];
 
 /** Bend both legs so the ankles are where they should be, k of the way from the pose the legs are in. Call after the rest of the pose. */
@@ -39,15 +39,8 @@ export function standOn(h: Humanoid, feet: readonly [FootAt, FootAt], k = 1): vo
     dir.subVectors(at.set(f.x, f.y, f.z).applyMatrix4(inv), up.position);
     const d = Math.min(Math.max(dir.length(), 0.2), (thigh + shin) * GAIT.straight);
     dir.normalize();
-    const bend = Math.acos(THREE.MathUtils.clamp((d * d - thigh * thigh - shin * shin) / (2 * thigh * shin), -1, 1));
-    pole.set(-Math.sin(f.knee), 0, -Math.cos(f.knee)).applyQuaternion(hips);
-    pole.addScaledVector(dir, -pole.dot(dir)).normalize();
-    // The bent leg at rest: v runs from hip to ankle, p points at the knee. Turn that frame onto dir and pole.
-    const vy = -thigh - shin * Math.cos(bend), vz = shin * Math.sin(bend), l = Math.hypot(vy, vz);
-    mA.makeBasis(X, v.set(0, vy / l, vz / l), p.set(0, -vz / l, vy / l));
-    mB.makeBasis(cross.crossVectors(dir, pole), dir, pole);
-    up.quaternion.setFromRotationMatrix(mB).multiply(q.setFromRotationMatrix(mA).invert());
-    low.quaternion.setFromAxisAngle(X, -bend);
+    square(pole.set(-Math.sin(f.knee), 0, -Math.cos(f.knee)).applyQuaternion(hips), dir);
+    twoBone(up.quaternion, low.quaternion, dir, pole, d, thigh, shin, -1);
     qa.copy(up.quaternion).multiply(low.quaternion).invert();
     foot.quaternion.copy(qa).multiply(hips).multiply(q.setFromAxisAngle(Y, f.yaw)).multiply(q.setFromAxisAngle(X, -f.pitch));
     h.joints[`toe${L}`].rotation.x = f.toe * k;

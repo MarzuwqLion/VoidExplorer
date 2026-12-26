@@ -29,6 +29,8 @@ export const GUARDS = { cap: 0.5, elbow: 0.5, knee: 0.5 } as const;
 type V3 = readonly [number, number, number];
 /** Legs: hip joints out to the side and below the hips' centre, thigh and shin (m), and how high the hips are standing straight. The toe bends this far ahead of the ankle and lower than it. */
 export const LEG = { hip: 0.092, drop: 0.07, thigh: 0.42, shin: 0.42, top: 0.95, toe: [0.015, -0.09] } as const;
+/** Arms: shoulder to elbow, elbow to wrist (m). */
+export const ARM = { upper: 0.28, fore: 0.26 } as const;
 
 /** Where a held weapon sits relative to the chest, per stance: position (m) and rotation (rad: x up, y left, z roll). */
 export const HOLD = {
@@ -40,6 +42,13 @@ export const HOLD = {
   lowered: { at: [0.09, -0.1, -0.24], rot: [-1.05, 0.3, 0.2] },
   /** Raised overhead for a charge. */
   brandish: { at: [0.2, 0.62, -0.12], rot: [0.5, 0.9, 0.3] },
+  /** Hugged to the chest for a roll. */
+  tuck: { at: [0.06, 0.02, -0.2], rot: [0.35, 1.15, 0.25] },
+  /** Face down: on its side past the shoulder, barrel ahead. */
+  prone: { at: [0.27, 0.2, -0.05], rot: [1.45, 0.1, -1.5] },
+  /** A blow with the butt: drawn back beside the shoulder, then the weapon comes round butt first. */
+  wound: { at: [0.17, 0.08, -0.19], rot: [0.5, 0.75, 0.2] },
+  struck: { at: [-0.03, 0.22, -0.44], rot: [0.25, 1.95, 0.3] },
   /** Grip to butt per weapon (m); 0 is held out in front with both hands. */
   stock: { pistol: 0, smg: 0.225, rifle: 0.32, raiderRifle: 0.29, scatter: 0.26, longGun: 0.35 },
   /** Seconds a weapon stays raised after a shot, and how fast it moves between stances (1/s). */
@@ -50,6 +59,8 @@ export const HOLD = {
   /** Elbow directions in chest space. */
   elbowR: [0.75, -1, 0.35],
   elbowL: [-0.55, -1, 0.1],
+  /** How far back they go with the weapon hugged. */
+  elbowTuck: -0.3,
   /** Palm centre from the wrist: inward, down the fingers. */
   palm: [0.024, 0.066],
 } as const;

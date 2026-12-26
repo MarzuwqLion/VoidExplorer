@@ -1,12 +1,15 @@
 import * as THREE from 'three';
 import { dissolve } from '../figureLight';
 import { extendMaterial } from '../surfaces';
+import { FELLED, THUDS } from '../../data/fall';
 import { BEAST } from '../../data/figures';
 import { sculptAlpha } from './beasts/alphaShape';
 import { buildBeast, makeLeg, poseLeg } from './beasts/beast';
 import { SPITTER_LEGS, SPITTER_RIG, sacGeometry, sculptSpitter, spitterBones } from './beasts/spitterShape';
 import { LEG_IDS, sculptStalker, stalkerBones, stalkerPlan } from './beasts/stalkerShape';
 import type { EnemyVisual, EnemyVisualState } from './enemyModels';
+import { FelledLegs } from './beasts/felled';
+import { Skid } from './skid';
 
 const TAU = Math.PI * 2;
 export const damp = (c: number, t: number, rate: number, dt: number): number => c + (t - c) * (1 - Math.exp(-rate * dt));
@@ -37,10 +40,14 @@ export function fader(root: THREE.Object3D): (o: number) => void {
 }
 
 const BASE_SWING = [0.42, 0, -0.42];
+/** How far the front has given way t seconds after the last hit, and how far the body has gone over, both 0 to 1. */
+function falling({ buckle: [a, b, c], over: [from, to] }: (typeof FELLED)['alpha'], t: number): [number, number] {
+  return [ease((t - a) / (b - a)) * (1 - ease((t - b) / (c - b))), ease((t - from) / (to - from))];
+}
 
 /** Six-legged pack hunter: the stalker, or (alpha) a 3.5 m pack leader with crown, plated shoulders and weak flank patches. */
 export function buildCreature(alpha: boolean): EnemyVisual {
-  const plan = stalkerPlan(alpha), S = plan.s, H = plan.h, r = 0.62 * S;
+  const plan = stalkerPlan(alpha), S = plan.s, H = plan.h;
   const beast = buildBeast(alpha ? 'alpha' : 'stalker', stalkerBones(plan), (b) => LEG_IDS.forEach((id) => poseLeg(makeLeg(b, id, id[1] === 'L' ? -1 : 1, plan.len, plan.splay, plan.bend), 0, 0)), (j) => (alpha ? sculptAlpha : sculptStalker)(j, plan), { y: H, r: 1.35 * S, scale: alpha ? BEAST.alphaHide : 1 });
   const { root, bones: b, pulse } = beast;
   const legs = LEG_IDS.map((id) => makeLeg(b, id, id[1] === 'L' ? -1 : 1, plan.len, plan.splay, plan.bend));
@@ -50,6 +57,8 @@ export function buildCreature(alpha: boolean): EnemyVisual {
   tip.position.set(0, -0.01 * S, -0.3 * S);
   b.head.add(tip);
   const c = { y: 0, pitch: 0, roll: 0, z: 0, head: 0, jaw: 0, back: 0, tail: 0 }, seed = Math.random() * 10;
+  const who = alpha ? 'alpha' : 'stalker', F = FELLED[who], high = F.high * S, slow = Math.sqrt(S);
+  const skid = new Skid(root, THUDS[who], high), fallen = new FelledLegs(legs, who, plan.len, [plan.hipX, 0], seed);
   type K = keyof typeof c;
   let t = seed;
   function update(dt: number, s: EnemyVisualState): void {
@@ -89,21 +98,25 @@ export function buildCreature(alpha: boolean): EnemyVisual {
         break;
     }
     for (const k of Object.keys(c) as K[]) c[k] = damp(c[k], g[k], 10, dt);
-    const d = s.state === 'dead' ? ease(s.deadT / 0.5) : 0, fl = s.flinch, live = 1 - d, run = amp / 0.42;
-    const bob = Math.abs(Math.sin(ph * 2)) * 0.014 * run, y = c.y * S * live;
-    b.body.position.set(0, H + y + bob * S + (r * 0.24 - H) * d, (c.z + fl * 0.08) * S);
-    b.body.rotation.set(c.pitch * live + fl * 0.18 + Math.sin(ph * 2) * 0.03 * run, Math.sin(t * 37) * fl * 0.1 + Math.sin(ph) * 0.05 * run, c.roll * live + d * 1.85);
+    // The front legs give way first, then it goes over onto its side while it skids on.
+    const dead = s.state === 'dead', td = s.deadT / slow, [front, d] = dead ? falling(F, td) : [0, 0], fl = s.flinch, live = 1 - d, run = amp / 0.42;
+    if (dead) skid.go(dt, s);
+    else skid.watch(dt);
+    const bob = Math.abs(Math.sin(ph * 2)) * 0.014 * run * live, y = c.y * S * live;
+    b.body.position.set(0, H + y + bob * S + (high - H) * Math.max(d, front * 0.55), (c.z * live + fl * 0.08) * S).add(skid.off);
+    b.body.rotation.set((c.pitch + Math.sin(ph * 2) * 0.03 * run) * live + fl * 0.18 - front * F.dip, (Math.sin(t * 37) * fl * 0.1 + Math.sin(ph) * 0.05 * run) * live, c.roll * live + d * F.roll * skid.side);
     b.rear.rotation.set(-c.pitch * 0.5 * live, -Math.sin(ph) * 0.09 * run + Math.sin(t * 0.9) * 0.03 * live, 0);
-    b.neck.rotation.set(c.head * live - fl * 0.3 - d * 0.2, yaw * live, 0);
+    b.neck.rotation.set(c.head * live - fl * 0.3 - d * 0.2, yaw * live + d * F.droop[0] * skid.side, 0);
     b.head.rotation.set(-c.pitch * 0.4 * live, yaw * 0.5 * live, 0);
     // The tail trails behind the stride and lashes before an attack.
-    [b.tail1, b.tail2, b.tail3].forEach((o, i) => o.rotation.set(c.tail * 0.5 * live + 0.06 - d * 0.1, (Math.sin(ph - 0.7 * (i + 1)) * 0.2 * run + Math.sin(t * (2 + c.tail * 7) - i * 0.8) * (0.1 + c.tail * 0.22)) * live, 0));
+    [b.tail1, b.tail2, b.tail3].forEach((o, i) => o.rotation.set(c.tail * 0.5 * live + 0.06 - d * 0.1, (Math.sin(ph - 0.7 * (i + 1)) * 0.2 * run + Math.sin(t * (2 + c.tail * 7) - i * 0.8) * (0.1 + c.tail * 0.22)) * live - d * F.droop[1] * skid.side, 0));
     const jaw = c.jaw * live + d * 0.35;
     b.upper.rotation.x = jaw * 0.32;
     b.jawL.rotation.set(-jaw * 0.5, jaw * 0.42, 0);
     b.jawR.rotation.set(-jaw * 0.5, -jaw * 0.42, 0);
     const crouchLift = -y / legs[0].drop;
-    legs.forEach((l, i) => {
+    if (dead) fallen.update(dt, td, b.body.position.y - skid.off.y, b.body.rotation.z);
+    else legs.forEach((l, i) => {
       const off = tri[i] * Math.PI;
       let sw = BASE_SWING[Math.floor(i / 2)] + Math.sin(ph + off) * amp - c.back;
       let lift = Math.max(0, Math.cos(ph + off)) * amp * 2.2 + crouchLift - c.back * 0.8;
@@ -111,12 +124,11 @@ export function buildCreature(alpha: boolean): EnemyVisual {
         sw += 0.5 * paw;
         lift += 1.6 * paw;
       }
-      // Legs fold in like a dead spider's.
-      poseLeg(l, sw * live + BASE_SWING[Math.floor(i / 2)] * 0.5 * d, lift * live, -1.25 * d, 0.35 * d);
+      poseLeg(l, sw, lift);
     });
     pulse.set((0.55 + s.glow * 2.2 + Math.sin(t * 1.9) * 0.12) * (1 - d * 0.8), (0.5 + s.weakOpen * 1.7 + (s.state === 'stunned' ? 1.6 + 0.6 * Math.sin(t * 6) : 0)) * (1 - d * 0.8));
   }
-  return { root, update, setOpacity: fader(root), setFar: beast.setFar, muzzle: (out) => tip.getWorldPosition(out) };
+  return { root, update, setOpacity: fader(root), setFar: beast.setFar, muzzle: (out) => tip.getWorldPosition(out), landed: () => skid.landed };
 }
 
 /** Squat four-legged artillery beast with shingled bone plates and a glowing throat sac. */
@@ -135,9 +147,10 @@ export function buildSpitter(): EnemyVisual {
   const mouth = new THREE.Object3D();
   mouth.position.set(0, 0, -0.46);
   b.neck.add(mouth);
-  const c = { y: 0, pitch: 0, roll: 0, neck: 0, nz: 0, jaw: 0 };
+  const c = { y: 0, pitch: 0, roll: 0, neck: 0, nz: 0, jaw: 0 }, F = FELLED.spitter;
   type K = keyof typeof c;
   let t = Math.random() * 10;
+  const skid = new Skid(root, THUDS.spitter, F.high), fallen = new FelledLegs(legs, 'spitter', R.len, [0.36, -0.05], t);
   function update(dt: number, s: EnemyVisualState): void {
     t += dt;
     const ph = (s.dist / 1.1) * TAU;
@@ -151,11 +164,14 @@ export function buildSpitter(): EnemyVisual {
     else if (s.state === 'stagger') Object.assign(g, { roll: 0.2 + Math.sin(t * 7) * 0.06, neck: -0.15 });
     else if (s.state === 'stunned') Object.assign(g, { neck: -0.4, roll: Math.sin(t * 2) * 0.12, y: -0.05 });
     for (const k of Object.keys(c) as K[]) c[k] = damp(c[k], g[k], 8, dt);
-    const d = s.state === 'dead' ? ease(s.deadT / 0.6) : 0, live = 1 - d, fl = s.flinch;
+    // It goes down on its chin, the rest follows, and it sags to one side.
+    const dead = s.state === 'dead', [front, d] = dead ? falling(F, s.deadT) : [0, 0], live = 1 - d, fl = s.flinch;
+    if (dead) skid.go(dt, s);
+    else skid.watch(dt);
     const bob = -Math.abs(Math.sin(ph)) * 0.035 * w;
-    b.body.position.set(0, (H + c.y + bob) * live + 0.34 * d, fl * 0.06);
-    b.body.rotation.set(c.pitch + fl * 0.1, Math.sin(ph) * 0.05 * w * live, (c.roll + Math.sin(ph) * 0.05 * w) * live + d * 0.1);
-    b.neck.rotation.set((c.neck + jerk * 0.55 - fl * 0.25) * live - d * 0.35, Math.sin(t * 0.5) * 0.1 * live * (1 - w), 0);
+    b.body.position.set(0, (H + c.y + bob) * live + F.high * d - front * 0.16, fl * 0.06).add(skid.off);
+    b.body.rotation.set(c.pitch * live + fl * 0.1 - front * F.dip, Math.sin(ph) * 0.05 * w * live, (c.roll + Math.sin(ph) * 0.05 * w) * live + d * F.roll * skid.side);
+    b.neck.rotation.set((c.neck + jerk * 0.55 - fl * 0.25) * live + front * 0.3 - d * 0.35, Math.sin(t * 0.5) * 0.1 * live * (1 - w) + d * F.droop[0] * skid.side, 0);
     b.neck.position.z = -0.56 + c.nz - jerk * 0.18;
     b.jaw.rotation.x = -(Math.max(c.jaw, jerk * 1.2) * 0.6 * live + d * 0.25);
     b.tail.rotation.set(0.1, Math.sin(t * 1.4) * 0.2 * live + Math.sin(ph) * 0.15 * w, 0);
@@ -165,10 +181,11 @@ export function buildSpitter(): EnemyVisual {
     sacM.emissiveIntensity = (0.4 + s.glow * 1.5 + Math.sin(t * 3.1) * 0.08) * (1 - d * 0.85);
     pulse.set((0.7 + s.glow * 1.4) * (1 - d * 0.9), 0);
     const crouchLift = -c.y / legs[0].drop;
-    legs.forEach((l, i) => {
+    if (dead) fallen.update(dt, s.deadT, b.body.position.y - skid.off.y, b.body.rotation.z);
+    else legs.forEach((l, i) => {
       const off = ((i >> 1) + (l.side > 0 ? 1 : 0)) % 2 ? Math.PI : 0;
-      poseLeg(l, Math.sin(ph + off) * amp * live, (Math.max(0, Math.cos(ph + off)) * amp * 2.5 + crouchLift) * live, d * 0.85, -l.bend * d);
+      poseLeg(l, Math.sin(ph + off) * amp, Math.max(0, Math.cos(ph + off)) * amp * 2.5 + crouchLift);
     });
   }
-  return { root, update, setOpacity: fader(root), setFar: beast.setFar, muzzle: (out) => mouth.getWorldPosition(out) };
+  return { root, update, setOpacity: fader(root), setFar: beast.setFar, muzzle: (out) => mouth.getWorldPosition(out), landed: () => skid.landed };
 }

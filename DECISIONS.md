@@ -192,3 +192,12 @@ Format: what — why — how to reverse.
 - M60 Raiders tip their weapon up or down at the commander, and the commander's chest goes with the sight. Both only ever aimed level. — Reverse: `tilt` in src/data/enemies.ts, `sight` in CARRY in src/data/gait.ts.
 - M60 Crew turn round at a natural speed and with steps. They used to snap round in a quarter of a second. — Reverse: TURN in src/data/tuning.ts.
 - M60 Raising the body over a step is spread over a moment; the ground itself, collisions and speeds are as they were. — Reverse: `climb` in GAIT.
+- M61 People who die or are knocked over fall as bodies: sixteen points with weight, held at bone length, pushed the way the hit pushed them, coming to rest on whatever ground is there. Before, everyone played the same tumble. — Reverse: `Limp` in src/world/models/limp.ts, used by raider.ts and src/player/tumble.ts; numbers in src/data/fall.ts.
+- M61 A body lies still after about two seconds and costs nothing from then on. Later shots and people walking through it do not move it. — Reverse: `settle` and `over` in FALL in src/data/fall.ts.
+- M61 The weapon slips from the hand of the dead and lies down flat beside them. It cannot be picked up. — Reverse: `drop` in src/world/models/limp.ts.
+- M61 The commander's roll goes over one shoulder along the ground. Its height comes from whatever part touches the ground, so it neither floats nor sinks. Length, speed and timing are as they were. — Reverse: ROLL in src/data/moves.ts.
+- M61 Knocked down, the commander falls like anyone else, keeps the weapon and comes up over one knee, in the time it always took. — Reverse: RISE in src/data/moves.ts.
+- M61 A strike lands with the butt of the weapon, both hands on it. The weapon used to stay in front of the chest. — Reverse: STRIKE in src/data/moves.ts, `wound` and `struck` in HOLD in src/data/figures.ts.
+- M61 Raiders flinch away from where a hit came from. — Reverse: `FLINCH` in src/world/models/raider.ts.
+- M61 Beasts give way in front, are carried on by their own speed and end up on their side. The exo-rig drops to its knees and goes over, or slumps where a wall is in front of it. — Reverse: SKID, FELLED and TOPPLE in src/data/fall.ts.
+- M61 The thud, the dust and the stain come when a body meets the ground, not when the shot lands. — Reverse: `thump` in src/scenes/fieldScene.ts.

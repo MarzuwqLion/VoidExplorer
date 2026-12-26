@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RAPIER, type PhysicsWorld, G_PLAYER, Q_STATIC } from '../world/physics';
 import { BODY, FEEL, SIM, SURVIVAL, MELEE } from '../data/tuning';
+import type { Blow } from '../world/models/limp';
 
 export type PlayerState = 'move' | 'roll' | 'melee' | 'knockdown' | 'getup' | 'dead';
 export type MoveMode = 'bridge' | 'field';
@@ -116,13 +117,20 @@ export class PlayerController {
     return this.state === 'move' && !this.sprinting;
   }
 
-  knockdown(): void {
+  /** What threw them down last. */
+  blow: Blow | null = null;
+
+  /** Thrown off their feet, and back a little. */
+  knockdown(blow: Blow | null = null): void {
     if (this.state === 'dead') return;
     this.setState('knockdown');
+    this.blow = blow;
+    if (blow) this.vel.set(blow.push.x, 0, blow.push.z);
     this.crouched = false;
     this.sprinting = false;
   }
-  die(): void {
+  die(blow: Blow | null = null): void {
+    this.blow = blow;
     this.setState('dead');
     this.vel.set(0, 0, 0);
   }

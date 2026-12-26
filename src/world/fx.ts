@@ -96,7 +96,7 @@ export class Fx {
     const v = right.clone().multiplyScalar(FX.casingSpeed).add(new THREE.Vector3((Math.random() - 0.5) * 0.6, 1.6 + Math.random(), (Math.random() - 0.5) * 0.6));
     this.casings.spawn(p, v, FX.casingLife, this.floor(p), FX.casingSize);
   }
-  private floor(p: THREE.Vector3): number {
+  private floor(p: THREE.Vector3Like): number {
     return this.ground(p.x, p.y, p.z) ?? p.y - 1.4;
   }
   /** A flat mark on the ground below a point. */
@@ -121,6 +121,14 @@ export class Fx {
   /** Dust or snow thrown outward from under the shuttle, at an angle round the pad. */
   downwash(p: THREE.Vector3, color: number): void {
     this.smoke.burst(p, 2, FX.wash.spread, 0.7, 1.5, 0.6, 3.6, FX.wash.alpha, color);
+  }
+  /** Something heavy lands (m/s): what lies there is pushed out all round, low over the ground. size: how big it is against a person. */
+  thump(p: THREE.Vector3Like, speed: number, color: number, size = 1): void {
+    const T = FX.thump, k = Math.min(1, speed / T.hard), y = this.floor(p) + T.lift, wide = Math.sqrt(size);
+    for (let i = 0; i < T.puffs; i++) {
+      const a = ((i + Math.random()) / T.puffs) * Math.PI * 2, v = T.spread * k * wide * (0.6 + Math.random() * 0.8), x = Math.cos(a), z = Math.sin(a);
+      this.smoke.emit({ x: p.x + x * T.from * size, y, z: p.z + z * T.from * size }, { x: x * v, y: T.rise * k * wide, z: z * v }, T.life * wide, T.size[0] * wide, T.size[1] * wide, T.alpha * k, color);
+    }
   }
   /** Flare the commander's shield on the side a shot came from. */
   shieldHit(from: { x: number; z: number }): void {

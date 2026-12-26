@@ -122,6 +122,10 @@ export class Gait {
     this.out = { feet: [at(), at()], x: 0, y: 0, z: 0, yaw: 0, roll: 0, swing: 0, beat: 0, pace: 0, run: 0, lean: 0, side: 0 };
   }
 
+  /** The figure was off its feet. The next update puts them where they rest, wherever it is by then. */
+  lose(): void {
+    this.last.x = Infinity;
+  }
   /** Whether a foot (0 left, 1 right) is on the ground. */
   standing(i: number): boolean {
     return this.feet[i].down && !this.flying;

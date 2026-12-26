@@ -50,6 +50,7 @@ export const SOUNDS = {
   heartbeat: { recipe: 'heartbeat', bus: 'effects', volume: 0.7, minGap: 0.7 } as SoundDef,
   death: fx('tone', { f0: 220, f1: 40, decay: 1.4, wave: 1 }, 0.5),
   knockdown: fx('gun', { freq: 300, thump: 60, decay: 0.3, crack: 0.1 }, 0.8),
+  body_fall: fx('gun', { freq: 180, thump: 48, decay: 0.16, crack: 0.1 }, 0.5, 0.08),
   stalker_screech: fx('growl', { f0: 900, f1: 1600, dur: 0.4, rate: 40, cutoff: 3000 }, 0.4, 0.15),
   stalker_lunge: fx('growl', { f0: 500, f1: 300, dur: 0.25, rate: 25, cutoff: 2000 }, 0.35, 0.1),
   spitter_gurgle: fx('growl', { f0: 120, f1: 220, dur: 1.1, rate: 14, cutoff: 700 }, 0.55, 0.3),

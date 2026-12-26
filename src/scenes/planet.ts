@@ -76,6 +76,7 @@ export class PlanetScene extends FieldScene {
     const g = this.game;
     this.planet = (opts.planet as MissionPlanet) ?? 'amara';
     this.grade = GRADES[this.planet];
+    this.dust = LAND_DUST[this.planet];
     const { level, mission } = createPlanet(this.planet);
     this.level = level;
     const arrays = terrainArrays(level.terrain);
@@ -314,7 +315,7 @@ export class PlanetScene extends FieldScene {
   update(dt: number): void {
     if (!this.leaving) return super.update(dt);
     this.hud.update(dt);
-    if (this.staging.fly(dt, this.fx, LAND_DUST[this.planet])) void this.game.goto('systemMap', { fromPlanet: this.planet });
+    if (this.staging.fly(dt, this.fx, this.dust)) void this.game.goto('systemMap', { fromPlanet: this.planet });
   }
 
   objective() {

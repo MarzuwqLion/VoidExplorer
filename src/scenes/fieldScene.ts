@@ -6,9 +6,13 @@ import { Fx } from '../world/fx';
 import { rng } from '../core/rng';
 import { WEAPONS, WEAPON_ORDER } from '../data/weapons';
 import { FEEL, SHAKE } from '../data/tuning';
+import { FALL } from '../data/fall';
+import { ROLL } from '../data/moves';
 import { FX, SHIELD_LOOK, SPLAT, HITSTOP } from '../data/fx';
 import type { PlayerCmd } from '../player/controller';
 import type { Damageable } from '../ai/types';
+import type { Landed } from '../world/models/limp';
+import type { Solid } from '../world/models/ragdoll';
 import type { SoundId } from '../data/sounds';
 import { Director } from '../ai/director';
 import { EnemyViews } from '../ai/enemyViews';
@@ -32,12 +36,24 @@ export abstract class FieldScene extends WalkScene {
   /** Height of whatever solid is under a point. */
   private groundBelow = (x: number, y: number, z: number): number | null => this.world.physics.ray({ x, y: y + 0.3, z }, { x: 0, y: -1, z: 0 }, 40)?.point.y ?? null;
 
+  /** What bodies fall on and against: the solid parts of the level. */
+  protected solid: Solid = {
+    ground: (x, y, z) => this.world.physics.ray({ x, y: y + FALL.ledge, z }, { x: 0, y: -1, z: 0 }, 40)?.point.y ?? null,
+    wall: (a, b) => {
+      const d = new THREE.Vector3().subVectors(b, a), l = d.length(), hit = l > 1e-3 ? this.world.physics.ray(a, d.divideScalar(l), l) : null;
+      return hit && Math.abs(hit.normal.y) < FALL.steep ? hit : null;
+    },
+  };
+  /** Colour of what a landing body throws up. */
+  protected dust: number = FX.dustColor;
+
   protected setupField(world: WalkWorld): void {
     this.setupWalk(world);
     const g = this.game;
     this.combat = new Combat(world, rng, { shieldMax: g.state.shieldMax, medkitMax: g.state.medkitMax, magMul: g.state.magMultiplier }, g.state.data.stats);
     this.fx = new Fx(this.groundBelow);
     this.three.add(this.fx.group);
+    this.commander.solid = this.solid;
     this.checkpoint.copy(world.player.pos);
     this.checkpointYaw = world.cam.yaw;
     const c = this.combat;
@@ -89,7 +105,11 @@ export abstract class FieldScene extends WalkScene {
     c.onRespawn = () => this.respawn();
     this.combat.god = g.debug.god;
     const d = (this.director = new Director(world, c, rng));
-    this.enemyViews = new EnemyViews(d, g.ui.world, this.groundBelow);
+    this.enemyViews = new EnemyViews(d, g.ui.world, this.groundBelow, this.solid);
+    this.enemyViews.onLanded = (l, e) => {
+      this.thump(l);
+      this.fx.splat(l.at, SPLAT[e.type] ?? FX.holeColor, FX.killSplat * (e.def.boss ? 2.5 : 1));
+    };
     this.three.add(this.enemyViews.group);
     this.overlay = new DebugOverlay(world, () => d.cover);
     this.three.add(this.overlay.group);
@@ -99,18 +119,13 @@ export abstract class FieldScene extends WalkScene {
     d.events.on('blast', (p) => {
       this.fx.blast(p);
     });
-    d.events.on('quake', (q) => {
-      const p = world.player.pos;
-      const k = Math.max(0, 1 - Math.hypot(q.pos.x - p.x, q.pos.z - p.z) / SHAKE.quakeRadius);
-      if (g.settings.shake && k > 0) world.cam.addShake(q.amount * k);
-    });
+    d.events.on('quake', (q) => this.quake(q.pos, q.amount));
     d.events.on('pickup', (k) => {
       g.ui.toast('+' + k.amount + ' ' + WDEFS[k.kind].name + ' rounds', 'ammo');
       g.audio.play('pickup');
     });
     d.events.on('kill', (e) => {
       g.state.data.stats.kills++;
-      this.fx.splat(e.pos, SPLAT[e.type] ?? FX.holeColor, FX.killSplat * (e.def.boss ? 2.5 : 1));
       this.onKill(e);
     });
     this.api.killAll = () => d.killAll();
@@ -124,23 +139,35 @@ export abstract class FieldScene extends WalkScene {
     };
   }
 
+  /** A body hits the ground: dust, a thud, and a jolt if it is a big one. */
+  protected thump(l: Landed): void {
+    const size = l.size ?? 1, heavy = size > SHAKE.heavy;
+    this.fx.thump(l.at, l.speed, this.dust, size);
+    this.playAt(heavy ? 'foreman_stomp' : 'body_fall', l.at, Math.min(1, l.speed / FX.thump.hard));
+    if (heavy) this.quake(l.at, SHAKE.body * size);
+  }
+  /** The ground shakes, less the farther away it is. */
+  private quake(at: THREE.Vector3Like, amount: number): void {
+    const { pos } = this.world.player, k = Math.max(0, 1 - Math.hypot(at.x - pos.x, at.z - pos.z) / SHAKE.quakeRadius);
+    if (this.game.settings.shake && k > 0) this.world.cam.addShake(amount * k);
+  }
+
   /** Stereo pan and distance attenuation from the camera. */
-  playAt(id: SoundId, pos: { x: number; y: number; z: number }): void {
+  playAt(id: SoundId, pos: { x: number; y: number; z: number }, loud = 1): void {
     const cam = this.world.cam;
     const dx = pos.x - cam.pos.x, dz = pos.z - cam.pos.z;
     const d = Math.hypot(dx, dz);
     const yaw = (cam.yaw * Math.PI) / 180;
     const rx = Math.cos(yaw), rz = -Math.sin(yaw);
     const pan = d > 0.5 ? (dx * rx + dz * rz) / d : 0;
-    this.game.audio.play(id, { pan: pan * 0.8, volume: Math.max(0.15, Math.min(1, 12 / Math.max(1, d))) });
+    this.game.audio.play(id, { pan: pan * 0.8, volume: loud * Math.max(0.15, Math.min(1, 12 / Math.max(1, d))) });
   }
 
   protected onKill(_t: Damageable): void {}
 
   protected onRollStart(): void {
     super.onRollStart();
-    const p = this.world.player.pos;
-    this.fx.burst(new THREE.Vector3(p.x, p.y + 0.1, p.z), 14, 0xb8a888, 2, 0.6, -1, 0.4);
+    this.fx.thump(this.world.player.pos, ROLL.dust[0], this.dust);
   }
   protected footstep(): SoundId {
     return 'footstep_rock';
@@ -227,6 +254,7 @@ export abstract class FieldScene extends WalkScene {
 
   render(alpha: number, frameDt: number): void {
     super.render(alpha, frameDt);
+    if (this.commander.landed) this.thump(this.commander.landed);
     this.post.hit = this.hitReact;
     this.fx.setShieldCenter(this.world.chest());
     this.fx.update(frameDt);

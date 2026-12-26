@@ -31,6 +31,8 @@ export const FX = {
   dustColor: 0x8a7e6e,
   /** Dust under the shuttle: how fast it spreads (m/s) and how thick it is. */
   wash: { spread: 8, alpha: 0.09 },
+  /** A body landing: how fast counts as hard (m/s), puffs round it, how far out (m) and how high they start (m), how fast they spread and rise (m/s), how long they last (s), their size from and to (m), and how thick they are. */
+  thump: { hard: 4, puffs: 12, from: 0.25, lift: 0.08, spread: 2.2, rise: 0.35, life: 1.1, size: [0.3, 1.1], alpha: 0.3 },
   smokeColor: 0x3a3632,
   rockChips: 0x6a645c,
   metalChips: 0x4a4e54,

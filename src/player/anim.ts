@@ -3,6 +3,7 @@ import type { Pose } from '../world/models/humanoid';
 import type { Footing } from '../world/models/gait';
 import { CARRY, GAIT } from '../data/gait';
 import { ROADIE } from '../data/tuning';
+import { rollOver, strike } from './moves';
 
 const { lerp } = MathUtils;
 
@@ -21,8 +22,6 @@ export interface CommanderAnim {
   swap: number;
   melee: number;
   hit: number;
-  knock: number;
-  dead: number;
   harvest: number;
   recoil: number;
   heavy: boolean;
@@ -108,15 +107,6 @@ export function commanderPose(a: CommanderAnim): Pose {
       p.upperArmR![0] -= k * 0.8;
       p.upperArmL![0] -= k * 0.9;
     }
-    if (a.melee > 0) {
-      const m = a.melee;
-      const wind = m < 0.3 ? m / 0.3 : 0;
-      const strike = m >= 0.3 && m < 0.55 ? (m - 0.3) / 0.25 : m >= 0.55 ? 1 - (m - 0.55) / 0.45 : 0;
-      p.chest[1] += wind * 0.6 - strike * 0.7;
-      p.upperArmR![0] += strike * 0.6;
-      p.upperArmL![0] += strike * 0.4;
-      p.torso[1] -= strike * 0.2;
-    }
     if (a.harvest > 0) {
       p.upperArmL = [1.45, 0, 0.1];
       p.lowerArmL = [0.15, 0, 0];
@@ -127,32 +117,8 @@ export function commanderPose(a: CommanderAnim): Pose {
     p.chest[0] += a.hit * 0.3;
     p.head![0] += a.hit * 0.25;
   }
-  const gone = Math.max(a.knock, a.dead, a.roll > 0 ? 1 : 0);
-  if (gone > 0) p.feet = { at: f.feet, k: 1 - gone };
-  if (a.roll > 0) {
-    const r = a.roll;
-    p.pitch = -r * PI * 2;
-    p.pivot = 0.5;
-    const tuck = sin(r * PI);
-    p.lift = -tuck * 0.45;
-    p.upperLegL = [1.8 * tuck, 0, 0];
-    p.upperLegR = [1.8 * tuck, 0, 0];
-    p.lowerLegL = [-2.2 * tuck, 0, 0];
-    p.lowerLegR = [-2.2 * tuck, 0, 0];
-    p.torso = [0.6 * tuck, 0, 0];
-  }
-  const fall = Math.max(a.knock, a.dead);
-  if (fall > 0) {
-    p.pitch = (p.pitch ?? 0) * (1 - fall) + 1.45 * fall;
-    p.pivot = 0;
-    p.lift = (p.lift ?? 0) * (1 - fall) + 0.12 * fall;
-    p.roll = a.dead * 0.25;
-    p.upperArmL = [0.3 * fall, 0, -0.9 * fall];
-    p.upperArmR = [0.3 * fall, 0, 0.9 * fall];
-    p.upperLegL = [0.2 * fall, 0, -0.1];
-    p.upperLegR = [0.5 * fall, 0, 0.1];
-    p.lowerLegR = [-0.6 * fall, 0, 0];
-  }
+  if (a.melee > 0) strike(p, a.melee);
+  if (a.roll > 0) rollOver(p, a.roll);
   return p;
 }
 

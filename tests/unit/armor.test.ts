@@ -34,7 +34,7 @@ function layers(h: Humanoid): Map<number, number> {
 /** How far in from its rim a point of a hard plate lies (m), or -1 if it belongs to none. */
 const inFrom = (face: number): number => (face > RIM.lined + 0.01 ? -1 : (face > (RIM.lined + RIM.bare) / 2 ? RIM.lined : RIM.bare) - face);
 
-const still: Omit<CommanderAnim, 'step'> = { t: 0, armed: true, crouch: 0, aim: 0, aimPitch: 0, sprint: 0, roll: 0, reload: 0, swap: 0, melee: 0, hit: 0, knock: 0, dead: 0, harvest: 0, recoil: 0, heavy: false };
+const still: Omit<CommanderAnim, 'step'> = { t: 0, armed: true, crouch: 0, aim: 0, aimPitch: 0, sprint: 0, roll: 0, reload: 0, swap: 0, melee: 0, hit: 0, harvest: 0, recoil: 0, heavy: false };
 /** What a figure does, how fast it goes ahead (m/s), and how many moments of it to look at. */
 const MOVES: Record<string, { a?: Partial<CommanderAnim>; ahead?: number; looks?: number }[]> = {
   standing: [{}],

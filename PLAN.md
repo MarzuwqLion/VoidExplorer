@@ -1,6 +1,6 @@
 # PLAN
 
-Next up: M61 Bodies with weight
+Next up: M62 What lies around
 
 - [x] M0 Foundation
   - [x] e2e loads title screen, screenshot not blank
@@ -321,6 +321,13 @@ Next up: M61 Bodies with weight
   - [x] a planted foot stays on its spot until it lifts: walking, jogging, sprinting, sidestepping, backing up, turning on the spot, starting and stopping, on slopes and steps too (unit): within 2 mm at 30, 60 and 144 frames a second, soles never more than 12 mm under the ground
   - [x] soles on the floor in every stance, heel to toe, boots that bend; crouching goes down on one knee; the body leans into starts and out of stops
   - [x] raiders and crew walk the same way; footstep sounds and prints fall where feet land; 0.27 ms of processor time a frame for the legs of everyone in a fight with six raiders; 518 unit and 36 browser tests green (1 skipped), production build checked; screenshots reviewed
-- [ ] M61 Bodies with weight
-  - [ ] a dive roll that stays on the ground, falls that land on it, getting up again, a strike with the butt, no weapon standing on end beside the dead (unit: nothing below the floor)
-  - [ ] raiders fall in more than one way; full suite green; screenshots reviewed
+- [x] M61 Bodies with weight
+  - [x] a dive roll that stays on the ground, falls that land on it, getting up again, a strike with the butt, no weapon standing on end beside the dead (unit: nothing below the floor)
+  - [x] raiders fall the way they are hit, on flat ground, slopes and steps, and never twice the same; they flinch away from a hit (unit: 24 falls, walls, weapons)
+  - [x] hunters, the matriarch, spitters and the exo-rig go down under their own weight, with thud, dust and stain where they land (unit)
+  - [x] 600 unit and 36 browser tests green (1 skipped), production build checked; screenshots reviewed
+- [ ] M62 What lies around
+  - [ ] loose stones are broken rock: alone, in groups, and around the boulders they came off; tilted with the ground, snowed over on Korr and mossy on Amara (unit: none in the air, in a wall or on a cliff)
+  - [ ] scrap on Korr is torn, bent and rusty, half snowed in, and heaped against walls and machines where nobody walks through it (unit)
+  - [ ] nothing in the two landscapes ends in a cut edge or stands in an even row: the smeared snow at the foot of Korr's cliff, the boulders along Amara's river (unit: the bank still holds)
+  - [ ] full suite green; screenshots reviewed

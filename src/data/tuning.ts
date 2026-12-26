@@ -97,7 +97,7 @@ export const FEEL = {
 
 /** Camera shake: rotation (deg) and roll (deg) and offset (m) at full trauma, noise speed (rad/s), trauma decay (1/s),
  * the radius (m) over which quakes from stomps, charges and blasts fade out, and kicks for taking hits. */
-export const SHAKE = { maxDeg: 2.6, maxRoll: 1.8, maxMove: 0.05, freq: 14, decay: 1.6, quakeRadius: 22, hitShield: 0.35, hitHealth: 0.55, blast: 0.85, stomp: 0.9, chargePerSec: 1.6, pillarStun: 0.75, cannon: 0.04 };
+export const SHAKE = { maxDeg: 2.6, maxRoll: 1.8, maxMove: 0.05, freq: 14, decay: 1.6, quakeRadius: 22, hitShield: 0.35, hitHealth: 0.55, blast: 0.85, stomp: 0.9, chargePerSec: 1.6, pillarStun: 0.75, cannon: 0.04, /** Bodies bigger than this against a person shake the ground as they land, this much for each time their size. */ heavy: 1.4, body: 0.22 };
 
 /** Roadie run body: forward hunch (rad), neck counter, crouch drop (m), shoulder rock and torso twist (rad), and
  * lean into turns (rad per rad/s, capped). */
